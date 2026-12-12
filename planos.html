@@ -333,7 +333,7 @@
         </div>
       </div>
 
-      <div class="conc-wrap">
+      <div class="conc-wrap" id="pConcWrap">
         <label class="tm-check" for="pConcluido">
           <input type="checkbox" id="pConcluido" onchange="toggleConcluidoCampo()">
           <span class="tm-box" aria-hidden="true"></span>
@@ -471,6 +471,14 @@ function toggleConcluidoCampo() {
   document.getElementById('pConcluidoDataWrap').classList.toggle('show', marcado);
   if (marcado && !campo.value) campo.value = hojeKey();
 }
+// Na edição a caixa sobe pro topo do modal (aparece assim que a canetinha é
+// clicada, sem precisar rolar); no cadastro de plano novo fica no fim.
+function posicionaConclusao(topo) {
+  const wrap = document.getElementById('pConcWrap');
+  const form = document.getElementById('planoForm');
+  if (topo) { form.insertBefore(wrap, form.firstElementChild); wrap.style.margin = '0 0 18px'; }
+  else { form.insertBefore(wrap, form.querySelector('.mactions')); wrap.style.margin = ''; }
+}
 function setConcluidoForm(marcado, data) {
   document.getElementById('pConcluido').checked = !!marcado;
   document.getElementById('pConcluidoEm').value = marcado ? (data || hojeKey()) : '';
@@ -486,6 +494,7 @@ function abrirNovo() {
   document.getElementById('planoForm').reset();
   document.querySelector('input[name="tipo"][value="semestre"]').checked = true;
   toggleTipo();
+  posicionaConclusao(false);
   setConcluidoForm(false);
   document.getElementById('pConcluidoHelp').textContent = 'Já terminou? Marque pra cadastrar direto no histórico (um semestre passado, por exemplo), sem entrar nos planos ativos.';
   document.getElementById('planoModal').classList.add('open');
@@ -524,6 +533,7 @@ function abrirEdit(id) {
     document.getElementById('sInst').value = p.instituicao || '';
     document.getElementById('sMaterias').value = (p.materias || []).join('\n');
   }
+  posicionaConclusao(true);
   setConcluidoForm(TMC.isConcluido(p), TMC.concluidoEm(p));
   document.getElementById('pConcluidoHelp').textContent = TMC.isConcluido(p)
     ? 'Este plano está no histórico. Desmarque pra reabrir: ele volta a ficar em andamento e, havendo vaga, entra de novo nos planos ativos.'
