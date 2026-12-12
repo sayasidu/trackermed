@@ -1,489 +1,359 @@
 <!doctype html>
-<html lang="pt-BR">
-<head>
-<link rel="icon" type="image/png" href="favicon.png">
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<html lang="pt-BR"><head><link rel="icon" type="image/png" href="favicon.png"><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TrackerMed"><meta name="theme-color" content="#2B0F26"><script defer src="pwa.js"></script><script defer src="sync.js"></script>
 <title>TrackerMed · Seu painel de estudo</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=11">
+<script src="theme.js?v=11"></script>
 <style>
-  :root {
-    --ink: #2B0F26; --ink2: #56304A; --paper: #FAF0EE; --card: #FFFFFF;
-    --line: #EFDBDD; --cobalt: #C2255C; --acid: #FFB8D2;
-    --rose: #FF5B5B; --mint: #1FC28A; --muted: #7E6577;
-    /* semantic theme tokens */
-    --bg: #FAF0EE; --surface: #FFFFFF; --surface-soft: #FAF0EE;
-    --text: #2B0F26; --text-soft: #56304A; --text-mute: #7E6577;
-    --border: #EFDBDD;
-    --nav-bg: rgba(250,240,238,0.72);
-    --shadow-card: rgba(43,15,38,0.12);
-    --shadow-hover: rgba(43,15,38,0.08);
-    --placeholder: #B09AA6;
-    /* modernização 2026 */
-    --grad-brand: linear-gradient(120deg, #C2255C 0%, #E14C8C 46%, #7C5CFC 100%);
-    --ease: cubic-bezier(.22,.61,.36,1);
-    --sh-1: 0 1px 2px rgba(43,15,38,.05), 0 3px 10px rgba(43,15,38,.05);
-    --sh-2: 0 6px 18px rgba(43,15,38,.08), 0 18px 40px rgba(43,15,38,.10);
-    --sh-glow: 0 10px 30px rgba(194,37,92,.34);
-    --a1: rgba(194,37,92,0.20); --a2: rgba(124,92,252,0.18); --a3: rgba(255,184,210,0.16);
-  }
-  [data-theme="dark"] {
-    --bg: #1F0E1E; --surface: #33182F; --surface-soft: #2A1327;
-    --text: #F6EDF1; --text-soft: #DCC8D6; --text-mute: #A88BA0;
-    --border: rgba(246,237,241,0.12);
-    --nav-bg: rgba(31,14,30,0.68);
-    --shadow-card: rgba(0,0,0,0.45);
-    --shadow-hover: rgba(0,0,0,0.35);
-    --placeholder: #8F7089;
-    --sh-1: 0 1px 2px rgba(0,0,0,.45), 0 3px 12px rgba(0,0,0,.45);
-    --sh-2: 0 8px 22px rgba(0,0,0,.5), 0 20px 48px rgba(0,0,0,.5);
-    --sh-glow: 0 10px 32px rgba(244,143,187,.42);
-    --a1: rgba(225,76,140,0.26); --a2: rgba(124,92,252,0.24); --a3: rgba(255,184,210,0.10);
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; }
-  html, body { background: var(--bg); color: var(--text); font-family: 'Inter Tight', -apple-system, sans-serif; line-height: 1.5; min-height: 100vh; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
-  a { color: inherit; text-decoration: none; }
-  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
-  ::selection { background: rgba(194,37,92,.18); }
-  [data-theme="dark"] ::selection { background: rgba(244,143,187,.28); }
+/* ---- Saudação ----------------------------------------------------------- */
+.hm-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px 40px; flex-wrap: wrap; }
+.hm-hero-txt { min-width: 0; flex: 1 1 460px; }
+.hm-hero h1.page-title { margin-top: 10px; overflow-wrap: anywhere; }
+.hm-hero .page-lede { max-width: 680px; }
+.hm-hero .page-lede b { color: var(--text); font-weight: 600; }
+.hm-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.hm-quick a { display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-soft); font-size: 13px; font-weight: 600; box-shadow: var(--sh-1); transition: transform .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease); }
+.hm-quick a:hover { transform: translateY(-2px); border-color: var(--cobalt); color: var(--cobalt); box-shadow: var(--sh-2); }
+.hm-quick a.primary { background-image: var(--grad-brand); border-color: transparent; color: #fff; box-shadow: var(--sh-glow); }
+.hm-quick a.primary:hover { color: #fff; }
+.hm-quick .tm-ico { width: 16px; height: 16px; flex-basis: 16px; }
+[data-theme="dark"] .hm-quick a:hover { border-color: var(--acid); color: var(--acid); }
+[data-theme="dark"] .hm-quick a.primary:hover { color: #fff; }
+/* Primeira visita: pergunta o nome */
+.hm-nome { display: none; margin-top: 20px; max-width: 520px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--sh-1); }
+.hm-nome.show { display: block; }
+.hm-nome label { display: block; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; color: var(--text-mute); margin-bottom: 8px; }
+.hm-nome-row { display: flex; gap: 8px; }
+.hm-nome-row input { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft); color: var(--text); font-family: inherit; font-size: 15px; }
+.hm-nome-row input:focus { outline: none; border-color: var(--cobalt); box-shadow: var(--ring); }
+.hm-nome-row button { border: none; border-radius: 10px; padding: 0 20px; background-image: var(--grad-brand); color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.hm-nome small { display: block; margin-top: 8px; font-size: 12px; color: var(--text-mute); }
 
-  /* AURORA de fundo — degradês suaves que dão profundidade sem pesar */
-  .aurora { position: fixed; inset: -20vh -10vw; z-index: -1; pointer-events: none; overflow: hidden; filter: blur(60px); opacity: .9; }
-  .aurora::before, .aurora::after { content: ''; position: absolute; border-radius: 50%; }
-  .aurora::before { width: 60vw; height: 60vw; top: -18vh; left: -8vw; background: radial-gradient(circle at 30% 30%, var(--a1), transparent 62%); }
-  .aurora::after { width: 52vw; height: 52vw; top: 6vh; right: -10vw; background: radial-gradient(circle at 70% 30%, var(--a2), transparent 62%); }
-  .aurora i { position: absolute; width: 44vw; height: 44vw; bottom: -22vh; left: 24vw; border-radius: 50%; background: radial-gradient(circle at 50% 60%, var(--a3), transparent 60%); display: block; }
-  @media (prefers-reduced-motion: no-preference) {
-    .aurora::before { animation: floatA 22s ease-in-out infinite alternate; }
-    .aurora::after { animation: floatB 26s ease-in-out infinite alternate; }
-    .aurora i { animation: floatC 30s ease-in-out infinite alternate; }
-    @keyframes floatA { to { transform: translate(6vw, 8vh) scale(1.12); } }
-    @keyframes floatB { to { transform: translate(-5vw, 6vh) scale(1.08); } }
-    @keyframes floatC { to { transform: translate(4vw, -6vh) scale(1.15); } }
-  }
+/* ---- Números do dia ------------------------------------------------------ */
+.hm-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 32px; }
+.hm-kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; box-shadow: var(--sh-1); display: flex; flex-direction: column; gap: 6px; min-width: 0; color: var(--text); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
+a.hm-kpi:hover { transform: translateY(-3px); box-shadow: var(--sh-2); border-color: var(--cobalt); }
+.hm-kpi .lbl { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; color: var(--text-mute); }
+.hm-kpi .num { font-family: 'Fraunces', serif; font-size: 42px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; }
+.hm-kpi .num span { font-size: 18px; color: var(--text-mute); }
+.hm-kpi .sub { font-size: 12px; color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.hm-kpi .bar { height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.hm-kpi .bar i { display: block; height: 100%; border-radius: 999px; background-image: var(--grad-brand); transition: width .4s var(--ease); }
+.hm-kpi.mint .num { color: var(--mint-ink); }
+.hm-kpi.dark { background-image: linear-gradient(150deg, #421F3D, #2B0F26 70%); border-color: var(--ink); color: var(--paper); }
+.hm-kpi.dark .lbl, .hm-kpi.dark .num { color: var(--acid); }
+.hm-kpi.dark .num { font-style: italic; }
+.hm-kpi.dark .sub { color: rgba(250,240,238,0.66); }
 
-  /* NAV — vidro fixo com blur */
-  nav { position: sticky; top: 0; z-index: 50; background: var(--nav-bg); backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px); border-bottom: 1px solid var(--border); }
-  .nav-inner { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; max-width: 1200px; margin: 0 auto; gap: 14px; }
-  .logo { font-family: 'Fraunces', serif; font-size: 26px; font-weight: 600; letter-spacing: -0.04em; display: inline-flex; align-items: center; }
-  .logo em { color: var(--cobalt); font-style: italic; }
-  .logo::after { content: '♥'; margin-left: 7px; color: var(--acid); font-size: 14px; line-height: 1; }
-  @media (prefers-reduced-motion: no-preference) {
-    .logo::after { animation: tmHeart 2.8s var(--ease) infinite; }
-    @keyframes tmHeart { 0%,100%{transform:scale(1)} 12%{transform:scale(1.25)} 24%{transform:scale(1)} }
-    @keyframes tmPulse { 0%{box-shadow:0 0 0 0 rgba(255,184,210,.5)} 70%{box-shadow:0 0 0 9px rgba(255,184,210,0)} 100%{box-shadow:0 0 0 0 rgba(255,184,210,0)} }
-  }
-  .nav-links { display: flex; gap: 28px; font-size: 14px; }
-  .nav-links a { color: var(--text-soft); position: relative; padding: 4px 0; transition: color .2s var(--ease); }
-  .nav-links a::after { content: ''; position: absolute; left: 0; right: 100%; bottom: -2px; height: 2px; background: var(--grad-brand); transition: right .28s var(--ease); }
-  .nav-links a:hover { color: var(--cobalt); }
-  .nav-links a:hover::after { right: 0; }
-  .nav-right { display: flex; align-items: center; gap: 10px; }
-  .nav-cta { background: var(--ink); color: var(--paper); padding: 10px 18px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; font-family: inherit; border-radius: 6px; box-shadow: var(--sh-1); transition: transform .22s var(--ease), box-shadow .22s var(--ease), background .2s var(--ease); }
-  .nav-cta:hover { background-image: var(--grad-brand); transform: translateY(-2px); box-shadow: var(--sh-glow); }
+/* ---- Hoje: sessões + afazeres ------------------------------------------- */
+.hm-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+.hm-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--sh-1); padding: 22px 22px 18px; min-width: 0; }
+.hm-card-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.hm-card-head h2 { font-family: 'Fraunces', serif; font-size: 24px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; margin-top: 4px; color: var(--text); }
+.hm-card-head h2 i { font-style: italic; color: var(--cobalt); }
+.hm-link { font-size: 12px; font-weight: 600; color: var(--cobalt); white-space: nowrap; }
+.hm-link:hover { text-decoration: underline; }
+[data-theme="dark"] .hm-link, [data-theme="dark"] .hm-card-head h2 i { color: var(--acid); }
+.hm-sess-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.hm-sess { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft); color: var(--text); transition: transform .2s var(--ease), border-color .2s var(--ease), box-shadow .2s var(--ease); }
+a.hm-sess:hover { transform: translateX(2px); border-color: var(--cobalt); box-shadow: var(--sh-1); }
+.hm-sess .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--cobalt); }
+.hm-sess b { display: block; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-sess small { display: block; font-size: 12px; color: var(--text-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-sess .lado { text-align: right; font-size: 11px; color: var(--text-mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hm-sess .lado .tm-status { margin-top: 3px; }
+.hm-sess.done { opacity: 0.72; }
+.hm-sess.done b { text-decoration: line-through; text-decoration-color: var(--text-mute); }
+.hm-vazio { padding: 22px 16px; text-align: center; border: 1px dashed var(--border); border-radius: 10px; font-size: 13px; color: var(--text-mute); line-height: 1.6; }
+.hm-vazio a { color: var(--cobalt); font-weight: 600; }
+[data-theme="dark"] .hm-vazio a { color: var(--acid); }
 
-  /* THEME TOGGLE */
-  .theme-toggle { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 7px 12px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; cursor: pointer; font-family: inherit; transition: all .15s; }
-  .theme-toggle:hover { border-color: var(--cobalt); color: var(--cobalt); }
-  .theme-toggle .ico { font-size: 13px; line-height: 1; }
-  .theme-toggle .lbl { text-transform: uppercase; }
-  [data-theme="dark"] .theme-toggle { color: var(--acid); border-color: rgba(255,184,210,0.35); }
-  [data-theme="dark"] .theme-toggle:hover { border-color: var(--acid); color: var(--acid); }
+/* ---- Planos em andamento ------------------------------------------------- */
+.hm-planos { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.hm-plano { --pc: var(--text-mute); display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid var(--border); border-left: 4px solid var(--pc); border-radius: 4px 12px 12px 4px; background: var(--surface-soft); color: var(--text); min-width: 0; transition: transform .2s var(--ease), border-color .2s var(--ease), box-shadow .2s var(--ease); }
+.hm-plano:hover { transform: translateY(-2px); box-shadow: var(--sh-1); border-color: var(--pc); }
+.hm-plano .topo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; color: var(--pc); }
+.hm-plano b { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; overflow-wrap: anywhere; }
+.hm-plano .bar { height: 5px; border-radius: 999px; background: var(--border); overflow: hidden; margin-top: 2px; }
+.hm-plano .bar i { display: block; height: 100%; border-radius: 999px; background: var(--pc); }
+.hm-plano small { font-size: 12px; color: var(--text-mute); }
+.hm-plano small b { font-family: inherit; font-size: inherit; font-weight: 700; color: var(--text-soft); letter-spacing: 0; }
 
-  /* HERO */
-  .hero { padding: 76px 0 96px; }
-  .tag { display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); padding: 7px 14px; font-size: 12px; color: var(--text-soft); border-radius: 999px; box-shadow: var(--sh-1); }
-  .tag .dot { width: 6px; height: 6px; background: var(--mint); border-radius: 50%; box-shadow: 0 0 0 0 rgba(31,194,138,.5); }
-  @media (prefers-reduced-motion: no-preference) { .tag .dot { animation: tmPulse 2.6s var(--ease) infinite; } }
-  h1.display { font-family: 'Fraunces', serif; font-size: clamp(44px, 7vw, 88px); font-weight: 500; letter-spacing: -0.038em; line-height: 0.96; margin-top: 24px; max-width: 940px; color: var(--text); }
-  h1.display i { font-style: italic; font-weight: 500; background-image: var(--grad-brand); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
-  h1.display mark { background: var(--acid); padding: 0 8px; color: var(--ink); border-radius: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-  .hero p.lede { font-size: 19px; color: var(--text-soft); max-width: 560px; margin-top: 24px; }
-  @media (prefers-reduced-motion: no-preference) {
-    .hero > .wrap > * { animation: heroIn .6s var(--ease) both; }
-    .hero .tag { animation-delay: 0s; }
-    .hero h1.display { animation-delay: .06s; }
-    .hero .lede { animation-delay: .12s; }
-    .hero .access { animation-delay: .18s; }
-    .hero .hero-preview { animation-delay: .24s; }
-    .hero .provas-board { animation-delay: .3s; }
-    .hero .motivation { animation-delay: .36s; }
-    @keyframes heroIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-  }
+/* ---- Frase do dia -------------------------------------------------------- */
+.motivation { margin-top: 16px; background-image: linear-gradient(120deg, #3A1533, #2B0F26); color: var(--paper); padding: 22px 26px; display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; border: 1px solid var(--ink); border-radius: 14px; box-shadow: var(--sh-2); position: relative; overflow: hidden; }
+.motivation::before { content: ''; position: absolute; top: -40%; right: -10%; width: 40%; height: 180%; background: radial-gradient(circle, rgba(124,92,252,.35), transparent 70%); pointer-events: none; }
+[data-theme="dark"] .motivation { background: var(--surface); border-color: var(--border); }
+.motivation .quote { font-family: 'Fraunces', serif; font-style: italic; font-size: clamp(17px, 1.7vw, 21px); line-height: 1.35; max-width: 760px; position: relative; }
+.motivation .quote::before { content: '“'; color: var(--acid); margin-right: 4px; font-size: 1.2em; }
+.motivation .quote::after { content: '”'; color: var(--acid); margin-left: 2px; font-size: 1.2em; }
+.motivation button { position: relative; background: transparent; border: 1px solid rgba(250,240,238,0.35); color: var(--paper); padding: 8px 14px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; font-family: inherit; }
+.motivation button:hover { border-color: var(--acid); color: var(--acid); }
 
-  /* ACCESS FIELD */
-  .access { margin-top: 40px; max-width: 520px; }
-  .access-label { font-size: 11px; letter-spacing: 0.2em; color: var(--text-mute); font-weight: 700; text-transform: uppercase; margin-bottom: 10px; }
-  .access-row { display: flex; gap: 0; border: 1px solid var(--text); background: var(--surface); border-radius: 10px; overflow: hidden; box-shadow: var(--sh-1); transition: box-shadow .2s var(--ease), border-color .2s var(--ease); }
-  .access-row:focus-within { border-color: var(--cobalt); box-shadow: var(--sh-glow); }
-  .access-row input {
-    flex: 1; padding: 16px 18px; border: none; background: transparent;
-    font-size: 16px; font-family: inherit; color: var(--text);
-    font-weight: 500; outline: none;
-  }
-  .access-row input::placeholder { color: var(--placeholder); font-weight: 400; }
-  .access-row button {
-    background-image: var(--grad-brand); color: #fff; border: none;
-    padding: 0 28px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;
-    letter-spacing: 0.02em; display: flex; align-items: center; gap: 8px;
-    transition: filter .2s var(--ease), gap .2s var(--ease);
-  }
-  .access-row button:hover { filter: brightness(1.08); gap: 12px; }
-  [data-theme="dark"] .access-row button:hover { filter: brightness(1.12); }
-  .access-row button::after { content: '→'; font-size: 18px; }
-  .access-hint { margin-top: 10px; font-size: 12px; color: var(--text-mute); }
-  .access-hint b { color: var(--text-soft); font-weight: 600; }
-  .welcome-back { margin-top: 14px; padding: 16px 18px; background-image: linear-gradient(120deg, #3A1533, #2B0F26); color: var(--paper); display: none; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; border-radius: 10px; box-shadow: var(--sh-2); }
-  .welcome-back.show { display: flex; }
-  .welcome-back span { font-size: 14px; }
-  .welcome-back span i { color: var(--acid); font-style: italic; font-family: 'Fraunces', serif; }
-  .welcome-back a { background: var(--acid); color: var(--ink); padding: 9px 16px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; border-radius: 6px; transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
-  .welcome-back a:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(255,184,210,.4); }
-  .welcome-back .reset { background: transparent; color: rgba(250,240,238,0.5); border: none; font-size: 11px; cursor: pointer; text-decoration: underline; padding: 4px 0; font-family: inherit; }
+/* ---- Quadro de provas: mês atual + próximo, com contagem regressiva ------ */
+.provas-board { margin-top: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--sh-1); position: relative; overflow: hidden; scroll-margin-top: 20px; }
+.provas-board::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--grad-brand); }
+.provas-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 24px 22px 16px; }
+.provas-head h2 { font-family: 'Fraunces', serif; font-size: 24px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; margin-top: 4px; color: var(--text); }
+.provas-head h2 i { color: var(--cobalt); font-style: italic; }
+[data-theme="dark"] .provas-head h2 i { color: var(--acid); }
+.provas-hint { font-size: 12px; color: var(--text-mute); margin-top: 6px; max-width: 620px; }
+.provas-months { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--border); }
+.provas-month { padding: 18px 22px 22px; min-width: 0; }
+.provas-month + .provas-month { border-left: 1px solid var(--border); }
+.provas-month-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.pm-nome { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 700; color: var(--text-mute); }
+.pm-nome b { color: var(--cobalt); }
+[data-theme="dark"] .pm-nome b { color: var(--acid); }
+.pm-count { font-size: 11px; font-weight: 700; color: var(--text-soft); background: var(--surface-soft); border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+.provas-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.prova-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; grid-template-areas: "dot main data dias"; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft); transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease); }
+.prova-row:hover { transform: translateX(2px); border-color: var(--cobalt); box-shadow: var(--sh-1); }
+.pr-dot { grid-area: dot; width: 10px; height: 10px; border-radius: 50%; background: var(--cobalt); box-shadow: 0 0 0 3px rgba(194,37,92,.12); }
+.pr-main { grid-area: main; min-width: 0; }
+.pr-disc { font-weight: 600; font-size: 14px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-sub { font-size: 12px; color: var(--text-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-data { grid-area: data; text-align: right; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-mute); white-space: nowrap; }
+.pr-data b { display: block; font-family: 'Fraunces', serif; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; text-transform: none; color: var(--text); line-height: 1.1; }
+.pr-dias { grid-area: dias; min-width: 88px; text-align: center; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--text-soft); white-space: nowrap; line-height: 1.15; }
+.pr-dias b { display: block; font-family: 'Fraunces', serif; font-size: 20px; letter-spacing: -0.03em; line-height: 1; text-transform: none; color: var(--text); }
+.pr-dias b.txt { font-size: 15px; font-style: italic; }
+.prova-row.soon .pr-dias { background-image: var(--grad-brand); color: rgba(255,255,255,.85); border-color: transparent; }
+.prova-row.soon .pr-dias b { color: #fff; }
+.prova-row.today { border-color: var(--rose); background: rgba(255,91,91,.07); }
+.prova-row.today .pr-dias { background: var(--rose); color: rgba(255,255,255,.9); border-color: transparent; }
+.prova-row.today .pr-dias b { color: #fff; }
+.prova-row.today .pr-dot { background: var(--rose); box-shadow: 0 0 0 3px rgba(255,91,91,.18); }
+.prova-row.past { opacity: .55; }
+.prova-row.past .pr-dot { background: var(--text-mute); box-shadow: none; }
+.provas-empty { font-size: 13px; color: var(--text-mute); font-style: italic; padding: 16px 12px; border: 1px dashed var(--border); border-radius: 10px; text-align: center; }
+.provas-foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 22px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-mute); }
+.provas-foot b { color: var(--text-soft); font-weight: 600; }
 
-  /* HERO PREVIEW */
-  .hero-preview { margin-top: 60px; background: var(--surface); border: 1px solid var(--border); padding: 20px; box-shadow: 0 30px 80px var(--shadow-card); display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; border-radius: 14px; }
-  .mini-card { padding: 20px; border: 1px solid var(--border); background: var(--surface); border-radius: 10px; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
-  .mini-card:hover { transform: translateY(-3px); box-shadow: var(--sh-2); }
-  .mini-label { font-size: 10px; letter-spacing: 0.15em; color: var(--text-mute); font-weight: 600; margin-bottom: 10px; }
-  .mini-num { font-family: 'Fraunces', serif; font-size: 48px; letter-spacing: -0.04em; line-height: 1; color: var(--text); }
-  .mini-num span { font-size: 20px; color: var(--text-mute); }
-  .mini-sub { font-size: 12px; color: var(--text-soft); margin-top: 8px; }
-  .mini-card.dark { background-image: linear-gradient(150deg, #421F3D, #2B0F26 70%); color: var(--paper); border-color: var(--ink); }
-  .mini-card.dark .mini-label { color: var(--acid); }
-  .mini-card.dark .mini-num { color: var(--acid); }
+/* ---- Desempenho geral ----------------------------------------------------- */
+.perf-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.perf-card { background: var(--surface); border: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 8px; min-height: 138px; border-radius: 14px; box-shadow: var(--sh-1); color: var(--text); min-width: 0; transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
+.perf-card:hover { border-color: var(--cobalt); transform: translateY(-3px); box-shadow: var(--sh-2); }
+.perf-card .plbl { font-size: 10px; letter-spacing: 0.16em; color: var(--text-mute); font-weight: 700; text-transform: uppercase; }
+.perf-card .pval { font-family: 'Fraunces', serif; font-size: 40px; letter-spacing: -0.04em; line-height: 1; color: var(--text); margin-top: auto; }
+.perf-card .pval span { font-size: 17px; color: var(--text-mute); margin-left: 2px; }
+.perf-card .psub { font-size: 12px; color: var(--text-soft); }
+.perf-card.cobalt .pval { background-image: var(--grad-brand); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+.perf-card.cobalt .pval span { -webkit-text-fill-color: var(--text-mute); }
+.perf-card.mint .pval { color: var(--mint-ink); }
+.perf-card.rose .pval { color: var(--rose); }
+.perf-card.acid { background-image: linear-gradient(135deg, #FFD0E1, #FFB8D2 60%, #FF9EC4); border-color: var(--acid); color: var(--ink); }
+.perf-card.acid .plbl, .perf-card.acid .psub { color: #56304A; }
+.perf-card.acid .pval { color: #2B0F26; }
+.perf-card.acid .pval span { color: #56304A; }
+.hm-foot { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-mute); text-align: center; }
 
-  /* MOTIVATION BANNER */
-  .motivation { margin-top: 28px; background-image: linear-gradient(120deg, #3A1533, #2B0F26); color: var(--paper); padding: 24px 28px; display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; border: 1px solid var(--ink); border-radius: 12px; box-shadow: var(--sh-2); position: relative; overflow: hidden; }
-  .motivation::before { content: ''; position: absolute; top: -40%; right: -10%; width: 40%; height: 180%; background: radial-gradient(circle, rgba(124,92,252,.35), transparent 70%); pointer-events: none; }
-  [data-theme="dark"] .motivation { background: var(--surface); border-color: var(--border); }
-  .motivation .quote { font-family: 'Fraunces', serif; font-style: italic; font-size: clamp(18px, 2vw, 22px); line-height: 1.35; max-width: 760px; }
-  .motivation .quote::before { content: '“'; color: var(--acid); margin-right: 4px; font-size: 1.2em; }
-  .motivation .quote::after { content: '”'; color: var(--acid); margin-left: 2px; font-size: 1.2em; }
-  .motivation button { background: transparent; border: 1px solid rgba(250,240,238,0.35); color: var(--paper); padding: 8px 14px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; font-family: inherit; }
-  .motivation button:hover { border-color: var(--acid); color: var(--acid); }
-  [data-theme="dark"] .motivation button { color: var(--text); border-color: var(--border); }
-  [data-theme="dark"] .motivation button:hover { border-color: var(--acid); color: var(--acid); }
+@media (prefers-reduced-motion: no-preference) {
+  .main > * { animation: hmIn .5s var(--ease) both; }
+  .main > *:nth-child(2) { animation-delay: .04s; }
+  .main > *:nth-child(3) { animation-delay: .08s; }
+  .main > *:nth-child(4) { animation-delay: .12s; }
+  .main > *:nth-child(n+5) { animation-delay: .16s; }
+  @keyframes hmIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+}
 
-  /* QUADRO DE PROVAS — mês atual + próximo mês, com contagem regressiva */
-  .provas-board { margin-top: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--sh-2); position: relative; overflow: hidden; scroll-margin-top: 90px; }
-  .provas-board::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--grad-brand); }
-  .provas-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 24px 24px 16px; }
-  .provas-head h3 { font-family: 'Fraunces', serif; font-size: clamp(22px, 2.6vw, 28px); font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; margin-top: 6px; color: var(--text); }
-  .provas-head h3 i { color: var(--cobalt); font-style: italic; }
-  .provas-hint { font-size: 12px; color: var(--text-mute); margin-top: 6px; }
-  .provas-add { display: inline-flex; align-items: center; gap: 6px; background: var(--ink); color: var(--paper); padding: 9px 14px; font-size: 12px; font-weight: 600; border-radius: 6px; box-shadow: var(--sh-1); white-space: nowrap; transition: transform .22s var(--ease), box-shadow .22s var(--ease), background .2s var(--ease); }
-  .provas-add:hover { background-image: var(--grad-brand); transform: translateY(-2px); box-shadow: var(--sh-glow); }
-  [data-theme="dark"] .provas-add { background: var(--acid); color: var(--ink); }
-  [data-theme="dark"] .provas-add:hover { color: #fff; }
-  .provas-months { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--border); }
-  .provas-month { padding: 18px 24px 22px; min-width: 0; }
-  .provas-month + .provas-month { border-left: 1px solid var(--border); }
-  .provas-month-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-  .pm-nome { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 700; color: var(--text-mute); }
-  .pm-nome b { color: var(--cobalt); }
-  .pm-count { font-size: 11px; font-weight: 700; color: var(--text-soft); background: var(--surface-soft); border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
-  .provas-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
-  .prova-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; grid-template-areas: "dot main data dias"; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft); transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease); }
-  .prova-row:hover { transform: translateX(2px); border-color: var(--cobalt); box-shadow: var(--sh-1); }
-  .pr-dot { grid-area: dot; width: 10px; height: 10px; border-radius: 50%; background: var(--cobalt); box-shadow: 0 0 0 3px rgba(194,37,92,.12); }
-  .pr-main { grid-area: main; min-width: 0; }
-  .pr-disc { font-weight: 600; font-size: 14px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pr-sub { font-size: 12px; color: var(--text-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pr-data { grid-area: data; text-align: right; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-mute); white-space: nowrap; }
-  .pr-data b { display: block; font-family: 'Fraunces', serif; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; text-transform: none; color: var(--text); line-height: 1.1; }
-  .pr-dias { grid-area: dias; min-width: 88px; text-align: center; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--text-soft); white-space: nowrap; line-height: 1.15; }
-  .pr-dias b { display: block; font-family: 'Fraunces', serif; font-size: 20px; letter-spacing: -0.03em; line-height: 1; text-transform: none; color: var(--text); }
-  .pr-dias b.txt { font-size: 15px; font-style: italic; }
-  .prova-row.soon .pr-dias { background-image: var(--grad-brand); color: rgba(255,255,255,.85); border-color: transparent; }
-  .prova-row.soon .pr-dias b { color: #fff; }
-  .prova-row.today { border-color: var(--rose); background: rgba(255,91,91,.07); }
-  .prova-row.today .pr-dias { background: var(--rose); color: rgba(255,255,255,.9); border-color: transparent; }
-  .prova-row.today .pr-dias b { color: #fff; }
-  .prova-row.today .pr-dot { background: var(--rose); box-shadow: 0 0 0 3px rgba(255,91,91,.18); }
-  @media (prefers-reduced-motion: no-preference) { .prova-row.today .pr-dot { animation: tmPulse 2.6s var(--ease) infinite; } }
-  .prova-row.past { opacity: .55; }
-  .prova-row.past .pr-dot { background: var(--text-mute); box-shadow: none; }
-  .provas-empty { font-size: 13px; color: var(--text-mute); font-style: italic; padding: 16px 12px; border: 1px dashed var(--border); border-radius: 10px; text-align: center; }
-  .provas-foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 24px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-mute); }
-  .provas-foot b { color: var(--text-soft); font-weight: 600; }
-
-  /* PERFORMANCE section */
-  .perf-section { padding: 70px 0 30px; border-top: 1px solid var(--border); }
-  .perf-head { margin-bottom: 28px; }
-  .perf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-  .perf-card { background: var(--surface); border: 1px solid var(--border); padding: 22px; display: flex; flex-direction: column; gap: 10px; min-height: 150px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
-  .perf-card:hover { border-color: var(--cobalt); transform: translateY(-4px); box-shadow: var(--sh-2); }
-  .perf-card .plbl { font-size: 10px; letter-spacing: 0.18em; color: var(--text-mute); font-weight: 700; text-transform: uppercase; }
-  .perf-card .pval { font-family: 'Fraunces', serif; font-size: 44px; letter-spacing: -0.04em; line-height: 1; color: var(--text); margin-top: auto; }
-  .perf-card .pval span { font-size: 18px; color: var(--text-mute); margin-left: 2px; }
-  .perf-card .psub { font-size: 12px; color: var(--text-soft); }
-  .perf-card.cobalt .pval { background-image: var(--grad-brand); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
-  .perf-card.mint .pval { color: var(--mint); }
-  .perf-card.rose .pval { color: var(--rose); }
-  .perf-card.acid { background-image: linear-gradient(135deg, #FFD0E1, #FFB8D2 60%, #FF9EC4); border-color: var(--acid); color: var(--ink); }
-  .perf-card.acid .plbl { color: var(--ink2); }
-  .perf-card.acid .pval { color: var(--ink); }
-  .perf-card.acid .psub { color: var(--ink2); }
-
-  /* QUICK LINKS section */
-  .quick-section { padding: 70px 0 90px; border-top: 1px solid var(--border); }
-  .quick-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 30px; flex-wrap: wrap; gap: 14px; }
-  .kicker { font-size: 11px; letter-spacing: 0.2em; color: var(--text-mute); font-weight: 600; text-transform: uppercase; }
-  h2 { font-family: 'Fraunces', serif; font-size: clamp(30px, 4vw, 44px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.05; margin-top: 8px; color: var(--text); }
-  h2 i { color: var(--cobalt); font-style: italic; }
-  .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-  .qcard { background: var(--surface); border: 1px solid var(--border); padding: 22px 22px 26px; display: flex; flex-direction: column; gap: 8px; min-height: 140px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); color: var(--text); position: relative; overflow: hidden; }
-  .qcard:hover { border-color: var(--cobalt); transform: translateY(-4px); box-shadow: var(--sh-2); }
-  .qcard .qn { font-family: 'Fraunces', serif; font-size: 18px; color: var(--cobalt); font-style: italic; font-weight: 500; }
-  .qcard h3 { font-family: 'Fraunces', serif; font-size: 22px; font-weight: 500; letter-spacing: -0.02em; margin-top: 8px; }
-  .qcard p { font-size: 13px; color: var(--text-soft); margin-top: auto; }
-  .qcard::after { content: '→'; position: absolute; top: 20px; right: 20px; font-size: 16px; opacity: 0; transform: translateX(-6px); transition: opacity .25s var(--ease), transform .25s var(--ease); color: var(--cobalt); }
-  .qcard:hover::after { opacity: 1; transform: translateX(0); }
-  .qcard.dark { background-image: linear-gradient(150deg, #421F3D, #2B0F26 72%); color: var(--paper); border-color: var(--ink); }
-  .qcard.dark p { color: rgba(250,240,238,0.6); }
-  .qcard.dark .qn { color: var(--acid); }
-  .qcard.dark::after { color: var(--acid); }
-  .qcard.acid { background-image: linear-gradient(135deg, #FFD0E1, #FFB8D2 60%, #FF9EC4); color: var(--ink); border-color: var(--acid); }
-  .qcard.acid p { color: var(--ink2); }
-  .qcard.acid .qn { color: var(--ink); }
-  .qcard.acid::after { color: var(--ink); }
-
-  footer { padding: 40px 0; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-mute); text-align: center; }
-  footer .foot-reset { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; background: transparent; border: 1px solid rgba(255,91,91,0.4); color: #E05656; border-radius: 999px; padding: 7px 14px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; font-family: inherit; transition: all .2s var(--ease); }
-  footer .foot-reset:hover { border-color: #FF5B5B; color: #fff; background: #FF5B5B; }
-
-  @media (max-width: 900px) {
-    .hero-preview { grid-template-columns: 1fr; }
-    .provas-months { grid-template-columns: 1fr; }
-    .provas-month + .provas-month { border-left: 0; border-top: 1px solid var(--border); }
-    .quick-grid { grid-template-columns: 1fr 1fr; }
-    .perf-grid { grid-template-columns: 1fr 1fr; }
-    .nav-links { display: none; }
-  }
-  @media (max-width: 560px) {
-    .nav-cta { padding: 9px 12px; font-size: 12px; white-space: nowrap; }
-    .nav-right { gap: 8px; }
-    .nav-right .theme-toggle { padding: 7px 9px; }
-    .nav-right .theme-toggle .lbl { display: none; }
-  }
-  /* Celular bem estreito: o botão do topo encurta pra caber ao lado da logo. */
-  @media (max-width: 380px) {
-    .nav-cta { font-size: 0; }
-    .nav-cta::after { content: 'Abrir →'; font-size: 12px; }
-  }
-  @media (max-width: 560px) {
-    .quick-grid { grid-template-columns: 1fr; }
-    .perf-grid { grid-template-columns: 1fr; }
-    .access-row { flex-direction: column; }
-    .access-row button { padding: 14px; justify-content: center; }
-    .motivation { flex-direction: column; align-items: flex-start; }
-    .provas-head, .provas-month, .provas-foot { padding-left: 16px; padding-right: 16px; }
-    .prova-row { grid-template-columns: 10px minmax(0, 1fr) auto; grid-template-areas: "dot main dias" "dot data dias"; row-gap: 4px; }
-    .pr-data { text-align: left; }
-    .pr-data b { display: inline; font-size: 14px; margin-right: 6px; }
-  }
-</style>
-<script src="theme.js?v=10"></script>
-</head>
-<body>
-<div class="aurora" aria-hidden="true"><i></i></div>
-
-<nav>
-  <div class="nav-inner">
-    <div class="logo">Tracker<em>Med</em></div>
-    <div class="nav-links">
-      <a href="dashboard.html">Dashboard</a>
-      <a href="plannerstudy.html">Planejamento</a>
-      <a href="disciplinas.html">Disciplinas</a>
-      <a href="graficos.html">Gráficos</a>
-    </div>
-    <div class="nav-right">
-      <button class="theme-toggle" type="button" aria-label="Alternar tema"><span class="ico">☾</span><span class="lbl">Escuro</span></button>
-      <button class="nav-cta" onclick="location.href='dashboard.html'">Abrir dashboard →</button>
-    </div>
+/* ---- Telas menores -------------------------------------------------------- */
+@media (max-width: 1180px) {
+  .hm-kpis, .perf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .provas-months { grid-template-columns: 1fr; }
+  .provas-month + .provas-month { border-left: 0; border-top: 1px solid var(--border); }
+}
+@media (max-width: 560px) {
+  .hm-kpis, .perf-grid { gap: 10px; }
+  .hm-kpi { padding: 14px 14px; }
+  .hm-kpi .num { font-size: 34px; }
+  .perf-card { padding: 16px 14px; min-height: 120px; }
+  .perf-card .pval { font-size: 32px; }
+  .hm-card { padding: 18px 16px 14px; }
+  .hm-nome-row { flex-direction: column; }
+  .hm-nome-row button { padding: 12px; }
+  .motivation { flex-direction: column; align-items: flex-start; padding: 20px; }
+  .provas-head, .provas-month, .provas-foot { padding-left: 16px; padding-right: 16px; }
+  .prova-row { grid-template-columns: 10px minmax(0, 1fr) auto; grid-template-areas: "dot main dias" "dot data dias"; row-gap: 4px; }
+  .pr-data { text-align: left; }
+  .pr-data b { display: inline; font-size: 14px; margin-right: 6px; }
+  .hm-sess { grid-template-columns: 10px minmax(0, 1fr); }
+  .hm-sess .lado { grid-column: 2; text-align: left; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .hm-sess .lado .tm-status { margin-top: 0; }
+}
+</style></head><body>
+<div class="app">
+<aside class="sidebar" id="tmSidebar" aria-label="Menu do painel">
+<a class="logo" href="index.html" aria-label="TrackerMed — início">Tracker<em>Med</em></a>
+<button type="button" class="tm-search" data-tm="busca" aria-label="Buscar ou ir para uma página"><i class="tm-ico" data-ico="busca" aria-hidden="true"></i><span>Buscar ou ir para…</span><kbd>Ctrl K</kbd></button>
+<div class="nav-group">Visão geral</div>
+<a href="index.html" class="nav-item active" aria-current="page">Home</a>
+<a href="dashboard.html" class="nav-item">Dashboard</a>
+<div class="nav-group">Organização</div>
+<a href="planos.html" class="nav-item">Planos</a>
+<a href="disciplinas.html" class="nav-item">Disciplinas</a>
+<a href="plannerstudy.html" class="nav-item">Planejamento</a>
+<div class="nav-group">Estudo</div>
+<a href="historico.html" class="nav-item">Histórico</a>
+<a href="revisoes.html" class="nav-item">Revisões</a>
+<div class="nav-group">Desempenho</div>
+<a href="graficos.html" class="nav-item">Gráficos</a>
+<a href="simulados.html" class="nav-item">Simulados</a>
+<a href="cortex-simulados.html" class="nav-item">Córtex</a>
+<div class="sidebar-foot"><span class="tm-ver">v0.3 · feito com ♥ pra você</span></div>
+</aside>
+<main class="main">
+<div class="topbar">
+  <div class="crumb">Home</div>
+  <div class="topbar-right">
+    <button class="theme-toggle" type="button" aria-label="Alternar tema"><span class="ico">☾</span><span class="lbl">Escuro</span></button>
+    <a class="btn" href="historico.html">▶ Registrar estudo</a>
   </div>
-</nav>
+</div>
 
-<header class="hero">
-  <div class="wrap">
-    <div class="tag"><span class="dot"></span>Seu painel pessoal de estudo pra residência</div>
-    <h1 class="display">O painel que transforma <i>horas de estudo</i> em <mark>aprovação</mark>.</h1>
-    <p class="lede">Cronograma semanal, revisões espaçadas, gráficos de desempenho e histórico de tudo que você estudou — num só lugar.</p>
-
-    <div class="access">
-      <div class="access-label" id="accessLabel">Entrar no meu painel</div>
-      <form class="access-row" id="accessForm" onsubmit="entrar(event)">
-        <input type="text" id="nomeInput" placeholder="Digite seu nome pra entrar" autocomplete="given-name" required maxlength="40"/>
-        <button type="submit">Acessar dashboard</button>
-      </form>
-      <div class="access-hint" id="accessHint">Primeira vez? Seu nome fica salvo só neste navegador — nada vai pra servidor nenhum.</div>
-      <div class="welcome-back" id="welcomeBack">
-        <span>Bem-vinda de volta, <i id="savedName">—</i></span>
-        <div style="display:flex;gap:10px;align-items:center">
-          <a href="dashboard.html">Continuar →</a>
-          <button class="reset" onclick="trocarNome()" type="button">trocar nome</button>
-        </div>
+<header class="hm-hero">
+  <div class="hm-hero-txt">
+    <div class="kicker" id="hmData">—</div>
+    <h1 class="page-title" id="hmSaud">Olá.</h1>
+    <p class="page-lede" id="hmResumo">Seu dia de estudo, num lugar só.</p>
+    <form class="hm-nome" id="hmNomeForm" onsubmit="salvarNomeForm(event)">
+      <label for="nomeInput">Como posso te chamar?</label>
+      <div class="hm-nome-row">
+        <input type="text" id="nomeInput" placeholder="Digite seu nome" autocomplete="given-name" required maxlength="40">
+        <button type="submit">Salvar</button>
       </div>
-    </div>
-
-    <div class="hero-preview" role="group" aria-label="Preview do dashboard">
-      <div class="mini-card">
-        <div class="mini-label">TEMPO DE ESTUDO</div>
-        <div class="mini-num" id="kTempoVal">0<span>h00</span></div>
-        <div class="mini-sub" id="kTempoSub">somando todos os planos</div>
-      </div>
-      <div class="mini-card">
-        <div class="mini-label">STREAK</div>
-        <div class="mini-num" style="color:var(--mint)" id="kStreakVal">0</div>
-        <div class="mini-sub" id="kStreakSub">dias seguidos</div>
-      </div>
-      <div class="mini-card dark">
-        <div class="mini-label">PRÓXIMA PROVA</div>
-        <div class="mini-num" style="color:var(--acid);font-style:italic" id="kProvaVal">—</div>
-        <div class="mini-sub" style="color:rgba(250,240,238,0.6)" id="kProvaSub">sem prova cadastrada</div>
-      </div>
-    </div>
-
-    <section class="provas-board" id="provas" aria-labelledby="provasTitulo">
-      <div class="provas-head">
-        <div>
-          <div class="kicker">Provas no radar</div>
-          <h3 id="provasTitulo">Provas de <i id="provasMesAtual">—</i> e <i id="provasMesProx">—</i>.</h3>
-          <div class="provas-hint">Tudo que está cadastrado nas disciplinas e nos planos, em ordem cronológica. A contagem de dias atualiza sozinha.</div>
-        </div>
-        <a class="provas-add" href="disciplinas.html">+ Cadastrar prova</a>
-      </div>
-      <div class="provas-months" id="provasMeses" aria-live="polite"></div>
-      <div class="provas-foot"><span id="provasResumo">—</span><span>Datas no fuso de Cuiabá</span></div>
-    </section>
-
-    <div class="motivation" role="region" aria-label="Frase de motivação">
-      <div class="quote" id="motivationQuote">Cada hora estudada é um passo a menos pra prova e um passo a mais pra aprovação.</div>
-      <button type="button" id="motivationNext" aria-label="Trocar frase">Outra frase</button>
-    </div>
+      <small>Fica salvo só neste navegador — dá pra trocar depois no seu perfil, no pé do menu.</small>
+    </form>
+    <nav class="hm-quick" aria-label="Ações rápidas">
+      <a class="primary" href="historico.html"><i class="tm-ico" data-ico="hist" aria-hidden="true"></i>Registrar estudo</a>
+      <a href="plannerstudy.html"><i class="tm-ico" data-ico="plan" aria-hidden="true"></i>Planejar a semana</a>
+      <a href="revisoes.html"><i class="tm-ico" data-ico="rev" aria-hidden="true"></i>Revisões</a>
+      <a href="disciplinas.html"><i class="tm-ico" data-ico="disc" aria-hidden="true"></i>Disciplinas</a>
+    </nav>
   </div>
 </header>
 
-<section class="perf-section" aria-label="Resumo de desempenho">
-  <div class="wrap">
-    <div class="perf-head">
-      <div class="kicker">Seu desempenho</div>
-      <h2>Como você está <i>indo</i>.</h2>
+<div class="hm-kpis" role="group" aria-label="Resumo do dia">
+  <a class="hm-kpi" href="historico.html">
+    <div class="lbl">Hoje</div>
+    <div class="num" id="kHojeVal">0<span>h00</span></div>
+    <div class="sub" id="kHojeSub">nada planejado pra hoje</div>
+  </a>
+  <a class="hm-kpi" href="plannerstudy.html">
+    <div class="lbl">Semana</div>
+    <div class="num" id="kSemanaVal">0<span>h00</span></div>
+    <div class="bar" aria-hidden="true"><i id="kSemanaBar" style="width:0%"></i></div>
+    <div class="sub" id="kSemanaSub">estudadas nesta semana</div>
+  </a>
+  <div class="hm-kpi mint">
+    <div class="lbl">Sequência</div>
+    <div class="num" id="kStreakVal">0</div>
+    <div class="sub" id="kStreakSub">dias seguidos</div>
+  </div>
+  <a class="hm-kpi dark" href="#provas">
+    <div class="lbl">Próxima prova</div>
+    <div class="num" id="kProvaVal">—</div>
+    <div class="sub" id="kProvaSub">sem prova cadastrada</div>
+  </a>
+</div>
+
+<div class="hm-grid">
+  <section class="hm-card" aria-labelledby="hmHojeTit">
+    <div class="hm-card-head">
+      <div><div class="kicker">Planejado pra hoje</div><h2 id="hmHojeTit">Sessões do <i>dia</i>.</h2></div>
+      <a class="hm-link" href="historico.html">abrir o dia no Histórico →</a>
     </div>
-    <div class="perf-grid">
-      <div class="perf-card cobalt">
-        <div class="plbl">HORAS ESTUDADAS</div>
-        <div class="pval" id="pHorasVal">0<span>h00</span></div>
-        <div class="psub" id="pHorasSub">no total registrado</div>
-      </div>
-      <div class="perf-card">
-        <div class="plbl">QUESTÕES FEITAS</div>
-        <div class="pval" id="pQuestoesVal">0</div>
-        <div class="psub" id="pQuestoesSub">em simulados</div>
-      </div>
-      <div class="perf-card mint">
-        <div class="plbl">APROVEITAMENTO</div>
-        <div class="pval" id="pAproVal">—<span>%</span></div>
-        <div class="psub" id="pAproSub">média de acertos</div>
-      </div>
-      <div class="perf-card rose">
-        <div class="plbl">ERROS PENDENTES</div>
-        <div class="pval" id="pErrosVal">0</div>
-        <div class="psub" id="pErrosSub">pra revisar no caderno</div>
-      </div>
-      <div class="perf-card">
-        <div class="plbl">SESSÕES CONCLUÍDAS</div>
-        <div class="pval" id="pSessVal">0</div>
-        <div class="psub" id="pSessSub">de estudo registradas</div>
-      </div>
-      <div class="perf-card">
-        <div class="plbl">DISCIPLINAS</div>
-        <div class="pval" id="pDiscVal">0</div>
-        <div class="psub" id="pDiscSub">cadastradas no painel</div>
-      </div>
-      <div class="perf-card">
-        <div class="plbl">SIMULADOS</div>
-        <div class="pval" id="pSimsVal">0</div>
-        <div class="psub" id="pSimsSub">aplicados até aqui</div>
-      </div>
-      <div class="perf-card acid">
-        <div class="plbl">SEMANA ATUAL</div>
-        <div class="pval" id="pSemanaVal">0<span>h00</span></div>
-        <div class="psub" id="pSemanaSub">estudadas nesta semana</div>
-      </div>
+    <div id="hmHoje" aria-live="polite"></div>
+  </section>
+  <section class="hm-card" aria-labelledby="hmTarTit">
+    <div class="hm-card-head">
+      <div><div class="kicker">Lista rápida</div><h2 id="hmTarTit">Afazeres de <i>hoje</i>.</h2></div>
     </div>
+    <div id="hmTarefas"></div>
+  </section>
+</div>
+
+<section class="provas-board" id="provas" aria-labelledby="provasTitulo">
+  <div class="provas-head">
+    <div>
+      <div class="kicker">Provas no radar</div>
+      <h2 id="provasTitulo">Provas de <i id="provasMesAtual">—</i> e <i id="provasMesProx">—</i>.</h2>
+      <div class="provas-hint">O que está cadastrado nas disciplinas e nos planos em andamento, em ordem cronológica. Disciplinas e planos concluídos saem do radar.</div>
+    </div>
+    <a class="hm-link" href="disciplinas.html">+ cadastrar prova</a>
+  </div>
+  <div class="provas-months" id="provasMeses" aria-live="polite"></div>
+  <div class="provas-foot"><span id="provasResumo">—</span><span>Datas no fuso de Cuiabá</span></div>
+</section>
+
+<section class="hm-card" style="margin-top:16px" aria-labelledby="hmPlanosTit">
+  <div class="hm-card-head">
+    <div><div class="kicker">Longo prazo</div><h2 id="hmPlanosTit">Planos em <i>andamento</i>.</h2></div>
+    <a class="hm-link" href="planos.html" id="hmPlanosLink">ver todos os planos →</a>
+  </div>
+  <div id="hmPlanos"></div>
+</section>
+
+<div class="motivation" role="region" aria-label="Frase do dia">
+  <div class="quote" id="motivationQuote">Cada hora estudada é um passo a menos pra prova e um passo a mais pra aprovação.</div>
+  <button type="button" id="motivationNext" aria-label="Trocar frase">Outra frase</button>
+</div>
+
+<section class="section" aria-label="Resumo de desempenho">
+  <div class="section-head">
+    <div><div class="kicker">Somando todos os planos</div><h2 class="section-title">Como você está <i>indo</i>.</h2></div>
+    <a class="hm-link" href="graficos.html">ver gráficos →</a>
+  </div>
+  <div class="perf-grid">
+    <a class="perf-card cobalt" href="graficos.html">
+      <div class="plbl">Horas estudadas</div>
+      <div class="pval" id="pHorasVal">0<span>h00</span></div>
+      <div class="psub" id="pHorasSub">no total registrado</div>
+    </a>
+    <a class="perf-card" href="historico.html">
+      <div class="plbl">Sessões concluídas</div>
+      <div class="pval" id="pSessVal">0</div>
+      <div class="psub" id="pSessSub">de estudo registradas</div>
+    </a>
+    <a class="perf-card" href="disciplinas.html">
+      <div class="plbl">Disciplinas</div>
+      <div class="pval" id="pDiscVal">0</div>
+      <div class="psub" id="pDiscSub">cadastradas no painel</div>
+    </a>
+    <a class="perf-card acid" href="planos.html">
+      <div class="plbl">Planos</div>
+      <div class="pval" id="pPlanosVal">0</div>
+      <div class="psub" id="pPlanosSub">cadastrados</div>
+    </a>
+    <a class="perf-card" href="simulados.html">
+      <div class="plbl">Simulados</div>
+      <div class="pval" id="pSimsVal">0</div>
+      <div class="psub" id="pSimsSub">aplicados até aqui</div>
+    </a>
+    <a class="perf-card" href="simulados.html">
+      <div class="plbl">Questões feitas</div>
+      <div class="pval" id="pQuestoesVal">0</div>
+      <div class="psub" id="pQuestoesSub">em simulados</div>
+    </a>
+    <a class="perf-card mint" href="simulados.html">
+      <div class="plbl">Aproveitamento</div>
+      <div class="pval" id="pAproVal">—<span>%</span></div>
+      <div class="psub" id="pAproSub">média de acertos</div>
+    </a>
+    <a class="perf-card rose" href="simulados.html">
+      <div class="plbl">Erros pendentes</div>
+      <div class="pval" id="pErrosVal">0</div>
+      <div class="psub" id="pErrosSub">pra revisar no caderno</div>
+    </a>
   </div>
 </section>
 
-<section class="quick-section">
-  <div class="wrap">
-    <div class="quick-head">
-      <div>
-        <div class="kicker">Atalhos</div>
-        <h2>Pule direto pra <i>onde você precisa</i>.</h2>
-      </div>
-    </div>
-    <div class="quick-grid">
-      <a href="dashboard.html" class="qcard dark">
-        <div class="qn">01</div>
-        <h3>Dashboard</h3>
-        <p>Visão geral do seu progresso, metas e próximas provas.</p>
-      </a>
-      <a href="plannerstudy.html" class="qcard">
-        <div class="qn">02</div>
-        <h3>Planejamento</h3>
-        <p>Grade semanal com sessões por disciplina e metas de horas.</p>
-      </a>
-      <a href="disciplinas.html" class="qcard">
-        <div class="qn">03</div>
-        <h3>Disciplinas</h3>
-        <p>Cadastro de matérias, aulas fixas e progresso do edital.</p>
-      </a>
-      <a href="historico.html" class="qcard acid">
-        <div class="qn">04</div>
-        <h3>Histórico + timer</h3>
-        <p>O que estudou hoje, cronômetro flutuante e últimos 7 dias.</p>
-      </a>
-      <a href="revisoes.html" class="qcard">
-        <div class="qn">05</div>
-        <h3>Revisões</h3>
-        <p>Revisão espaçada do que você já estudou — SRS automático.</p>
-      </a>
-      <a href="graficos.html" class="qcard">
-        <div class="qn">06</div>
-        <h3>Gráficos e estatísticas</h3>
-        <p>Horas, matérias, revisões e um parecer automático do seu desempenho.</p>
-      </a>
-      <a href="planos.html" class="qcard">
-        <div class="qn">07</div>
-        <h3>Planos</h3>
-        <p>Cronograma de longo prazo: meses, marcos, provas.</p>
-      </a>
-      <a href="simulados.html" class="qcard">
-        <div class="qn">08</div>
-        <h3>Simulados</h3>
-        <p>Histórico de simulados com desempenho por banca.</p>
-      </a>
-      <a href="cortex-simulados.html" class="qcard">
-        <div class="qn">09</div>
-        <h3>Córtex</h3>
-        <p>Refaça o mesmo tema e acompanhe a curva: subindo ou caindo.</p>
-      </a>
-    </div>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap">
-    © 2026 TrackerMed · painel pessoal · feito com ♥ em Cuiabrasa
-    <div><button type="button" class="foot-reset" onclick="window.TrackerMedReset && TrackerMedReset.run()">🗑 Apagar tudo e recomeçar do zero</button></div>
-  </div>
-</footer>
+<footer class="hm-foot">© 2026 TrackerMed · painel pessoal · feito com ♥ em Cuiabrasa</footer>
+</main></div>
 
 <script>
   const NOME_KEY = 'trackermed.nome.v1';
@@ -510,32 +380,31 @@
   ];
 
   function lerNome() {
-    try { return localStorage.getItem(NOME_KEY); } catch (_) { return null; }
+    try { return (localStorage.getItem(NOME_KEY) || '').trim(); } catch (_) { return ''; }
   }
   function salvarNome(nome) {
     try { localStorage.setItem(NOME_KEY, nome); } catch (_) {}
   }
-  function apagarNome() {
-    try { localStorage.removeItem(NOME_KEY); } catch (_) {}
-  }
   function loadJSON(k, d) {
     try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(d)); } catch { return d; }
   }
-  function parseTime(t) { const [h,m] = t.split(':').map(Number); return h + m/60; }
+  function parseTime(t) { const [h,m] = String(t || '0:0').split(':').map(Number); return (h || 0) + (m || 0)/60; }
   function startOfWeek(d) { const x=new Date(d); x.setHours(0,0,0,0); const w=(x.getDay()+6)%7; x.setDate(x.getDate()-w); return x; }
   // Datas no fuso de Cuiabá (America/Cuiaba); chaves por campos locais, sem UTC.
   function nowCuiaba() { return (window.TrackerMedTime && window.TrackerMedTime.now()) || new Date(); }
   function dateKey(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   function weekKey(d) { return dateKey(startOfWeek(d)); }
   function addDays(d,n) { const x=new Date(d); x.setDate(x.getDate()+n); return x; }
-  function getPlannedMin(b) { return b.minutos || Math.round((parseTime(b.fim) - parseTime(b.ini)) * 60); }
+  function getPlannedMin(b) { return b.minutos || Math.max(0, Math.round((parseTime(b.fim) - parseTime(b.ini)) * 60)); }
   function getStudiedMin(b) {
-    if (b.minutosFeitos != null) return b.minutosFeitos;
+    if (b.minutosFeitos != null) return Number(b.minutosFeitos) || 0;
     return b.feito ? getPlannedMin(b) : 0;
   }
   function isBlocoEstudo(b) { return !b.tipo || b.tipo === 'estudo' || b.tipo === 'revisao' || !!b.revisao; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function capitalizar(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function fmtDur(min) { min = Math.max(0, Math.round(min || 0)); return Math.floor(min/60) + 'h' + String(min%60).padStart(2,'0'); }
+  function durHTML(min) { min = Math.max(0, Math.round(min || 0)); return `${Math.floor(min/60)}<span>h${String(min%60).padStart(2,'0')}</span>`; }
   // Dias entre hoje (00:00, Cuiabá) e uma data 'YYYY-MM-DD': 0 = hoje, 1 = amanhã, negativo = já passou.
   function diasAte(key, hoje) {
     const [y, m, d] = key.split('-').map(Number);
@@ -553,13 +422,16 @@
     if (!y) return null;
     return dateKey(addDays(new Date(y, mo - 1, d), b.dia === 0 ? 6 : b.dia - 1));
   }
+  const CTX = () => window.TrackerMedContext;
+  const planoConcluido = p => !!(p && CTX() && CTX().isConcluido && CTX().isConcluido(p));
+  const discFora = d => !!d && (d.status === 'concluida' || d.status === 'trancada');
 
   // Reúne grade semanal + disciplinas de TODOS os planos cadastrados (em foco,
   // ativos e arquivados): o em foco vem das chaves vivas; os demais, dos
   // snapshots (trackermed.semestres.v1) via TrackerMedContext — mesmo esquema
   // do Dashboard e do Histórico. Sem plano cadastrado, cai nas chaves vivas.
   function coletarTodosPlanos() {
-    const ctx = window.TrackerMedContext;
+    const ctx = CTX();
     const focoId = ctx ? ctx.focusId() : null;
     const todos = ctx ? ctx.planos() : [];
     const out = [];
@@ -587,97 +459,246 @@
     return out;
   }
 
-  function init() {
+  /* ---------- Saudação personalizada ---------- */
+  function saudacao(h) { return h < 5 ? 'Boa madrugada' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
+  function renderSaudacao(hoje, resumoPartes) {
     const nome = lerNome();
-    if (nome) {
-      document.getElementById('accessLabel').textContent = 'Meu painel';
-      document.getElementById('accessForm').style.display = 'none';
-      document.getElementById('accessHint').style.display = 'none';
-      document.getElementById('savedName').textContent = nome;
-      document.getElementById('welcomeBack').classList.add('show');
-    }
+    const data = capitalizar(hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }));
+    document.getElementById('hmData').textContent = data;
+    document.getElementById('hmSaud').innerHTML = nome
+      ? `${saudacao(hoje.getHours())}, <i>${esc(nome)}</i>.`
+      : `${saudacao(hoje.getHours())}<i>.</i>`;
+    document.getElementById('hmNomeForm').classList.toggle('show', !nome);
+    document.getElementById('hmResumo').innerHTML = resumoPartes.length
+      ? resumoPartes.join(' · ') + '.'
+      : 'Nada na agenda de hoje — bom dia pra adiantar revisões ou planejar a semana.';
+  }
+  function salvarNomeForm(e) {
+    e.preventDefault();
+    const nome = document.getElementById('nomeInput').value.trim();
+    if (!nome) return;
+    salvarNome(nome);
+    if (window.TrackerMedUI && TrackerMedUI.renderPerfil) TrackerMedUI.renderPerfil();
+    renderHome();
+    if (window.TrackerMedUI) TrackerMedUI.toast(`Prazer, ${nome}! O painel agora é seu.`, { tipo: 'ok' });
   }
 
-  // A home é o RESUMO GERAL do aluno: os números somam todos os planos
-  // cadastrados, não só o plano em foco/ativo. As estatísticas de um plano
-  // específico ficam nas páginas de acompanhamento de cada um.
-  function renderPreview() {
+  // Sessões planejadas pra hoje, de todos os planos em andamento.
+  function renderHoje(sessoes) {
+    const el = document.getElementById('hmHoje');
+    if (!sessoes.length) {
+      el.innerHTML = `<div class="hm-vazio">Nada planejado pra hoje.<br><a href="plannerstudy.html">Montar a semana no Planejamento →</a> ou <a href="historico.html">registrar um estudo avulso</a>.</div>`;
+      return;
+    }
+    sessoes.sort((a, b) => String(a.b.ini || '99').localeCompare(String(b.b.ini || '99')));
+    // O nome do plano só aparece quando as sessões de hoje vêm de mais de um plano.
+    const nPlanos = new Set(sessoes.map(s => (s.p ? s.p.id : ''))).size;
+    el.innerHTML = `<ul class="hm-sess-list">${sessoes.map(({ b, d, p }) => {
+      const plan = getPlannedMin(b), feito = getStudiedMin(b);
+      const ok = !!b.feito || feito > 0;
+      const tipo = (b.tipo === 'revisao' || b.revisao) ? 'Revisão' : '';
+      const titulo = (d && d.nome) || b.nome || b.conteudo || 'Sessão de estudo';
+      const subPartes = [];
+      if (tipo) subPartes.push(tipo);
+      if (b.conteudo && b.conteudo !== titulo) subPartes.push(b.conteudo);
+      if (nPlanos > 1 && p && p.nome) subPartes.push(p.nome);
+      const hora = b.ini && b.fim ? `${esc(b.ini)}–${esc(b.fim)}` : '';
+      const selo = ok
+        ? `<span class="tm-status done">✓ ${fmtDur(feito || plan)}</span>`
+        : `<span class="tm-status idle">${fmtDur(plan)} planejadas</span>`;
+      const cor = d && d.cor ? ` style="background:${esc(d.cor)}"` : '';
+      return `<li><a class="hm-sess${ok ? ' done' : ''}" href="historico.html" title="Abrir o dia no Histórico">
+        <span class="dot"${cor}></span>
+        <div style="min-width:0"><b>${esc(titulo)}</b>${subPartes.length ? `<small>${esc(subPartes.join(' · '))}</small>` : ''}</div>
+        <div class="lado">${hora ? `<div>${hora}</div>` : ''}${selo}</div>
+      </a></li>`;
+    }).join('')}</ul>`;
+  }
+
+  // Lista de afazeres de hoje — motor e widget compartilhados em theme.js
+  // (TrackerMedTarefas), os mesmos do Histórico e do app.
+  function renderTarefas(hojeKey) {
+    const el = document.getElementById('hmTarefas');
+    const T = window.TrackerMedTarefas;
+    if (!el || !T || !T.render) return;
+    T.render(el, hojeKey, { compact: true, onChange: () => renderHome(true) });
+  }
+
+  // Planos em andamento: prazo, quanto do período já passou e status.
+  const TIPO = {
+    semestre:   { rot: 'Semestre',   cor: 'var(--mint)',   fim: p => p.fim,       un: ['dia restante', 'dias restantes'] },
+    residencia: { rot: 'Residência', cor: 'var(--cobalt)', fim: p => p.dataProva, un: ['dia até a prova', 'dias até a prova'] },
+    enamed:     { rot: 'ENAMED',     cor: 'var(--amber)',  fim: p => p.dataProva, un: ['dia até o ENAMED', 'dias até o ENAMED'] },
+    objetivo:   { rot: 'Objetivo',   cor: '#7C5CFC',       fim: p => p.dataAlvo,  un: ['dia até o alvo', 'dias até o alvo'] }
+  };
+  function renderPlanos(planos, hoje) {
+    const ctx = CTX();
+    const el = document.getElementById('hmPlanos');
+    const reais = planos.filter(x => x.p);
+    const andamento = reais.filter(x => !planoConcluido(x.p));
+    const nConc = reais.length - andamento.length;
+    document.getElementById('hmPlanosLink').textContent = nConc ? `ver todos · ${nConc} concluído${nConc !== 1 ? 's' : ''} →` : 'ver todos os planos →';
+    if (!andamento.length) {
+      el.innerHTML = `<div class="hm-vazio">${reais.length ? 'Nenhum plano em andamento — todos concluídos. 🎓' : 'Nenhum plano cadastrado ainda.'}<br><a href="planos.html?novo=1">Criar um plano de estudo →</a></div>`;
+      return;
+    }
+    const foco = ctx ? ctx.focusId() : null;
+    const peso = p => (p.id === foco ? 0 : (ctx && ctx.isActive(p.id)) ? 1 : 2);
+    andamento.sort((a, b) => peso(a.p) - peso(b.p));
+    el.innerHTML = `<div class="hm-planos">${andamento.map(({ p, disc }) => {
+      const t = TIPO[p.tipo] || { rot: 'Plano', cor: 'var(--text-mute)', fim: () => null, un: ['dia', 'dias'] };
+      const fim = t.fim(p);
+      const okData = k => /^\d{4}-\d{2}-\d{2}$/.test(String(k || ''));
+      const dias = okData(fim) ? diasAte(fim, hoje) : null;
+      let pct = null;
+      if (okData(p.inicio) && okData(fim) && fim > p.inicio) {
+        const total = diasAte(fim, hoje) - diasAte(p.inicio, hoje);
+        pct = Math.max(0, Math.min(100, Math.round((-diasAte(p.inicio, hoje) / total) * 100)));
+      }
+      const status = p.id === foco ? '<span class="tm-status live">● Em edição</span>'
+        : (ctx && ctx.isActive(p.id)) ? '<span class="tm-status live">● Ativo</span>' : '';
+      const nDisc = disc.filter(d => !discFora(d)).length;
+      const prazo = dias === null ? 'sem data definida'
+        : dias < 0 ? 'prazo encerrado — já dá pra concluir'
+        : dias === 0 ? '<b>é hoje</b>'
+        : `<b>${dias}</b> ${dias === 1 ? t.un[0] : t.un[1]}`;
+      return `<a class="hm-plano" href="planos.html#${encodeURIComponent(p.id)}" style="--pc:${t.cor}">
+        <div class="topo">${ctx ? ctx.tipoIcon(p.tipo) : ''} ${esc(t.rot)} ${status}</div>
+        <b>${esc(p.nome || 'Plano')}</b>
+        ${pct !== null ? `<div class="bar" role="img" aria-label="${pct}% do período percorrido"><i style="width:${pct}%"></i></div>` : ''}
+        <small>${prazo}${nDisc ? ` · ${nDisc} disciplina${nDisc !== 1 ? 's' : ''} em andamento` : ''}</small>
+      </a>`;
+    }).join('')}</div>`;
+  }
+
+  // A home é o painel do dia + o RESUMO GERAL: os totais somam todos os planos
+  // cadastrados (inclusive os concluídos — o histórico conta), enquanto "hoje",
+  // "semana" e o radar de provas olham só pro que está em andamento.
+  function renderPreview(soNumeros) {
     const hoje = nowCuiaba();
     const hojeKey = dateKey(hoje);
     const wk = weekKey(hoje);
     const planos = coletarTodosPlanos();
     const nPlanos = planos.length;
 
-    // Agregados de todos os planos
-    let totalMin = 0, totalSess = 0, totalDisc = 0, semanaMin = 0, semanaPlan = 0;
+    let totalMin = 0, totalSess = 0, totalDisc = 0, discCurso = 0, discConc = 0;
+    let semanaMin = 0, semanaPlan = 0, hojeMin = 0, hojePlan = 0;
     const diasEstudo = new Set();
-    planos.forEach(({ plan, disc }) => {
+    const sessoesHoje = [];
+    planos.forEach(({ p, plan, disc }) => {
+      const emAndamento = !planoConcluido(p);
       totalDisc += disc.length;
+      disc.forEach(d => { if (d && d.status === 'concluida') discConc++; else if (d && emAndamento && (!d.status || d.status === 'em-curso')) discCurso++; });
+      const discById = Object.fromEntries(disc.filter(Boolean).map(d => [d.id, d]));
       Object.entries(plan).forEach(([wkS, blocos]) => {
         (blocos || []).forEach(b => {
           if (!b || !isBlocoEstudo(b)) return;
           const sm = getStudiedMin(b);
           totalMin += sm;
           if (b.feito) totalSess++;
-          if (sm > 0) {
-            const date = blocoDateKey(wkS, b);
-            if (date && date <= hojeKey) diasEstudo.add(date);
+          const date = blocoDateKey(wkS, b);
+          if (sm > 0 && date && date <= hojeKey) diasEstudo.add(date);
+          if (wkS === wk) { semanaMin += sm; if (emAndamento || sm > 0) semanaPlan += getPlannedMin(b); }
+          if (date === hojeKey && (emAndamento || sm > 0)) {
+            hojeMin += sm; hojePlan += getPlannedMin(b);
+            sessoesHoje.push({ b, d: discById[b.discId] || null, p });
           }
-          if (wkS === wk) { semanaMin += sm; semanaPlan += getPlannedMin(b); }
         });
       });
     });
 
-    // Tempo de estudo: soma de todo o tempo estudado em todos os planos
-    const th = Math.floor(totalMin/60), tm = totalMin%60;
-    document.getElementById('kTempoVal').innerHTML = `${th}<span>h${String(tm).padStart(2,'0')}</span>`;
-    document.getElementById('kTempoSub').textContent = nPlanos > 1
-      ? `somando ${nPlanos} planos de estudo`
-      : (totalMin > 0 ? 'total registrado no site' : 'comece registrando uma sessão');
+    // Hoje
+    const nHoje = sessoesHoje.length;
+    const nFeitasHoje = sessoesHoje.filter(s => s.b.feito || getStudiedMin(s.b) > 0).length;
+    document.getElementById('kHojeVal').innerHTML = durHTML(hojeMin);
+    document.getElementById('kHojeSub').textContent = nHoje
+      ? `de ${fmtDur(hojePlan)} planejadas · ${nFeitasHoje}/${nHoje} ${nHoje === 1 ? 'sessão' : 'sessões'}`
+      : 'nada planejado pra hoje';
 
-    // Streak geral: dias consecutivos com estudo em qualquer plano
+    // Semana
+    document.getElementById('kSemanaVal').innerHTML = durHTML(semanaMin);
+    document.getElementById('kSemanaBar').style.width = (semanaPlan > 0 ? Math.min(100, Math.round(semanaMin / semanaPlan * 100)) : 0) + '%';
+    document.getElementById('kSemanaSub').textContent = semanaPlan > 0
+      ? `de ${fmtDur(semanaPlan)} planejadas · ${Math.min(999, Math.round(semanaMin / semanaPlan * 100))}%`
+      : 'estudadas nesta semana';
+
+    // Sequência: dias consecutivos com estudo em qualquer plano
     let streak = 0;
     for (let i = 0; i < 365; i++) {
       if (diasEstudo.has(dateKey(addDays(hoje, -i)))) streak++;
       else if (i > 0) break;
     }
     document.getElementById('kStreakVal').textContent = streak;
-    document.getElementById('kStreakSub').textContent = streak === 1 ? 'dia seguido' : 'dias seguidos';
+    document.getElementById('kStreakSub').textContent = streak === 0 ? 'estude hoje pra começar uma' : streak === 1 ? 'dia seguido de estudo' : 'dias seguidos de estudo';
 
-    // Próxima prova: a mais próxima entre todas as cadastradas no sistema —
-    // prova avulsa (dashboard), data de prova dos planos e provas das
-    // disciplinas de cada plano. A mesma lista alimenta o quadro de provas.
+    // Próxima prova: a mais próxima entre as do radar (ver coletarProvas).
     const provas = coletarProvas(planos);
     const futuras = provas.filter(pv => pv.data >= hojeKey);
     if (futuras.length) {
       const prox = futuras[0];
       const dias = Math.max(0, diasAte(prox.data, hoje));
-      document.getElementById('kProvaVal').textContent = dias;
-      document.getElementById('kProvaSub').textContent = `${dias === 1 ? 'dia' : 'dias'} · ${prox.nome}`;
+      document.getElementById('kProvaVal').textContent = dias === 0 ? 'Hoje' : dias;
+      document.getElementById('kProvaSub').textContent = dias === 0 ? prox.nome : `${dias === 1 ? 'dia' : 'dias'} · ${prox.nome}`;
     } else {
       document.getElementById('kProvaVal').textContent = '—';
       document.getElementById('kProvaSub').textContent = 'sem prova futura cadastrada';
     }
-    renderQuadroProvas(provas, hoje);
 
-    // Performance: agregados de todo o histórico (simulados e erros já são
+    // Resumo em uma linha, embaixo da saudação
+    const partes = [];
+    const T = window.TrackerMedTarefas;
+    if (nHoje) {
+      const faltam = nHoje - nFeitasHoje;
+      partes.push(faltam === 0
+        ? `As <b>${nHoje} ${nHoje === 1 ? 'sessão' : 'sessões'}</b> de hoje já ${nHoje === 1 ? 'foi feita' : 'foram feitas'}`
+        : `Hoje ${faltam === 1 ? 'falta' : 'faltam'} <b>${faltam} ${faltam === 1 ? 'sessão' : 'sessões'}</b> de ${nHoje} (${fmtDur(hojePlan)} no plano)`);
+    }
+    if (futuras.length) {
+      const d = Math.max(0, diasAte(futuras[0].data, hoje));
+      partes.push(`próxima prova ${d === 0 ? '<b>hoje</b>' : d === 1 ? '<b>amanhã</b>' : `em <b>${d} dias</b>`} (${esc(futuras[0].disciplina)})`);
+    }
+    if (T && T.stats) {
+      const st = T.stats(hojeKey);
+      if (st.pendentes) partes.push(`<b>${st.pendentes}</b> ${st.pendentes === 1 ? 'afazer pendente' : 'afazeres pendentes'}`);
+    }
+    if (partes.length) partes[0] = partes[0].charAt(0).toUpperCase() + partes[0].slice(1);
+    renderSaudacao(hoje, partes);
+
+    if (soNumeros) return;   // chamado pelo widget de afazeres: não redesenha o resto
+    renderHoje(sessoesHoje);
+    renderTarefas(hojeKey);
+    renderQuadroProvas(provas, hoje);
+    renderPlanos(planos, hoje);
+
+    // Desempenho: agregados de todo o histórico (simulados e erros já são
     // registros únicos, compartilhados entre os planos)
     const sims = loadJSON(SIM_KEY, []);
     const erros = loadJSON(ERR_KEY, []);
 
-    document.getElementById('pHorasVal').innerHTML = `${th}<span>h${String(tm).padStart(2,'0')}</span>`;
-    document.getElementById('pHorasSub').textContent = totalSess > 0
-      ? `em ${totalSess} ${totalSess === 1 ? 'sessão' : 'sessões'}${nPlanos > 1 ? ` · ${nPlanos} planos` : ''}`
+    document.getElementById('pHorasVal').innerHTML = durHTML(totalMin);
+    document.getElementById('pHorasSub').textContent = totalMin > 0
+      ? (nPlanos > 1 ? `somando ${nPlanos} planos de estudo` : 'total registrado no site')
       : 'comece registrando uma sessão';
 
-    const h = Math.floor(semanaMin/60), m = semanaMin%60;
-    document.getElementById('pSemanaVal').innerHTML = `${h}<span>h${String(m).padStart(2,'0')}</span>`;
-    document.getElementById('pSemanaSub').textContent = semanaPlan > 0
-      ? `de ${Math.floor(semanaPlan/60)}h${String(semanaPlan%60).padStart(2,'0')} planejadas`
-      : 'estudadas nesta semana';
+    document.getElementById('pSessVal').textContent = totalSess;
+    document.getElementById('pSessSub').textContent = totalSess > 0 ? 'de estudo concluídas' : 'comece sua primeira hoje';
+
+    document.getElementById('pDiscVal').textContent = totalDisc;
+    document.getElementById('pDiscSub').textContent = totalDisc > 0
+      ? `${discCurso} em curso · ${discConc} concluída${discConc !== 1 ? 's' : ''}`
+      : 'cadastre suas matérias';
+
+    const reais = planos.filter(x => x.p);
+    const nConcl = reais.filter(x => planoConcluido(x.p)).length;
+    document.getElementById('pPlanosVal').textContent = reais.length;
+    document.getElementById('pPlanosSub').textContent = reais.length
+      ? `${reais.length - nConcl} em andamento · ${nConcl} concluído${nConcl !== 1 ? 's' : ''}`
+      : 'crie seu primeiro plano';
 
     const totalQ = sims.reduce((s, x) => s + (Number(x.questoes) || 0), 0);
     const totalA = sims.reduce((s, x) => s + (Number(x.acertos) || 0), 0);
+    document.getElementById('pSimsVal').textContent = sims.length;
+    document.getElementById('pSimsSub').textContent = sims.length === 1 ? 'aplicado até aqui' : 'aplicados até aqui';
     document.getElementById('pQuestoesVal').textContent = totalQ;
     document.getElementById('pQuestoesSub').textContent = totalQ > 0
       ? `${totalA} acerto${totalA === 1 ? '' : 's'} no total`
@@ -698,48 +719,39 @@
     document.getElementById('pErrosSub').textContent = erros.length > 0
       ? `${erros.length} no total no caderno`
       : 'pra revisar no caderno';
-
-    document.getElementById('pSessVal').textContent = totalSess;
-    document.getElementById('pSessSub').textContent = totalSess > 0
-      ? 'de estudo concluídas'
-      : 'comece sua primeira hoje';
-
-    document.getElementById('pDiscVal').textContent = totalDisc;
-    document.getElementById('pDiscSub').textContent = totalDisc > 0
-      ? (nPlanos > 1 ? `em ${nPlanos} planos de estudo` : 'acompanhando seu progresso')
-      : 'cadastre suas matérias';
-
-    document.getElementById('pSimsVal').textContent = sims.length;
-    document.getElementById('pSimsSub').textContent = sims.length > 0
-      ? `${sims.length === 1 ? 'aplicado' : 'aplicados'} até aqui`
-      : 'aplicados até aqui';
   }
 
-  // Reúne TODAS as provas cadastradas no site, em ordem cronológica:
+  // Reúne as provas do RADAR, em ordem cronológica:
   // - prova avulsa do Dashboard (trackermed.prova.v1);
-  // - data de prova dos planos de residência / ENAMED (trackermed.planos.v1);
-  // - provas de cada disciplina de cada plano (em foco: chaves vivas; demais: snapshots).
+  // - data de prova dos planos de residência / ENAMED em andamento;
+  // - provas das disciplinas em andamento de cada plano em andamento.
+  // Planos concluídos e disciplinas concluídas/trancadas ficam de fora — os
+  // dados continuam guardados, só não poluem o radar.
   // Cada item: { disciplina, sub, nome, data:'YYYY-MM-DD', cor }.
   function coletarProvas(planos) {
     const out = [];
-    const nPlanos = planos.length;
+    const vivos = planos.filter(x => !planoConcluido(x.p));
+    const nPlanos = vivos.length;
     const avulsa = loadJSON(PROVA_KEY, {});
     if (avulsa.nome && avulsa.data) {
       out.push({ disciplina: avulsa.nome, sub: 'Prova avulsa · Dashboard', nome: avulsa.nome, data: avulsa.data, cor: null });
     }
-    planos.forEach(({ p, disc }) => {
+    vivos.forEach(({ p, disc }) => {
       if (p && p.dataProva) {
         const tipo = p.tipo === 'enamed' ? 'ENAMED' : 'Prova de residência';
         out.push({ disciplina: p.nome || 'Prova', sub: tipo + (p.instituicao ? ` · ${p.instituicao}` : ''), nome: p.nome || 'Prova', data: p.dataProva, cor: null });
       }
-      disc.forEach(d => ((d && d.provas) || []).forEach(pv => {
-        if (!pv || !pv.data) return;
-        const partes = [];
-        if (pv.nome) partes.push(pv.nome);
-        if (nPlanos > 1 && p && p.nome) partes.push(p.nome);
-        const discNome = d.nome || 'Disciplina';
-        out.push({ disciplina: discNome, sub: partes.join(' · '), nome: pv.nome ? `${pv.nome} · ${discNome}` : discNome, data: pv.data, cor: d.cor || null });
-      }));
+      disc.forEach(d => {
+        if (!d || discFora(d)) return;
+        (d.provas || []).forEach(pv => {
+          if (!pv || !pv.data) return;
+          const partes = [];
+          if (pv.nome) partes.push(pv.nome);
+          if (nPlanos > 1 && p && p.nome) partes.push(p.nome);
+          const discNome = d.nome || 'Disciplina';
+          out.push({ disciplina: discNome, sub: partes.join(' · '), nome: pv.nome ? `${pv.nome} · ${discNome}` : discNome, data: pv.data, cor: d.cor || null });
+        });
+      });
     });
     return out
       .filter(pv => /^\d{4}-\d{2}-\d{2}$/.test(String(pv.data)))
@@ -829,37 +841,20 @@
     el.dataset.idx = String(next);
   }
 
-  function entrar(e) {
-    e.preventDefault();
-    const nome = document.getElementById('nomeInput').value.trim();
-    if (!nome) return;
-    salvarNome(nome);
-    location.href = 'dashboard.html';
-  }
-
-  function trocarNome() {
-    if (!confirm('Trocar o nome salvo?')) return;
-    apagarNome();
-    document.getElementById('accessLabel').textContent = 'Entrar no meu painel';
-    document.getElementById('accessForm').style.display = 'flex';
-    document.getElementById('accessHint').style.display = 'block';
-    document.getElementById('welcomeBack').classList.remove('show');
-    document.getElementById('nomeInput').value = '';
-    document.getElementById('nomeInput').focus();
-  }
-
-  // Contagem regressiva sempre atual: re-renderiza quando o dia vira (checa a
-  // cada minuto), quando a aba/app volta ao primeiro plano, quando outra aba
-  // mexe nos dados e quando a nuvem traz dado novo.
-  let diaRenderizado = null;
-  function renderHome() { diaRenderizado = dateKey(nowCuiaba()); renderPreview(); }
-  setInterval(() => { if (dateKey(nowCuiaba()) !== diaRenderizado) renderHome(); }, 60 * 1000);
+  // Sempre atual: re-renderiza quando o dia vira ou o período do dia muda
+  // (checa a cada minuto), quando a aba/app volta ao primeiro plano, quando
+  // outra aba mexe nos dados, quando a nuvem traz dado novo e quando o nome
+  // muda no perfil.
+  let marcaRender = null;
+  const marcaAgora = () => { const n = nowCuiaba(); return dateKey(n) + '|' + saudacao(n.getHours()); };
+  function renderHome(soNumeros) { marcaRender = marcaAgora(); renderPreview(soNumeros === true); }
+  setInterval(() => { if (marcaAgora() !== marcaRender) renderHome(); }, 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') renderHome(); });
   window.addEventListener('pageshow', e => { if (e.persisted) renderHome(); });
   window.addEventListener('storage', e => { if (!e.key || /^(trackermed\.|planejamento\.)/.test(e.key)) renderHome(); });
   window.addEventListener('tmsync', e => { if (e.detail && e.detail.applied) renderHome(); });
+  window.addEventListener('tmperfil', () => renderHome());
 
-  init();
   renderHome();
   pickFraseInicial();
   document.getElementById('motivationNext').addEventListener('click', trocarFrase);

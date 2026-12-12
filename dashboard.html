@@ -4,8 +4,8 @@
 <title>Dashboard · TrackerMed</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css">
-<script src="theme.js?v=10"></script>
+<link rel="stylesheet" href="app.css?v=11">
+<script src="theme.js?v=11"></script>
 <style>
 .greet-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; margin-bottom: 36px; align-items: start; }
 .greet .kicker-sm { font-size: 11px; letter-spacing: 0.2em; color: var(--muted); font-weight: 700; text-transform: uppercase; }
@@ -252,19 +252,24 @@
 }
 </style></head><body>
 <div class="app">
-<aside class="sidebar">
-<div class="logo">Tracker<em>Med</em></div>
+<aside class="sidebar" id="tmSidebar" aria-label="Menu do painel">
+<a class="logo" href="index.html" aria-label="TrackerMed — início">Tracker<em>Med</em></a>
+<button type="button" class="tm-search" data-tm="busca" aria-label="Buscar ou ir para uma página"><i class="tm-ico" data-ico="busca" aria-hidden="true"></i><span>Buscar ou ir para…</span><kbd>Ctrl K</kbd></button>
+<div class="nav-group">Visão geral</div>
 <a href="index.html" class="nav-item">Home</a>
+<a href="dashboard.html" class="nav-item active" aria-current="page">Dashboard</a>
+<div class="nav-group">Organização</div>
 <a href="planos.html" class="nav-item">Planos</a>
 <a href="disciplinas.html" class="nav-item">Disciplinas</a>
 <a href="plannerstudy.html" class="nav-item">Planejamento</a>
-<a href="revisoes.html" class="nav-item">Revisões</a>
+<div class="nav-group">Estudo</div>
 <a href="historico.html" class="nav-item">Histórico</a>
+<a href="revisoes.html" class="nav-item">Revisões</a>
+<div class="nav-group">Desempenho</div>
 <a href="graficos.html" class="nav-item">Gráficos</a>
-<a href="dashboard.html" class="nav-item active">Dashboard</a>
 <a href="simulados.html" class="nav-item">Simulados</a>
 <a href="cortex-simulados.html" class="nav-item">Córtex</a>
-<div class="sidebar-foot">v0.2 · feito com ♥ pra você</div>
+<div class="sidebar-foot"><span class="tm-ver">v0.3 · feito com ♥ pra você</span></div>
 </aside>
 <main class="main">
 
@@ -631,7 +636,11 @@ function render() {
       if (m <= 0) return;
       minsPorDisc[b.discId] = (minsPorDisc[b.discId]||0) + m;
     });
-    dEl.innerHTML = disc.map(d => {
+    // Disciplina concluída sai das metas da semana — só aparece se ainda teve estudo nela.
+    const discMeta = disc.filter(d => d.status !== 'concluida' || minsPorDisc[d.id]);
+    dEl.innerHTML = !discMeta.length
+      ? `<div class="empty-inline">Todas as disciplinas deste plano estão concluídas. <a href="disciplinas.html">Ver disciplinas →</a></div>`
+      : discMeta.map(d => {
       const metaMin = (d.metaHorasSemana||0) * 60;
       const feitoMin = minsPorDisc[d.id] || 0;
       const pctReal = metaMin > 0 ? Math.round(feitoMin/metaMin*100) : 0;

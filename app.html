@@ -496,9 +496,13 @@ function renderDash() {
     const m = getStudiedMin(b);
     if (m > 0) minsPorDisc[b.discId] = (minsPorDisc[b.discId] || 0) + m;
   });
+  // Disciplina concluída sai das metas da semana — só aparece se ainda teve estudo nela.
+  const discMeta = disc.filter(d => d.status !== 'concluida' || minsPorDisc[d.id]);
   const discHTML = disc.length === 0
     ? `<div class="empty">Nenhuma disciplina cadastrada. <a href="disciplinas.html">Cadastrar agora →</a></div>`
-    : disc.map(d => {
+    : discMeta.length === 0
+    ? `<div class="empty">Todas as disciplinas deste plano estão concluídas. <a href="disciplinas.html">Ver disciplinas →</a></div>`
+    : discMeta.map(d => {
         const metaMin = (d.metaHorasSemana || 0) * 60;
         const feito = minsPorDisc[d.id] || 0;
         const pctReal = metaMin > 0 ? Math.round(feito/metaMin*100) : 0;

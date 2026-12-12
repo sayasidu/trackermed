@@ -4,7 +4,7 @@
  * pro cache sem conexão; fontes do Google ficam em cache de runtime após o
  * primeiro uso. Ao publicar mudanças, subir a versão abaixo troca o cache.
  */
-const VERSION = 'trackermed-v12';
+const VERSION = 'trackermed-v13';
 const CORE = [
   './',
   'index.html',
@@ -20,6 +20,11 @@ const CORE = [
   'cortex-simulados.html',
   'app.css',
   'theme.js',
+  // As páginas do painel pedem estes dois com ?v=N (quebra de cache). Mantê-los
+  // aqui garante o offline logo após uma atualização — ao subir o N nas páginas,
+  // subir aqui também.
+  'app.css?v=11',
+  'theme.js?v=11',
   'pwa.js',
   'sync.js',
   'favicon.png',

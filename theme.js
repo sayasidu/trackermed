@@ -30,6 +30,13 @@
     store(next);
     apply(next);
   }
+  // 'light' | 'dark' fixam a escolha; 'auto' volta a seguir o sistema.
+  function mode() { const v = getStored(); return v === 'dark' || v === 'light' ? v : 'auto'; }
+  function setMode(m) {
+    if (m === 'dark' || m === 'light') { store(m); apply(m); return; }
+    try { localStorage.removeItem(KEY); } catch {}
+    apply(systemPref());
+  }
 
   // Apply on load
   const initial = getStored() || systemPref();
@@ -144,19 +151,60 @@
     else ctxRestoreLive(null);
     ctxSnapSave(store);
     setFocusPtr(id);
-    // Reabre um semestre fechado ao colocá-lo em foco.
+    // Colocar em foco um plano concluído (ou semestre fechado) o reabre.
     if (id) {
       var planos = ctxPlanos(), mud = false;
       for (var i = 0; i < planos.length; i++) {
-        if (planos[i] && planos[i].id === id && planos[i].status === 'fechado') {
-          planos[i] = Object.assign({}, planos[i], { status: 'aberto' });
-          delete planos[i].fechadoEm;
+        if (planos[i] && planos[i].id === id && ctxIsConcluido(planos[i])) {
+          planos[i] = ctxSemConclusao(planos[i]);
           mud = true;
         }
       }
       if (mud) lsSet(PLANOS_KEY, JSON.stringify(planos));
     }
     renderContextIndicator();
+  }
+
+  // ---- Conclusão de planos ------------------------------------------------
+  // Um plano concluído carrega { concluido: true, concluidoEm: 'YYYY-MM-DD' }.
+  // Semestres também ganham status 'fechado' + fechadoEm (formato antigo, que
+  // continua valendo como "concluído"). Concluir NÃO apaga nada: o plano sai do
+  // conjunto de ativos, os dados dele (disciplinas, planejamento…) ficam no
+  // snapshot e ele segue aparecendo no Histórico e no calendário geral.
+  function ctxIsConcluido(p) { return !!(p && (p.concluido || p.status === 'fechado')); }
+  function ctxConcluidoEm(p) { return p ? (p.concluidoEm || p.fechadoEm || null) : null; }
+  function ctxSemConclusao(p) {
+    var n = Object.assign({}, p);
+    delete n.concluido; delete n.concluidoEm; delete n.fechadoEm;
+    if (n.tipo === 'semestre' || n.status === 'fechado') n.status = 'aberto';
+    return n;
+  }
+  function ctxPatchPlano(id, fn) {
+    var hit = false;
+    var planos = ctxPlanos().map(function (p) {
+      if (!p || p.id !== id) return p;
+      hit = true;
+      return fn(p);
+    });
+    if (hit) lsSet(PLANOS_KEY, JSON.stringify(planos));
+    return hit;
+  }
+  // Marca como concluído (data opcional, padrão hoje) e tira dos ativos.
+  function ctxConcluir(id, dataKey) {
+    var quando = /^\d{4}-\d{2}-\d{2}$/.test(String(dataKey || '')) ? dataKey : tzTodayKey();
+    var ok = ctxPatchPlano(id, function (p) {
+      var n = Object.assign({}, p, { concluido: true, concluidoEm: quando });
+      if (n.tipo === 'semestre') { n.status = 'fechado'; n.fechadoEm = quando; }
+      return n;
+    });
+    if (ok) ctxDeactivate(id);
+    return ok;
+  }
+  // Desfaz a conclusão (não ativa o plano — quem chama decide).
+  function ctxReabrir(id) {
+    var ok = ctxPatchPlano(id, ctxSemConclusao);
+    if (ok) renderContextIndicator();
+    return ok;
   }
 
   // Ativa um plano: soma ao conjunto (sem substituir os já ativos) e passa o
@@ -209,7 +257,7 @@
       var ci = chipInfo(p.tipo);
       var bg = isFoco ? 'rgba(' + ci.base + ',0.16)' : 'transparent';
       var bd = isFoco ? ci.txt : 'var(--line)';
-      var fg = isFoco ? 'var(--ink)' : 'var(--ink2)';
+      var fg = isFoco ? 'var(--text)' : 'var(--ink2)';
       var title = isFoco ? 'Plano em edição agora' : ('Mostrar/editar “' + escTxt(p.nome) + '” nesta aba');
       return '<button type="button" onclick="TrackerMedContext.switchTo(\'' + p.id + '\')" title="' + title + '" style="display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border:1px solid ' + bd + ';border-left:3px solid ' + ci.txt + ';background:' + bg + ';color:' + fg + ';border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">' + tipoIcon(p.tipo) + ' ' + escTxt(p.nome) + (isFoco ? ' <span style="opacity:.85">●</span>' : '') + '</button>';
     }).join('');
@@ -291,46 +339,14 @@
     var fim = function () { alert('Prontinho — tudo limpo pra recomeçar. ✨'); try { location.reload(); } catch (e) {} };
     if (conta && S && S.syncNow) { S.syncNow().catch(function () {}).then(fim); } else { fim(); }
   }
-  // Botão discreto no pé da sidebar de todas as páginas do painel.
-  function renderResetButton() {
-    var foot = document.querySelector('.sidebar-foot');
-    if (!foot || foot.querySelector('.tm-reset-btn')) return;
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'tm-reset-btn';
-    btn.textContent = '🗑 Recomeçar do zero';
-    btn.title = 'Apaga todos os dados e configurações salvos pra começar de novo';
-    btn.addEventListener('click', resetRun);
-    foot.appendChild(btn);
-  }
   window.TrackerMedReset = { run: resetRun, keys: resetKeys };
 
-  // No celular o menu é uma faixa horizontal rolável: leva a rolagem até a
-  // página atual, pra ela não ficar escondida fora da tela.
-  function revealActiveNav() {
-    var sidebar = document.querySelector('.sidebar');
-    var ativo = sidebar && sidebar.querySelector('.nav-item.active');
-    if (!ativo || sidebar.scrollWidth <= sidebar.clientWidth) return;
-    var rs = sidebar.getBoundingClientRect(), ra = ativo.getBoundingClientRect();
-    var alvo = sidebar.scrollLeft + (ra.left - rs.left) - (sidebar.clientWidth - ra.width) / 2;
-    sidebar.scrollLeft = Math.max(0, alvo);
-  }
-
-  function renderSidebarExtras() {
-    renderContextIndicator();
-    renderResetButton();
-    revealActiveNav();
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', renderSidebarExtras);
-  } else {
-    renderSidebarExtras();
-  }
   // Atualiza quando outra aba muda o contexto, ou quando a própria página pede.
   window.addEventListener('storage', function (e) {
     if (!e || !e.key || e.key === FOCO_KEY || e.key === PLANOS_KEY || e.key === ATIVOS_KEY) {
       renderContextIndicator();
     }
+    if (!e || !e.key || e.key === NOME_KEY) uiRenderPerfil();
   });
 
   // ---- Fuso horário do app: America/Cuiaba (Mato Grosso, Brasil) --------
@@ -1710,7 +1726,359 @@
     fmtDia: tarFmtDia
   };
 
-  window.TrackerMedTheme = { toggle, apply, current };
+  // ---- Casca do painel: perfil, busca rápida, menu no celular e avisos -----
+  // Tudo que é comum às páginas com barra lateral (.app > .sidebar) e não
+  // depende de dados da página: o cartão de perfil no pé da barra, o modal de
+  // perfil (nome, aparência, conta, recomeçar do zero), a busca rápida
+  // (Ctrl/⌘+K ou "/"), a barra de abas + gaveta do menu no celular e os avisos
+  // (toasts). O HTML do menu lateral é estático em cada página; a lista NAV
+  // abaixo é o espelho dele pra busca e pra barra de abas — manter em sincronia.
+  var NOME_KEY = 'trackermed.nome.v1';
+  var NAV = [
+    { g: 'Visão geral', itens: [
+      { href: 'index.html', nome: 'Home', ico: 'home', dica: 'Seu dia, provas no radar e planos' },
+      { href: 'dashboard.html', nome: 'Dashboard', ico: 'dash', dica: 'Resumo consolidado e laudo' }
+    ] },
+    { g: 'Organização', itens: [
+      { href: 'planos.html', nome: 'Planos', ico: 'planos', dica: 'Semestres, provas e objetivos' },
+      { href: 'disciplinas.html', nome: 'Disciplinas', ico: 'disc', dica: 'Matérias, aulas, metas e provas' },
+      { href: 'plannerstudy.html', nome: 'Planejamento', ico: 'plan', dica: 'Calendário geral e grade da semana' }
+    ] },
+    { g: 'Estudo', itens: [
+      { href: 'historico.html', nome: 'Histórico', ico: 'hist', dica: 'Estudo de hoje, cronômetro e afazeres' },
+      { href: 'revisoes.html', nome: 'Revisões', ico: 'rev', dica: 'Revisão espaçada' }
+    ] },
+    { g: 'Desempenho', itens: [
+      { href: 'graficos.html', nome: 'Gráficos', ico: 'graf', dica: 'Horas, matérias e ritmo' },
+      { href: 'simulados.html', nome: 'Simulados', ico: 'sim', dica: 'Resultados por banca e conteúdo' },
+      { href: 'cortex-simulados.html', nome: 'Córtex', ico: 'cortex', dica: 'Mesmo tema, curva de evolução' }
+    ] }
+  ];
+
+  function uiPagina() { return (location.pathname.split('/').pop() || 'index.html').toLowerCase(); }
+  function uiNome() { var n = lsGet(NOME_KEY); return n ? String(n).trim() : ''; }
+  function uiNorm(s) {
+    s = String(s == null ? '' : s).toLowerCase();
+    try { s = s.normalize('NFD').replace(/[̀-ͯ]/g, ''); } catch (e) {}
+    return s;
+  }
+  function uiIco(nome) { return '<i class="tm-ico" data-ico="' + nome + '" aria-hidden="true"></i>'; }
+
+  // -- Avisos (toasts): uiToast('texto', { acao: { rotulo, fn }, tipo, ms }) --
+  function uiToast(msg, opts) {
+    opts = opts || {};
+    if (!document.body) return function () {};
+    var host = document.querySelector('.tm-toasts');
+    if (!host) {
+      host = document.createElement('div');
+      host.className = 'tm-toasts';
+      host.setAttribute('role', 'status');
+      host.setAttribute('aria-live', 'polite');
+      document.body.appendChild(host);
+    }
+    while (host.children.length >= 3) host.removeChild(host.firstChild);
+    var t = document.createElement('div');
+    t.className = 'tm-toast' + (opts.tipo ? ' ' + opts.tipo : '');
+    var span = document.createElement('span');
+    span.textContent = msg;
+    t.appendChild(span);
+    var timer = null;
+    var fechar = function () {
+      clearTimeout(timer);
+      t.classList.remove('show');
+      setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 260);
+    };
+    if (opts.acao && typeof opts.acao.fn === 'function') {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = opts.acao.rotulo || 'Desfazer';
+      b.addEventListener('click', function () { fechar(); opts.acao.fn(); });
+      t.appendChild(b);
+    }
+    host.appendChild(t);
+    setTimeout(function () { t.classList.add('show'); }, 20);
+    timer = setTimeout(fechar, opts.ms || (opts.acao ? 7000 : 4200));
+    return fechar;
+  }
+
+  // -- Modal próprio da casca (um por vez; Esc e clique fora fecham) ----------
+  var uiModalAtual = null;
+  function uiModal(cls, html, rotulo) {
+    if (uiModalAtual) uiModalAtual.fechar();
+    var back = document.createElement('div');
+    back.className = 'tm-modal-back';
+    back.innerHTML = '<div class="tm-modal ' + cls + '" role="dialog" aria-modal="true" aria-label="' + escTxt(rotulo || '') + '">' + html + '</div>';
+    var anterior = document.activeElement;
+    var ref = { el: back.firstChild, fechar: null };
+    var onKey = function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ref.fechar(); } };
+    ref.fechar = function () {
+      document.removeEventListener('keydown', onKey, true);
+      if (back.parentNode) back.parentNode.removeChild(back);
+      if (uiModalAtual === ref) uiModalAtual = null;
+      if (anterior && anterior.focus) { try { anterior.focus(); } catch (e) {} }
+    };
+    back.addEventListener('mousedown', function (e) { if (e.target === back) ref.fechar(); });
+    back.addEventListener('click', function (e) {
+      var x = e.target.closest ? e.target.closest('[data-x]') : null;
+      if (x) ref.fechar();
+    });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(back);
+    uiModalAtual = ref;
+    return ref;
+  }
+
+  // -- Perfil: cartão no pé da barra lateral + modal --------------------------
+  function uiRenderPerfil() {
+    var foot = document.querySelector('.sidebar .sidebar-foot');
+    if (!foot) return;
+    var old = foot.querySelector('.tm-profile');
+    if (old) old.remove();
+    var nome = uiNome();
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tm-profile';
+    btn.setAttribute('data-tm', 'perfil');
+    btn.title = 'Perfil, aparência e conta';
+    btn.innerHTML = '<span class="tm-avatar" aria-hidden="true">' + escTxt((nome || '♥').charAt(0).toUpperCase()) + '</span>'
+      + '<span class="tm-profile-txt"><b>' + escTxt(nome || 'Seu perfil') + '</b><small>' + (nome ? 'perfil e aparência' : 'diga como te chamar') + '</small></span>'
+      + uiIco('ajustes');
+    foot.insertBefore(btn, foot.firstChild);
+  }
+
+  function uiPerfil() {
+    uiFecharGaveta();
+    var nome = uiNome();
+    var S = window.TrackerMedSync;
+    var conta = S && S.user ? S.user() : null;
+    var m = uiModal('tm-perfil',
+      '<button type="button" class="tm-x" data-x aria-label="Fechar">×</button>'
+      + '<div class="tm-modal-kicker">Personalização</div>'
+      + '<h2>Seu <i>perfil</i></h2>'
+      + '<label class="tm-lbl" for="tmNome">Como você quer ser chamada?</label>'
+      + '<input type="text" id="tmNome" class="tm-input" maxlength="40" autocomplete="given-name" placeholder="Seu nome ou apelido" value="' + escTxt(nome) + '">'
+      + '<div class="tm-lbl">Aparência</div>'
+      + '<div class="tm-seg" role="group" aria-label="Tema">'
+      + '<button type="button" data-tema="light">☀ Claro</button>'
+      + '<button type="button" data-tema="dark">☾ Escuro</button>'
+      + '<button type="button" data-tema="auto">◐ Automático</button>'
+      + '</div>'
+      + '<div class="tm-lbl">Conta e dados</div>'
+      + '<a class="tm-row" href="app.html#/sync"><span>↻ Conta, sincronização e backup</span><small>' + (conta && conta.email ? escTxt(conta.email) : 'entrar ou exportar') + ' ›</small></a>'
+      + '<button type="button" class="tm-row danger" data-reset><span>🗑 Recomeçar do zero</span><small>apaga tudo, com confirmação dupla</small></button>'
+      + '<div class="tm-modal-actions"><button type="button" class="tm-btn ghost" data-x>Fechar</button><button type="button" class="tm-btn" data-salvar>Salvar</button></div>',
+      'Seu perfil');
+    var el = m.el;
+    var marcaTema = function () {
+      var atual = mode();
+      Array.prototype.forEach.call(el.querySelectorAll('[data-tema]'), function (b) {
+        b.classList.toggle('active', b.getAttribute('data-tema') === atual);
+      });
+    };
+    marcaTema();
+    var salvar = function () {
+      var v = el.querySelector('#tmNome').value.trim();
+      if (v !== nome) {
+        if (v) lsSet(NOME_KEY, v); else lsDel(NOME_KEY);
+        uiRenderPerfil();
+        try { window.dispatchEvent(new CustomEvent('tmperfil', { detail: { nome: v } })); } catch (e) {}
+        uiToast(v ? 'Prontinho, ' + v + ' — nome atualizado. 🌷' : 'Nome removido.');
+      }
+      m.fechar();
+    };
+    el.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('[data-tema],[data-reset],[data-salvar]') : null;
+      if (!t) return;
+      if (t.hasAttribute('data-tema')) { setMode(t.getAttribute('data-tema')); marcaTema(); }
+      else if (t.hasAttribute('data-reset')) { m.fechar(); resetRun(); }
+      else if (t.hasAttribute('data-salvar')) salvar();
+    });
+    el.querySelector('#tmNome').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); salvar(); } });
+    if (!nome) setTimeout(function () { var i = el.querySelector('#tmNome'); if (i) i.focus(); }, 40);
+  }
+
+  // -- Busca rápida: páginas, ações, planos, disciplinas e provas -------------
+  function uiBuscaItens() {
+    var itens = [];
+    NAV.forEach(function (g) {
+      g.itens.forEach(function (it) {
+        itens.push({ sec: 'Ir para', ico: it.ico, nome: it.nome, sub: it.dica, href: it.href, extra: g.g });
+      });
+    });
+    itens.push({ sec: 'Ações', ico: 'mais', nome: 'Novo plano', sub: 'Semestre, residência, ENAMED ou objetivo', href: 'planos.html?novo=1' });
+    itens.push({ sec: 'Ações', ico: 'mais', nome: 'Nova disciplina', sub: 'No plano em edição', href: 'disciplinas.html?nova=1' });
+    itens.push({ sec: 'Ações', ico: 'hist', nome: 'Estudar agora', sub: 'Diário de hoje e cronômetro', href: 'historico.html' });
+    itens.push({ sec: 'Ações', ico: 'tema', nome: 'Alternar tema claro/escuro', sub: '', fn: toggle });
+    itens.push({ sec: 'Ações', ico: 'ajustes', nome: 'Meu perfil', sub: 'Nome, aparência e conta', fn: uiPerfil });
+
+    var foco = ctxFocusId();
+    ctxPlanos().forEach(function (p) {
+      if (!p || !p.id) return;
+      var st = ctxIsConcluido(p) ? 'concluído' : (ctxIsActive(p.id) ? (p.id === foco ? 'em edição' : 'ativo') : 'em andamento');
+      itens.push({ sec: 'Planos', emoji: tipoIcon(p.tipo), nome: p.nome || 'Plano', sub: st, href: 'planos.html#' + encodeURIComponent(p.id) });
+    });
+
+    var hoje = tzTodayKey();
+    var discs = jparse(lsGet(LIVE_KEYS.disciplinas), []);
+    var provas = [];
+    (Array.isArray(discs) ? discs : []).forEach(function (d) {
+      if (!d || !d.id) return;
+      var link = 'disciplinas.html?edit=' + encodeURIComponent(d.id);
+      itens.push({ sec: 'Disciplinas', cor: d.cor || '#C2255C', nome: d.nome || 'Disciplina', sub: d.status === 'concluida' ? 'concluída' : (d.prof || ''), href: link });
+      if (d.status === 'concluida') return;
+      (d.provas || []).forEach(function (pv) {
+        if (!pv || !pv.data || pv.data < hoje) return;
+        provas.push({ sec: 'Próximas provas', ico: 'plan', nome: pv.nome || 'Prova', sub: (d.nome || '') + ' · ' + matFmtDataBR(pv.data), href: link, data: pv.data });
+      });
+    });
+    provas.sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; });
+    return itens.concat(provas);
+  }
+
+  function uiBusca() {
+    uiFecharGaveta();
+    var todos = uiBuscaItens();
+    var m = uiModal('tm-palette',
+      '<div class="tm-pal-top">' + uiIco('busca')
+      + '<input type="text" id="tmPalInput" placeholder="Buscar página, plano, disciplina ou prova…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Buscar">'
+      + '<kbd data-x>esc</kbd></div>'
+      + '<div class="tm-pal-list" role="listbox" aria-label="Resultados"></div>'
+      + '<div class="tm-pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navegar</span><span><kbd>↵</kbd> abrir</span></div>',
+      'Busca rápida');
+    var el = m.el, input = el.querySelector('#tmPalInput'), lista = el.querySelector('.tm-pal-list');
+    var visiveis = [], sel = 0;
+    var pinta = function () {
+      var q = uiNorm(input.value.trim());
+      visiveis = todos.filter(function (it) {
+        if (!q) return it.sec !== 'Disciplinas' || todos.length < 40;
+        return uiNorm(it.nome + ' ' + (it.sub || '') + ' ' + (it.extra || '') + ' ' + it.sec).indexOf(q) !== -1;
+      });
+      if (q) visiveis.sort(function (a, b) {
+        var pa = uiNorm(a.nome).indexOf(q) === 0 ? 0 : 1, pb = uiNorm(b.nome).indexOf(q) === 0 ? 0 : 1;
+        return pa - pb;
+      });
+      if (sel >= visiveis.length) sel = Math.max(0, visiveis.length - 1);
+      if (!visiveis.length) { lista.innerHTML = '<div class="tm-pal-empty">Nada encontrado para “' + escTxt(input.value.trim()) + '”.</div>'; return; }
+      var html = '', secAtual = null;
+      visiveis.forEach(function (it, i) {
+        if (!q && it.sec !== secAtual) { secAtual = it.sec; html += '<div class="tm-pal-sec">' + escTxt(it.sec) + '</div>'; }
+        var marca = it.emoji ? '<span class="tm-pal-emoji" aria-hidden="true">' + escTxt(it.emoji) + '</span>'
+          : it.cor ? '<span class="tm-pal-dot" style="background:' + escTxt(it.cor) + '" aria-hidden="true"></span>'
+          : uiIco(it.ico || 'home');
+        html += '<button type="button" class="tm-pal-item' + (i === sel ? ' sel' : '') + '" role="option" data-i="' + i + '" aria-selected="' + (i === sel) + '">'
+          + marca + '<span class="tm-pal-nome">' + escTxt(it.nome) + '</span>'
+          + '<small>' + escTxt(q ? ((it.sub ? it.sub + ' · ' : '') + it.sec) : (it.sub || '')) + '</small></button>';
+      });
+      lista.innerHTML = html;
+      var atual = lista.querySelector('.tm-pal-item.sel');
+      if (atual && atual.scrollIntoView) atual.scrollIntoView({ block: 'nearest' });
+    };
+    var abre = function (it) {
+      if (!it) return;
+      m.fechar();
+      if (it.fn) { it.fn(); return; }
+      if (it.href) location.href = it.href;
+    };
+    input.addEventListener('input', function () { sel = 0; pinta(); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(visiveis.length - 1, sel + 1); pinta(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); pinta(); }
+      else if (e.key === 'Enter') { e.preventDefault(); abre(visiveis[sel]); }
+    });
+    lista.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.tm-pal-item') : null;
+      if (b) abre(visiveis[parseInt(b.getAttribute('data-i'), 10)]);
+    });
+    pinta();
+    setTimeout(function () { input.focus(); }, 30);
+  }
+
+  // -- Celular: barra de abas fixa embaixo + menu lateral em gaveta -----------
+  function uiFecharGaveta() { if (document.body) document.body.classList.remove('tm-drawer-open'); }
+  function uiAlternarGaveta() { document.body.classList.toggle('tm-drawer-open'); }
+  function uiMobileNav() {
+    var sidebar = document.querySelector('.app > .sidebar');
+    if (!sidebar || document.querySelector('.tm-tabbar')) return;
+    var pag = uiPagina();
+    var instalado = false;
+    try { instalado = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; } catch (e) {}
+    var abas = [
+      { href: instalado ? 'app.html' : 'index.html', nome: 'Início', ico: 'home', pag: 'index.html' },
+      { href: 'historico.html', nome: 'Histórico', ico: 'hist', pag: 'historico.html' },
+      { href: 'plannerstudy.html', nome: 'Planejamento', ico: 'plan', pag: 'plannerstudy.html' },
+      { href: 'revisoes.html', nome: 'Revisões', ico: 'rev', pag: 'revisoes.html' }
+    ];
+    var bar = document.createElement('nav');
+    bar.className = 'tm-tabbar';
+    bar.setAttribute('aria-label', 'Navegação principal');
+    bar.innerHTML = abas.map(function (a) {
+      var ativo = a.pag === pag;
+      return '<a class="tm-tab' + (ativo ? ' active' : '') + '" href="' + a.href + '"' + (ativo ? ' aria-current="page"' : '') + '>' + uiIco(a.ico) + '<span>' + a.nome + '</span></a>';
+    }).join('') + '<button type="button" class="tm-tab" data-tm="gaveta" aria-label="Abrir menu completo">' + uiIco('menu') + '<span>Menu</span></button>';
+    document.body.appendChild(bar);
+
+    var scrim = document.createElement('div');
+    scrim.className = 'tm-scrim';
+    scrim.addEventListener('click', uiFecharGaveta);
+    document.body.appendChild(scrim);
+
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'tm-drawer-x';
+    x.setAttribute('aria-label', 'Fechar menu');
+    x.textContent = '×';
+    x.addEventListener('click', uiFecharGaveta);
+    sidebar.insertBefore(x, sidebar.firstChild);
+  }
+
+  function uiInit() {
+    if (!document.querySelector('.app > .sidebar')) return;   // app.html e 404 têm casca própria
+    uiRenderPerfil();
+    uiMobileNav();
+    if (uiInit.feito) return;
+    uiInit.feito = true;
+    document.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('[data-tm]') : null;
+      if (!t) return;
+      var acao = t.getAttribute('data-tm');
+      if (acao === 'busca') { e.preventDefault(); uiBusca(); }
+      else if (acao === 'perfil') { e.preventDefault(); uiPerfil(); }
+      else if (acao === 'gaveta') { e.preventDefault(); uiAlternarGaveta(); }
+    });
+    document.addEventListener('keydown', function (e) {
+      var tag = (e.target && e.target.tagName) || '';
+      var digitando = /^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (e.target && e.target.isContentEditable);
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); uiBusca(); }
+      else if (e.key === '/' && !digitando && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); uiBusca(); }
+      else if (e.key === 'Escape' && document.body.classList.contains('tm-drawer-open')) uiFecharGaveta();
+    });
+    // No Mac o atalho é ⌘K; nos demais, Ctrl K.
+    var mac = /Mac|iPhone|iPad/.test(navigator.platform || '');
+    Array.prototype.forEach.call(document.querySelectorAll('.tm-search kbd'), function (k) { k.textContent = mac ? '⌘K' : 'Ctrl K'; });
+  }
+
+  window.TrackerMedUI = {
+    toast: uiToast,
+    busca: uiBusca,
+    perfil: uiPerfil,
+    renderPerfil: uiRenderPerfil,
+    nome: uiNome,
+    nav: NAV
+  };
+
+  // Monta os extras da barra lateral quando o DOM estiver pronto (fica no fim
+  // do arquivo pra tudo acima já estar definido).
+  function renderSidebarExtras() {
+    renderContextIndicator();
+    uiInit();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderSidebarExtras);
+  } else {
+    renderSidebarExtras();
+  }
+
+  window.TrackerMedTheme = { toggle, apply, current, mode, setMode };
   window.TrackerMedContext = {
     MAX: MAX_ATIVOS,
     planos: ctxPlanos,
@@ -1726,6 +2094,10 @@
     snapshotOf: ctxSnapshotOf,
     switcherHTML: ctxSwitcherHTML,
     tipoIcon: tipoIcon,
+    isConcluido: ctxIsConcluido,
+    concluidoEm: ctxConcluidoEm,
+    concluir: ctxConcluir,
+    reabrir: ctxReabrir,
     refresh: renderContextIndicator
   };
 })();
