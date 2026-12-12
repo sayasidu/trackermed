@@ -7,25 +7,89 @@ Painel de estudo para medicina. Site estático — basta servir os arquivos (Git
 O site usa a paleta **Rosé**: ameixa profunda, creme rosado, rosa framboesa e
 blush, com degradê-assinatura rosa→lilás e modo escuro em tons de ameixa. Os
 nomes das variáveis CSS antigas (`--cobalt`, `--acid`, `--ink`, `--paper`)
-foram mantidos por compatibilidade — só os valores mudaram (em `app.css` e no
-`<style>` próprio de `index.html`).
+foram mantidos por compatibilidade — só os valores mudaram (em `app.css`).
 
-Na **home** (`index.html`), logo abaixo dos três cartões de resumo, fica o
-quadro **Provas no radar**: todas as provas cadastradas para o mês atual e o
-próximo, em ordem cronológica, uma coluna por mês, com disciplina, nome da
-prova, data (com dia da semana) e quantos dias faltam. Ele reúne as provas das
-disciplinas de todos os planos (`trackermed.disciplinas.v1` e snapshots), a
-data de prova dos planos de residência/ENAMED (`trackermed.planos.v1`) e a
-prova avulsa do Dashboard (`trackermed.prova.v1`). A contagem se refaz sozinha
-quando o dia vira, quando a aba volta ao primeiro plano, quando outra aba mexe
-nos dados e quando a nuvem sincroniza.
+## Casca do painel (menu, busca, perfil)
+
+Todas as páginas do painel — inclusive a home — usam a mesma casca, definida em
+`app.css` (seção "CASCA DO PAINEL") e montada por `theme.js` (`uiInit`):
+
+- **Menu lateral agrupado** (Visão geral · Organização · Estudo · Desempenho),
+  com ícones. O HTML do menu é estático e repetido em cada página; a lista
+  `NAV` em `theme.js` espelha esse menu para a busca e para a barra do celular
+  — ao criar/renomear uma página, atualizar os dois.
+- **Busca rápida** (botão no topo do menu, `Ctrl/⌘+K` ou `/`): páginas, ações
+  (novo plano, nova disciplina, registrar estudo, trocar tema), planos,
+  disciplinas do plano em edição e próximas provas. Ignora acentos.
+- **Perfil** (cartão no pé do menu): nome, aparência (claro, escuro ou
+  automático — segue o sistema), atalho pra conta/sincronização e o
+  **Recomeçar do zero**.
+- **Celular (≤ 900px)**: o menu vira gaveta e aparece uma barra de abas fixa
+  embaixo (Início · Histórico · Planejamento · Revisões · Menu).
+- **Avisos** (`TrackerMedUI.toast`) com ação "Desfazer" onde faz sentido.
+
+API: `window.TrackerMedUI = { toast, busca, perfil, renderPerfil, nome, nav }`.
+Atalhos por URL usados pela busca: `planos.html?novo=1`,
+`disciplinas.html?nova=1`, `disciplinas.html?edit=<id>`.
+
+## Home · o painel do dia
+
+`index.html` abre com a saudação pelo nome (bom dia / boa tarde / boa noite no
+fuso de Cuiabá), um resumo em uma linha e quatro números: **Hoje**, **Semana**
+(estudado × planejado), **Sequência** de dias e **Próxima prova**. Abaixo:
+
+- **Sessões do dia** — os blocos planejados pra hoje nos planos em andamento;
+- **Afazeres de hoje** — o mesmo widget do Histórico e do app;
+- **Provas no radar** — provas do mês atual e do próximo, uma coluna por mês,
+  com contagem regressiva. Reúne as provas das disciplinas
+  (`trackermed.disciplinas.v1` e snapshots), a data de prova dos planos de
+  residência/ENAMED (`trackermed.planos.v1`) e a prova avulsa do Dashboard
+  (`trackermed.prova.v1`). **Planos concluídos e disciplinas
+  concluídas/trancadas ficam fora do radar**;
+- **Planos em andamento** e os totais gerais (somando todos os planos,
+  inclusive os concluídos).
+
+Na primeira visita a home pergunta o nome; depois ele é trocado no perfil. Tudo
+se refaz sozinho quando o dia vira, quando a aba volta ao primeiro plano,
+quando outra aba mexe nos dados e quando a nuvem sincroniza.
+
+## Status de conclusão (planos e disciplinas)
+
+Planos e disciplinas podem ser marcados como **concluídos** sem perder nada do
+que foi cadastrado.
+
+**Planos** (`planos.html`): no modal de edição (✎) há a caixa **"Plano
+concluído"** com a data de conclusão; no cartão, os botões **✓ Concluir** /
+**↺ Reabrir**. Concluir grava `concluido: true` + `concluidoEm` (semestres
+também recebem `status: 'fechado'` + `fechadoEm`, formato antigo que continua
+valendo) e **tira o plano dos ativos** — disciplinas, planejamento e sessões
+ficam no snapshot (`trackermed.semestres.v1`) e seguem aparecendo no Histórico
+e no calendário geral. Reabrir (desmarcar a caixa ou o botão) limpa as marcas e
+reativa o plano, se houver vaga entre os 3 ativos. A lista tem o filtro
+**Todos · Em andamento · Concluídos** (guardado em
+`trackermed.planos.filtro.v1`) e separa as duas seções. Helpers:
+`TrackerMedContext.isConcluido(p)`, `.concluidoEm(p)`, `.concluir(id, data)`,
+`.reabrir(id)`.
+
+**Disciplinas** (`disciplinas.html`): no modal de edição há a caixa
+**"Disciplina concluída"** (+ data); no cartão, **✓ Concluir** / **↺ Reabrir**.
+Concluir grava `status: 'concluida'`, `concluidaEm` e `statusAntes` (o status
+pra onde ela volta ao ser reaberta). Disciplina concluída sai das metas, das
+sugestões do planejamento e do radar de provas (as páginas já filtravam por
+`status === 'em-curso'`), mas aulas, provas, conteúdos, materiais e sessões
+continuam guardados. Filtro **Todas · Em andamento · Concluídas** (+ Trancadas,
+quando houver), guardado em `trackermed.disciplinas.filtro.v1`. Os números do
+topo (aulas/semana e meta) somam só o que está em curso.
+
+Ao salvar a edição de um plano ou disciplina, o objeto antigo é preservado e só
+os campos do formulário são reescritos — notas e campos extras não se perdem.
 
 Atalhos de personalização e manutenção:
 
-- **Recomeçar do zero**: botão no pé da barra lateral de todas as páginas (e
-  no rodapé da home), com confirmação dupla — apaga todos os dados E
-  configurações (nome, tema, planos, leituras…). Com a conta conectada, a
-  limpeza vale também pra nuvem. Também disponível em app → Conta.
+- **Recomeçar do zero**: dentro do **Perfil** (cartão no pé do menu), com
+  confirmação dupla — apaga todos os dados E configurações (nome, tema,
+  planos, leituras…). Com a conta conectada, a limpeza vale também pra nuvem.
+  Também disponível em app → Conta.
 - **Excluir leituras individualmente**: nas listas "Materiais em andamento"
   do Histórico e do Planejamento, o botão 🗑 remove só aquela leitura (as
   sessões já registradas no histórico ficam).
@@ -167,14 +231,16 @@ service cloud.firestore {
 ```
 
 Ao publicar mudanças no site, subir a versão em `sw.js` (`VERSION`) para o cache
-offline trocar.
+offline trocar. As páginas do painel pedem `app.css?v=N` e `theme.js?v=N`
+(quebra de cache): ao mexer nesses dois arquivos, subir o `N` nas páginas e na
+lista `CORE` do `sw.js`.
 
 ## Celular, tablet e página 404
 
 Todas as páginas do painel cabem na largura da tela, do celular estreito
-(320px) ao desktop, sem rolagem lateral. As regras comuns ficam no bloco
-`@media (max-width: 900px)` do `app.css` (menu vira faixa rolável que já abre
-na página atual, topo da página quebra em linhas); o que é específico de cada
+(320px) ao desktop, sem rolagem lateral. As regras comuns ficam nos blocos
+`@media (max-width: 900px)` do `app.css` (menu vira gaveta + barra de abas
+embaixo, topo da página quebra em linhas); o que é específico de cada
 tela fica no bloco "Telas menores" do `<style>` da própria página. A grade
 semanal do Planejamento, por ter 7 colunas, rola de lado dentro da própria
 caixa em vez de espremer.

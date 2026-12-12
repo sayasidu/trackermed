@@ -4,8 +4,8 @@
 <title>Revisões · TrackerMed</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css">
-<script src="theme.js?v=10"></script>
+<link rel="stylesheet" href="app.css?v=11">
+<script src="theme.js?v=11"></script>
 <style>
 .rev-list { display: flex; flex-direction: column; gap: 8px; }
 .rev-row { background: var(--card); border: 1px solid var(--line); padding: 18px 22px; display: grid; grid-template-columns: 1fr auto auto auto auto auto; gap: 20px; align-items: center; border-radius: 0 8px 8px 0; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
@@ -97,19 +97,24 @@
 .mbtn-save:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(194,37,92,.45); }
 </style></head><body>
 <div class="app">
-<aside class="sidebar">
-<div class="logo">Tracker<em>Med</em></div>
+<aside class="sidebar" id="tmSidebar" aria-label="Menu do painel">
+<a class="logo" href="index.html" aria-label="TrackerMed — início">Tracker<em>Med</em></a>
+<button type="button" class="tm-search" data-tm="busca" aria-label="Buscar ou ir para uma página"><i class="tm-ico" data-ico="busca" aria-hidden="true"></i><span>Buscar ou ir para…</span><kbd>Ctrl K</kbd></button>
+<div class="nav-group">Visão geral</div>
 <a href="index.html" class="nav-item">Home</a>
+<a href="dashboard.html" class="nav-item">Dashboard</a>
+<div class="nav-group">Organização</div>
 <a href="planos.html" class="nav-item">Planos</a>
 <a href="disciplinas.html" class="nav-item">Disciplinas</a>
 <a href="plannerstudy.html" class="nav-item">Planejamento</a>
-<a href="revisoes.html" class="nav-item active">Revisões</a>
+<div class="nav-group">Estudo</div>
 <a href="historico.html" class="nav-item">Histórico</a>
+<a href="revisoes.html" class="nav-item active" aria-current="page">Revisões</a>
+<div class="nav-group">Desempenho</div>
 <a href="graficos.html" class="nav-item">Gráficos</a>
-<a href="dashboard.html" class="nav-item">Dashboard</a>
 <a href="simulados.html" class="nav-item">Simulados</a>
 <a href="cortex-simulados.html" class="nav-item">Córtex</a>
-<div class="sidebar-foot">v0.2 · feito com ♥ pra você</div>
+<div class="sidebar-foot"><span class="tm-ver">v0.3 · feito com ♥ pra você</span></div>
 </aside>
 <main class="main">
 <div class="topbar">

@@ -4,49 +4,60 @@
 <title>Planos · TrackerMed</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css">
-<script src="theme.js?v=10"></script>
+<link rel="stylesheet" href="app.css?v=11">
+<script src="theme.js?v=11"></script>
 <style>
-.plano-card { background: var(--card); border: 1px solid var(--line); padding: 26px 28px; margin-top: 16px; position: relative; display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: flex-start; cursor: pointer; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
-.plano-card:hover { border-color: var(--cobalt); transform: translateY(-3px); box-shadow: var(--sh-2); }
-.plano-card:active { transform: translateY(1px); }
-.plano-card.residencia { border-left: 4px solid var(--cobalt); }
-.plano-card.semestre { border-left: 4px solid var(--mint); }
-.plano-card.enamed { border-left: 4px solid var(--amber); }
-.plano-card .tipo { font-size: 11px; letter-spacing: 0.18em; color: var(--muted); font-weight: 700; text-transform: uppercase; margin-bottom: 6px; }
-.plano-card.residencia .tipo { color: var(--cobalt); }
-.plano-card.semestre .tipo { color: var(--mint); }
-.plano-card.enamed .tipo { color: var(--amber); }
-.plano-card h3 { font-family: 'Fraunces', serif; font-size: 30px; font-weight: 500; letter-spacing: -0.025em; line-height: 1.05; }
+.pl-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px 32px; flex-wrap: wrap; }
+.pl-stats { display: flex; gap: 28px; text-align: right; }
+.pl-stats .val { font-family: 'Fraunces', serif; font-size: 36px; font-weight: 500; letter-spacing: -0.03em; line-height: 1; margin-top: 4px; }
+.pl-stats .val.done { color: var(--mint-ink); }
+.plano-list { display: grid; gap: 14px; margin-top: 14px; }
+.plano-card { --pc: var(--muted); background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--pc); padding: 24px 26px 16px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main side" "acts acts"; gap: 16px 24px; align-items: flex-start; cursor: pointer; border-radius: 14px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
+.plano-card.semestre { --pc: var(--mint); }
+.plano-card.residencia { --pc: var(--cobalt); }
+.plano-card.enamed { --pc: var(--amber); }
+.plano-card.objetivo { --pc: #7C5CFC; }
+.plano-card:hover { border-color: var(--pc); transform: translateY(-2px); box-shadow: var(--sh-2); }
+.plano-card:focus-visible { outline: none; box-shadow: var(--ring); }
+.plano-card.is-foco { box-shadow: 0 0 0 1px var(--pc) inset, var(--sh-1); }
+.pc-main { grid-area: main; min-width: 0; }
+.plano-card .tipo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; letter-spacing: 0.18em; color: var(--pc); font-weight: 700; text-transform: uppercase; margin-bottom: 6px; }
+.plano-card h3 { font-family: 'Fraunces', serif; font-size: 30px; font-weight: 500; letter-spacing: -0.025em; line-height: 1.08; overflow-wrap: anywhere; }
 .plano-card .meta { font-size: 13px; color: var(--ink2); margin-top: 6px; }
 .plano-card .meta b { font-variant-numeric: tabular-nums; }
 .plano-materias { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
-.plano-materias span { background: var(--paper); border: 1px solid var(--line); padding: 5px 11px; font-size: 12px; color: var(--ink2); box-shadow: 0 1px 2px rgba(43,15,38,.08); }
-.plano-provas { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); font-size: 12px; }
-.plano-countdown { text-align: right; min-width: 140px; }
-.plano-countdown .num { font-family: 'Fraunces', serif; font-size: 54px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; color: var(--cobalt); font-style: italic; }
+.plano-materias span { background: var(--paper); border: 1px solid var(--line); padding: 5px 11px; font-size: 12px; color: var(--ink2); border-radius: 999px; }
+.pc-prog { margin-top: 16px; max-width: 520px; }
+.pc-bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.pc-bar i { display: block; height: 100%; border-radius: 999px; background: var(--pc); }
+.pc-prog small { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.pc-prog small b { color: var(--ink2); font-variant-numeric: tabular-nums; }
+.plano-countdown { grid-area: side; text-align: right; min-width: 132px; }
+.plano-countdown .num { font-family: 'Fraunces', serif; font-size: 54px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; color: var(--pc); font-style: italic; }
 .plano-countdown .lbl { font-size: 11px; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; margin-top: 6px; }
 .plano-card.residencia .plano-countdown .num { background-image: var(--grad-brand); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
-.plano-actions { position: absolute; top: 16px; right: 16px; display: flex; gap: 4px; opacity: 0; transition: opacity .1s; }
-.plano-card:hover .plano-actions { opacity: 1; }
-.plano-actions button { background: var(--card); border: 1px solid var(--line); width: 32px; height: 32px; cursor: pointer; font-size: 14px; color: var(--ink2); border-radius: 8px; }
-.plano-actions button:hover { border-color: var(--ink); }
-.plano-actions button.del:hover { color: var(--rose); border-color: var(--rose); }
+/* Selo de conclusão — fica no lugar da contagem regressiva */
+.pc-seal { grid-area: side; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 132px; text-align: right; }
+.pc-seal .ico { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--mint-soft); color: var(--mint-ink); box-shadow: inset 0 0 0 2px var(--mint); }
+.pc-seal .ico .tm-ico { width: 26px; height: 26px; flex-basis: 26px; }
+.pc-seal .lbl { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--mint-ink); margin-top: 2px; }
+.pc-seal .quando { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pc-acts { grid-area: acts; padding-top: 14px; border-top: 1px dashed var(--line); }
+/* Concluído: papel mais apagado, contorno tracejado, título mais suave */
+.plano-card.is-concluido { background: var(--surface-soft); box-shadow: none; border-top-style: dashed; border-right-style: dashed; border-bottom-style: dashed; }
+.plano-card.is-concluido:hover { box-shadow: var(--sh-1); }
+.plano-card.is-concluido h3 { color: var(--ink2); }
+.plano-card.is-concluido .plano-materias span { background: transparent; }
 .empty { text-align: center; padding: 60px 20px; background: var(--card); border: 2px dashed var(--line); margin-top: 24px; border-radius: 12px; box-shadow: var(--sh-1); }
 .empty h3 { font-family: 'Fraunces', serif; font-size: 26px; font-weight: 500; letter-spacing: -0.02em; }
 .empty p { color: var(--muted); margin-top: 8px; font-size: 14px; }
-.empty button { margin-top: 18px; background-image: var(--grad-brand); color: #fff; border: none; padding: 12px 24px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; border-radius: 8px; box-shadow: var(--sh-glow); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+.empty button { margin-top: 18px; background-image: var(--grad-brand); color: #fff; border: none; padding: 12px 24px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; border-radius: 999px; box-shadow: var(--sh-glow); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
 .empty button:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(194,37,92,.45); }
 .add-more { margin-top: 18px; text-align: center; }
-.add-more button { background: transparent; border: 1.5px dashed var(--line); color: var(--ink2); padding: 14px 24px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; width: 100%; border-radius: 10px; transition: all .15s; }
+.add-more button { background: transparent; border: 1.5px dashed var(--line); color: var(--ink2); padding: 14px 24px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; width: 100%; border-radius: 14px; transition: all .15s; }
 .add-more button:hover { border-color: var(--cobalt); color: var(--cobalt); border-style: solid; }
 
 /* Semestre: ativo / arquivo */
-.plano-card.is-ativo { box-shadow: 0 0 0 1px var(--mint) inset, var(--sh-1); }
-.plano-card.is-fechado { opacity: 0.72; }
-.sem-badge { font-size: 10px; letter-spacing: 0.1em; font-weight: 700; padding: 2px 7px; margin-left: 8px; text-transform: uppercase; vertical-align: middle; box-shadow: 0 1px 2px rgba(43,15,38,.08); }
-.sem-badge.ativo { background: var(--mint); color: #06351f; }
-.sem-badge.fechado { background: var(--line); color: var(--muted); }
 .sem-banner { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--mint); padding: 16px 20px; margin-bottom: 16px; flex-wrap: wrap; border-radius: 0 8px 8px 0; box-shadow: var(--sh-1); transition: border-color .2s var(--ease), box-shadow .2s var(--ease); }
 .sem-banner.none { border-left-color: var(--amber); font-size: 14px; }
 .sem-banner .sb-lbl { font-size: 11px; letter-spacing: 0.16em; color: var(--muted); font-weight: 700; text-transform: uppercase; }
@@ -54,13 +65,20 @@
 .sem-banner .sb-meta { font-size: 12px; color: var(--ink2); margin-top: 4px; }
 .sem-banner .sb-close { background-image: var(--grad-brand); color: #fff; border: none; padding: 11px 18px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; border-radius: 8px; box-shadow: var(--sh-glow); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
 .sem-banner .sb-close:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(194,37,92,.45); }
-.sem-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--paper); border: 1px solid var(--line); padding: 14px 18px; margin-bottom: 28px; font-size: 13px; color: var(--ink2); flex-wrap: wrap; border-radius: 10px; box-shadow: var(--sh-1); }
-.sem-ctrl.ativo { border-left: 3px solid var(--mint); }
-.sem-ctrl.fechado { border-left: 3px solid var(--muted); }
+.sem-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 14px 18px; background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--pc, var(--muted)); padding: 14px 18px; margin-bottom: 28px; font-size: 13px; line-height: 1.5; color: var(--ink2); flex-wrap: wrap; border-radius: 0 12px 12px 0; box-shadow: var(--sh-1); }
+.sem-ctrl > div:first-child { flex: 1 1 320px; min-width: 0; }
 .sem-ctrl b { color: var(--ink); }
-.sem-ctrl button { background-image: var(--grad-brand); color: #fff; border: none; padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; border-radius: 8px; box-shadow: var(--sh-glow); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+.sem-ctrl a { color: var(--cobalt); font-weight: 600; }
+.sem-ctrl .sc-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.sem-ctrl button { background-image: var(--grad-brand); color: #fff; border: 1px solid transparent; padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; border-radius: 999px; box-shadow: var(--sh-glow); transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease); }
 .sem-ctrl button:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(194,37,92,.45); }
-.sem-ctrl.fechado button { background: var(--mint); color: #06351f; }
+.sem-ctrl button.ghost { background: transparent; background-image: none; border-color: var(--line); color: var(--ink2); box-shadow: none; }
+.sem-ctrl button.ghost:hover { border-color: var(--cobalt); color: var(--cobalt); box-shadow: none; }
+.sem-ctrl.concluido { --pc: var(--mint); background: var(--mint-soft); }
+[data-theme="dark"] .sem-ctrl { background: var(--surface-soft); }
+[data-theme="dark"] .sem-ctrl.concluido { background: var(--mint-soft); }
+[data-theme="dark"] .sem-ctrl b { color: var(--text); }
+[data-theme="dark"] .sem-ctrl button.ghost:hover { border-color: var(--acid); color: var(--acid); }
 
 /* Detalhe do plano */
 #detalheView { display: none; }
@@ -131,54 +149,64 @@
 .mbtn-save:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(194,37,92,.45); }
 .mbtn-delete { background: transparent; border: none; color: var(--rose); padding: 10px 0; font-size: 12px; cursor: pointer; font-family: inherit; font-weight: 600; }
 
-/* Objetivo (meta de estudo independente) — accent violeta */
-.plano-card.objetivo { border-left: 4px solid #7C5CFC; }
-.plano-card.objetivo .tipo { color: #7C5CFC; }
-.plano-card.objetivo.is-ativo { box-shadow: 0 0 0 1px #7C5CFC inset, var(--sh-1); }
+/* Acento por tipo no detalhe (o cartão usa a variável --pc) */
 .det-tipo.objetivo { color: #7C5CFC; }
 .det-titulo i.obj, .det-countdown.objetivo .num { color: #7C5CFC; }
 .det-countdown.residencia .num { background-image: var(--grad-brand); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
-.sem-badge.foco-ativo { background: var(--ink); color: var(--paper); }
-.sem-badge.concluido { background: var(--line); color: var(--muted); }
-/* Planos de foco ativos (residência/ENAMED/objetivo) — realce por tipo */
-.plano-card.residencia.is-ativo { box-shadow: 0 0 0 1px var(--cobalt) inset, var(--sh-1); }
-.plano-card.enamed.is-ativo { box-shadow: 0 0 0 1px var(--amber) inset, var(--sh-1); }
-.sem-banner.foco, .sem-ctrl.foco { border-left-width: 4px; border-left-style: solid; }
-.sem-ctrl.foco { border-left-width: 3px; }
+.det-tipo .tm-status { margin-left: 8px; letter-spacing: 0.06em; }
+.det-seal { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; min-width: 180px; text-align: right; }
+.det-seal .ico { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: var(--mint-soft); color: var(--mint-ink); box-shadow: inset 0 0 0 2px var(--mint); }
+.det-seal .ico .tm-ico { width: 42px; height: 42px; flex-basis: 42px; }
+.det-seal .lbl { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; color: var(--mint-ink); }
+.det-seal .quando { font-size: 13px; color: var(--muted); }
 .sem-banner.foco .sb-nome i, .sem-banner.objetivo .sb-nome i { font-style: normal; }
-.sem-banner.objetivo { border-left-color: #7C5CFC; }
-.sem-ctrl.objetivo { border-left: 3px solid #7C5CFC; }
 
 @media (prefers-reduced-motion: no-preference) {
   .modal-backdrop.open .modal-box { animation: modalIn .28s var(--ease) both; }
   @keyframes modalIn { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
 }
 
-/* ---- Telas menores e toque --------------------------------------------- */
-/* Sem mouse não existe "passar por cima": editar/apagar ficam sempre à mostra. */
-@media (hover: none) { .plano-actions { opacity: 1; } }
-@media (max-width: 640px) {
-  .plano-card { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 22px 20px; }
-  .plano-card h3 { font-size: 26px; overflow-wrap: anywhere; padding-right: 72px; }
+/* ---- Telas menores ------------------------------------------------------ */
+@media (max-width: 700px) {
+  .plano-card { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "side" "acts"; gap: 14px; padding: 20px 18px 14px; }
+  .plano-card h3 { font-size: 26px; }
   .plano-countdown { text-align: left; min-width: 0; display: flex; align-items: baseline; gap: 10px; }
   .plano-countdown .num { font-size: 40px; }
   .plano-countdown .lbl { margin-top: 0; }
+  .pc-seal { flex-direction: row; align-items: center; justify-content: flex-start; min-width: 0; text-align: left; gap: 10px; }
+  .pc-seal .ico { width: 38px; height: 38px; }
+  .pc-seal .ico .tm-ico { width: 20px; height: 20px; flex-basis: 20px; }
+  .pc-seal .lbl { margin-top: 0; }
+  .pl-stats { text-align: left; }
+  .det-header { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .det-titulo { font-size: 38px; overflow-wrap: anywhere; }
+  .det-countdown { text-align: left; min-width: 0; }
+  .det-countdown .num { font-size: 64px; }
+  .det-seal { flex-direction: row; align-items: center; justify-content: flex-start; min-width: 0; text-align: left; gap: 14px; }
+  .det-seal .ico { width: 56px; height: 56px; }
+  .det-seal .ico .tm-ico { width: 28px; height: 28px; flex-basis: 28px; }
+  .tm-act.danger { margin-left: 0; }
 }
 </style></head><body>
 <div class="app">
-<aside class="sidebar">
-<div class="logo">Tracker<em>Med</em></div>
+<aside class="sidebar" id="tmSidebar" aria-label="Menu do painel">
+<a class="logo" href="index.html" aria-label="TrackerMed — início">Tracker<em>Med</em></a>
+<button type="button" class="tm-search" data-tm="busca" aria-label="Buscar ou ir para uma página"><i class="tm-ico" data-ico="busca" aria-hidden="true"></i><span>Buscar ou ir para…</span><kbd>Ctrl K</kbd></button>
+<div class="nav-group">Visão geral</div>
 <a href="index.html" class="nav-item">Home</a>
-<a href="planos.html" class="nav-item active">Planos</a>
+<a href="dashboard.html" class="nav-item">Dashboard</a>
+<div class="nav-group">Organização</div>
+<a href="planos.html" class="nav-item active" aria-current="page">Planos</a>
 <a href="disciplinas.html" class="nav-item">Disciplinas</a>
 <a href="plannerstudy.html" class="nav-item">Planejamento</a>
-<a href="revisoes.html" class="nav-item">Revisões</a>
+<div class="nav-group">Estudo</div>
 <a href="historico.html" class="nav-item">Histórico</a>
+<a href="revisoes.html" class="nav-item">Revisões</a>
+<div class="nav-group">Desempenho</div>
 <a href="graficos.html" class="nav-item">Gráficos</a>
-<a href="dashboard.html" class="nav-item">Dashboard</a>
 <a href="simulados.html" class="nav-item">Simulados</a>
 <a href="cortex-simulados.html" class="nav-item">Córtex</a>
-<div class="sidebar-foot">v0.2 · feito com ♥ pra você</div>
+<div class="sidebar-foot"><span class="tm-ver">v0.3 · feito com ♥ pra você</span></div>
 </aside>
 <main class="main">
 <div class="topbar">
@@ -190,10 +218,13 @@
   </div>
 </div>
 <div id="listaView">
-  <div>
-    <div class="kicker">Longo prazo</div>
-    <h1 class="page-title">Seus <i>planos</i> de estudo.</h1>
-    <p class="page-lede">Cadastre o semestre que está cursando, uma prova (residência, ENAMED) ou um objetivo independente (monitoria, liga, extras) — ele vira a base do seu cronograma. Você pode manter <b>vários planos ao mesmo tempo</b>: as disciplinas e configurações de cada um ficam separadas, mas as atividades aparecem juntas no Planejamento e no Histórico, com filtro por plano.</p>
+  <div class="pl-head">
+    <div>
+      <div class="kicker">Longo prazo</div>
+      <h1 class="page-title">Seus <i>planos</i> de estudo.</h1>
+      <p class="page-lede">Semestre, prova ou objetivo — cada plano guarda as próprias disciplinas e o próprio cronograma. Dá pra manter até 3 ativos ao mesmo tempo e, quando um terminar, marcar como <b>concluído</b>: ele sai do caminho e fica guardado no histórico.</p>
+    </div>
+    <div class="pl-stats" id="plStats"></div>
   </div>
   <div class="section" id="listaContainer"></div>
 </div>
@@ -302,6 +333,18 @@
         </div>
       </div>
 
+      <div class="conc-wrap">
+        <label class="tm-check" for="pConcluido">
+          <input type="checkbox" id="pConcluido" onchange="toggleConcluidoCampo()">
+          <span class="tm-box" aria-hidden="true"></span>
+          <span class="tm-check-txt"><b>Plano concluído</b><small id="pConcluidoHelp">Marque quando o plano terminar: ele sai dos planos ativos e fica guardado no histórico. Nada é apagado — é só desmarcar pra reativar.</small></span>
+        </label>
+        <div class="mfield conc-data" id="pConcluidoDataWrap">
+          <label for="pConcluidoEm">Concluído em</label>
+          <input type="date" id="pConcluidoEm">
+        </div>
+      </div>
+
       <div class="mactions">
         <button type="button" class="mbtn-delete" id="btnDel" onclick="apagar()" style="display:none">Apagar plano</button>
         <div style="display:flex;gap:10px;margin-left:auto">
@@ -315,16 +358,25 @@
 
 <script>
 const KEY = 'trackermed.planos.v1';
+const FILTRO_KEY = 'trackermed.planos.filtro.v1';   // 'todos' | 'andamento' | 'concluidos'
 const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const TMC = window.TrackerMedContext;
 function load() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } }
 function save(list) { localStorage.setItem(KEY, JSON.stringify(list)); }
 function uid() { return 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2,6); }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg, opts) { if (window.TrackerMedUI) return window.TrackerMedUI.toast(msg, opts); }
+// "Hoje" no fuso de Cuiabá (America/Cuiaba), ver theme.js.
+function hojeKey() {
+  if (window.TrackerMedTime) return window.TrackerMedTime.todayKey();
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
 
-/* ---------- Semestres: ativo + arquivo ---------- */
-const SEM_KEY   = 'trackermed.semestres.v1';      // { [idDoSemestre]: snapshot das chaves vivas }
-const SEM_ATIVO = 'trackermed.semestreAtivo.v1';  // id do plano semestre ativo
-// Chaves "vivas": sempre contêm os dados do semestre ATIVO. As outras páginas leem/gravam aqui.
+/* ---------- Planos: ativos, em edição e arquivo ---------- */
+const SEM_KEY   = 'trackermed.semestres.v1';      // { [idDoPlano]: snapshot das chaves vivas }
+const SEM_ATIVO = 'trackermed.semestreAtivo.v1';  // id do plano em edição (chaves vivas)
+// Chaves "vivas": sempre contêm os dados do plano EM EDIÇÃO. As outras páginas leem/gravam aqui.
 const LIVE_KEYS = {
   disciplinas: 'trackermed.disciplinas.v1',
   plan:        'trackermed.plan.v1',
@@ -356,7 +408,7 @@ function restoreLive(snap) {
 function migrarSemestres() {
   if (semAtivo()) return;
   let list = load();
-  const abertos = list.filter(p => p.tipo === 'semestre' && p.status !== 'fechado');
+  const abertos = list.filter(p => p.tipo === 'semestre' && !TMC.isConcluido(p));
   if (abertos.length) {
     const alvo = abertos[abertos.length - 1];
     // Se este semestre tem dados arquivados (ex.: o contexto ativo era um
@@ -379,30 +431,18 @@ function migrarSemestres() {
   setSemAtivo(alvo.id);
 }
 
-// A troca do plano em foco e o conjunto de planos ativos (até 3) são geridos
-// centralmente por window.TrackerMedContext (em theme.js), pra que o chip da
-// barra lateral e as abas de edição fiquem sempre em sincronia. Ativar um plano
-// SOMA ao conjunto (sem substituir os já ativos); ver ativarPlano/desativarPlano.
+// A troca do plano em edição, o conjunto de planos ativos (até 3) e a conclusão
+// são geridos centralmente por window.TrackerMedContext (em theme.js), pra que
+// o indicador da barra lateral e as abas de edição fiquem sempre em sincronia.
 
-// Semestre aberto mais recente — alvo natural do "voltar ao semestre".
-function semestreAbertoRecente() {
-  const abertos = load().filter(p => p.tipo === 'semestre' && p.status !== 'fechado');
-  return abertos.length ? abertos[abertos.length - 1] : null;
-}
-
-// Fecha o semestre: marca como fechado e o desativa (arquiva os dados vivos e,
-// se ele estava em foco, passa o foco pra outro plano ativo — ou pra nenhum).
-function fecharSemestre(id) {
-  let list = load();
-  list = list.map(p => p.id === id ? { ...p, status: 'fechado', fechadoEm: new Date().toISOString().slice(0,10) } : p);
-  save(list);
-  window.TrackerMedContext.deactivate(id);
-}
-
-// Snapshot de um semestre, esteja ele ativo (chaves vivas) ou arquivado.
+// Snapshot de um plano, esteja ele em edição (chaves vivas) ou arquivado.
 function snapshotDe(id) {
   if (semAtivo() === id) return snapshotLive();
   return semStore()[id] || null;
+}
+function discsDe(id) {
+  const snap = snapshotDe(id);
+  try { const d = JSON.parse((snap && snap.disciplinas) || '[]'); return Array.isArray(d) ? d : []; } catch { return []; }
 }
 
 let editingId = null;
@@ -419,9 +459,22 @@ function toggleTipo() {
     nome.placeholder = 'Ex: Prova de monitoria de Fisiologia';
     nomeHelp.style.display = '';
   } else {
-    nome.placeholder = 'Ex: 6º Semestre 2026.1';
+    nome.placeholder = 'Ex: 7º Semestre 2026.2';
     nomeHelp.style.display = 'none';
   }
+}
+
+// Mostra o campo "Concluído em" só com a caixa marcada (data padrão: hoje).
+function toggleConcluidoCampo() {
+  const marcado = document.getElementById('pConcluido').checked;
+  const campo = document.getElementById('pConcluidoEm');
+  document.getElementById('pConcluidoDataWrap').classList.toggle('show', marcado);
+  if (marcado && !campo.value) campo.value = hojeKey();
+}
+function setConcluidoForm(marcado, data) {
+  document.getElementById('pConcluido').checked = !!marcado;
+  document.getElementById('pConcluidoEm').value = marcado ? (data || hojeKey()) : '';
+  document.getElementById('pConcluidoDataWrap').classList.toggle('show', !!marcado);
 }
 
 function abrirNovo() {
@@ -433,6 +486,8 @@ function abrirNovo() {
   document.getElementById('planoForm').reset();
   document.querySelector('input[name="tipo"][value="semestre"]').checked = true;
   toggleTipo();
+  setConcluidoForm(false);
+  document.getElementById('pConcluidoHelp').textContent = 'Já terminou? Marque pra cadastrar direto no histórico (um semestre passado, por exemplo), sem entrar nos planos ativos.';
   document.getElementById('planoModal').classList.add('open');
   setTimeout(() => document.getElementById('pNome').focus(), 50);
 }
@@ -442,18 +497,15 @@ function abrirEdit(id) {
   if (!p) return;
   editingId = id;
   document.getElementById('modalTitle').innerHTML = 'Editar <i>plano</i>';
-  document.getElementById('modalSub').textContent = 'Ajuste datas, matérias ou o tipo desse plano.';
+  document.getElementById('modalSub').textContent = 'Ajuste datas, matérias, o tipo ou o status desse plano.';
   document.getElementById('btnSave').textContent = 'Salvar';
   document.getElementById('btnDel').style.display = 'block';
+  document.getElementById('planoForm').reset();
   document.getElementById('pNome').value = p.nome || '';
-  document.querySelector(`input[name="tipo"][value="${p.tipo}"]`).checked = true;
+  const radio = document.querySelector(`input[name="tipo"][value="${p.tipo}"]`) || document.querySelector('input[name="tipo"][value="semestre"]');
+  radio.checked = true;
   toggleTipo();
-  if (p.tipo === 'semestre') {
-    document.getElementById('sInicio').value = p.inicio || '';
-    document.getElementById('sFim').value = p.fim || '';
-    document.getElementById('sInst').value = p.instituicao || '';
-    document.getElementById('sMaterias').value = (p.materias || []).join('\n');
-  } else if (p.tipo === 'residencia') {
+  if (p.tipo === 'residencia') {
     document.getElementById('rData').value = p.dataProva || '';
     document.getElementById('rInicio').value = p.inicio || '';
     document.getElementById('rInst').value = p.instituicao || '';
@@ -462,11 +514,20 @@ function abrirEdit(id) {
     document.getElementById('eData').value = p.dataProva || '';
     document.getElementById('eInicio').value = p.inicio || '';
     document.getElementById('eMaterias').value = (p.materias || []).join('\n');
-  } else {
+  } else if (p.tipo === 'objetivo') {
     document.getElementById('oData').value = p.dataAlvo || '';
     document.getElementById('oInicio').value = p.inicio || '';
     document.getElementById('oMaterias').value = (p.materias || []).join('\n');
+  } else {
+    document.getElementById('sInicio').value = p.inicio || '';
+    document.getElementById('sFim').value = p.fim || '';
+    document.getElementById('sInst').value = p.instituicao || '';
+    document.getElementById('sMaterias').value = (p.materias || []).join('\n');
   }
+  setConcluidoForm(TMC.isConcluido(p), TMC.concluidoEm(p));
+  document.getElementById('pConcluidoHelp').textContent = TMC.isConcluido(p)
+    ? 'Este plano está no histórico. Desmarque pra reabrir: ele volta a ficar em andamento e, havendo vaga, entra de novo nos planos ativos.'
+    : 'Marque quando o plano terminar: ele sai dos planos ativos e fica guardado no histórico. Nada é apagado — é só desmarcar pra reativar.';
   document.getElementById('planoModal').classList.add('open');
 }
 
@@ -475,151 +536,192 @@ function fechar() { document.getElementById('planoModal').classList.remove('open
 function salvar() {
   const tipo = document.querySelector('input[name="tipo"]:checked').value;
   const nome = document.getElementById('pNome').value.trim();
-  if (!nome) { alert('Dá um nome pro plano antes de salvar.'); return; }
-  let p = { id: editingId || uid(), tipo, nome };
+  if (!nome) { toast('Dá um nome pro plano antes de salvar.', { tipo: 'erro' }); document.getElementById('pNome').focus(); return; }
+  const linhas = id => document.getElementById(id).value.split('\n').map(x => x.trim()).filter(Boolean);
+  const antigo = editingId ? load().find(x => x.id === editingId) : null;
+  // Parte do plano que já existe (notas, status, datas de conclusão e qualquer
+  // outro campo) é preservada; só os campos do formulário são reescritos.
+  const p = antigo ? { ...antigo } : {};
+  ['inicio', 'fim', 'instituicao', 'materias', 'dataProva', 'dataAlvo'].forEach(k => delete p[k]);
+  p.id = editingId || uid();
+  p.tipo = tipo;
+  p.nome = nome;
   if (tipo === 'semestre') {
-    const antigo = editingId ? load().find(x => x.id === editingId) : null;
-    p.status = antigo?.status || 'aberto';
-    if (antigo?.fechadoEm) p.fechadoEm = antigo.fechadoEm;
+    if (!p.status) p.status = 'aberto';
     p.inicio = document.getElementById('sInicio').value;
     p.fim = document.getElementById('sFim').value;
-    if (p.inicio && p.fim && p.inicio > p.fim) {
-      alert('A data de fim precisa ser depois da data de início.'); return;
-    }
+    if (p.inicio && p.fim && p.inicio > p.fim) { toast('A data de fim precisa ser depois da data de início.', { tipo: 'erro' }); return; }
     p.instituicao = document.getElementById('sInst').value.trim();
-    p.materias = document.getElementById('sMaterias').value.split('\n').map(x=>x.trim()).filter(Boolean);
+    p.materias = linhas('sMaterias');
   } else if (tipo === 'residencia') {
     p.dataProva = document.getElementById('rData').value;
     p.inicio = document.getElementById('rInicio').value;
-    if (p.inicio && p.dataProva && p.inicio > p.dataProva) {
-      alert('O início do plano precisa ser antes da data da prova.'); return;
-    }
+    if (p.inicio && p.dataProva && p.inicio > p.dataProva) { toast('O início do plano precisa ser antes da data da prova.', { tipo: 'erro' }); return; }
     p.instituicao = document.getElementById('rInst').value.trim();
-    p.materias = document.getElementById('rMaterias').value.split('\n').map(x=>x.trim()).filter(Boolean);
+    p.materias = linhas('rMaterias');
   } else if (tipo === 'enamed') {
     p.dataProva = document.getElementById('eData').value;
     p.inicio = document.getElementById('eInicio').value;
-    if (p.inicio && p.dataProva && p.inicio > p.dataProva) {
-      alert('O início dos estudos precisa ser antes da data do ENAMED.'); return;
-    }
-    p.materias = document.getElementById('eMaterias').value.split('\n').map(x=>x.trim()).filter(Boolean);
+    if (p.inicio && p.dataProva && p.inicio > p.dataProva) { toast('O início dos estudos precisa ser antes da data do ENAMED.', { tipo: 'erro' }); return; }
+    p.materias = linhas('eMaterias');
   } else {
-    const antigo = editingId ? load().find(x => x.id === editingId) : null;
-    if (antigo?.concluido) p.concluido = true;
     p.dataAlvo = document.getElementById('oData').value;
     p.inicio = document.getElementById('oInicio').value;
-    if (p.inicio && p.dataAlvo && p.inicio > p.dataAlvo) {
-      alert('O início precisa ser antes da data alvo.'); return;
-    }
-    p.materias = document.getElementById('oMaterias').value.split('\n').map(x=>x.trim()).filter(Boolean);
+    if (p.inicio && p.dataAlvo && p.inicio > p.dataAlvo) { toast('O início precisa ser antes da data alvo.', { tipo: 'erro' }); return; }
+    p.materias = linhas('oMaterias');
   }
+
+  // Status de conclusão (caixa "Plano concluído").
+  const marcado = document.getElementById('pConcluido').checked;
+  const dataConc = document.getElementById('pConcluidoEm').value || hojeKey();
+  const eraConcluido = !!antigo && TMC.isConcluido(antigo);
+  if (marcado && eraConcluido) {
+    // Continua concluído: só acompanha a data (e o tipo, se mudou).
+    p.concluido = true;
+    p.concluidoEm = dataConc;
+    if (tipo === 'semestre') { p.status = 'fechado'; p.fechadoEm = dataConc; }
+  }
+
   let list = load();
   if (editingId) list = list.map(x => x.id === editingId ? p : x);
   else list.push(p);
   save(list);
-  // Primeiro semestre cadastrado (ou recém-aberto após fechar outro) vira o ativo.
-  // Como não há ativo, as chaves vivas atuais (vazias após fechar, ou os dados legados
-  // na 1ª vez) ficam vinculadas a ele — sem sobrescrever nada.
-  if (!editingId && tipo === 'semestre' && !semAtivo()) setSemAtivo(p.id);
-  // Objetivo criado sem nenhum contexto ativo: adota as chaves vivas atuais
-  // (vazias) como as dele, pra já funcionar nas outras abas sem sobrescrever
-  // nada. Se já houver um contexto ativo, não mexemos — o usuário ativa quando quiser.
-  if (!editingId && tipo === 'objetivo' && !semAtivo()) setSemAtivo(p.id);
+
+  // Primeiro semestre/objetivo cadastrado sem nenhum plano em edição: adota as
+  // chaves vivas atuais (vazias, ou os dados legados na 1ª vez) como as dele —
+  // sem sobrescrever nada. Plano que já nasce concluído não entra nos ativos.
+  if (!editingId && !marcado && (tipo === 'semestre' || tipo === 'objetivo') && !semAtivo()) setSemAtivo(p.id);
+
   fechar();
+  if (marcado && !eraConcluido) { concluirPlano(p.id, dataConc); return; }
+  if (!marcado && eraConcluido) { reabrirPlano(p.id); return; }
   refreshView();
+  toast(editingId ? 'Plano atualizado.' : `“${nome}” criado.`, { tipo: 'ok' });
 }
 
 // Remove um plano e limpa vestígios (desativa antes, pra arquivar/soltar as
-// chaves vivas e trocar o foco se for o caso; depois apaga o snapshot também).
+// chaves vivas e trocar o plano em edição se for o caso; depois apaga o snapshot).
 function apagarPlano(id) {
-  window.TrackerMedContext.deactivate(id);
+  TMC.deactivate(id);
   save(load().filter(x => x.id !== id));
   const store = semStore();
   if (store[id]) { delete store[id]; semStoreSave(store); }
 }
 
+// Apagar é definitivo (leva junto disciplinas e planejamento do plano) — por
+// isso a confirmação lembra que "concluir" guarda tudo no histórico.
+function confirmarApagar(id) {
+  const alvo = load().find(x => x.id === id);
+  if (!alvo) return false;
+  const n = discsDe(id).length;
+  const leva = n ? `\n\nIsso remove também ${n} disciplina${n !== 1 ? 's' : ''} e o planejamento dele — não dá pra desfazer.` : '\n\nNão dá pra desfazer.';
+  const dica = TMC.isConcluido(alvo) ? '' : '\n\nSe ele só terminou, prefira “Concluir”: sai dos ativos, mas fica guardado no histórico.';
+  return confirm(`Apagar o plano “${alvo.nome}”?${leva}${dica}`);
+}
+function apagarDoCartao(id) {
+  if (!confirmarApagar(id)) return;
+  apagarPlano(id);
+  refreshView();
+  toast('Plano apagado.');
+}
 function apagar() {
   if (!editingId) return;
-  const alvo = load().find(x => x.id === editingId);
-  const ativo = window.TrackerMedContext.isActive(editingId);
-  const msg = ativo
-    ? (alvo && ehFoco(alvo.tipo)
-        ? `Apagar o ${tipoInfo(alvo.tipo).label.toLowerCase()} ATIVO? As disciplinas e o planejamento dele serão removidos junto.`
-        : 'Apagar o semestre ATIVO? As disciplinas e o planejamento dele serão removidos junto.')
-    : 'Apagar esse plano?';
-  if (!confirm(msg)) return;
+  if (!confirmarApagar(editingId)) return;
   const wasOpen = location.hash.slice(1) === editingId;
   apagarPlano(editingId);
   fechar();
   if (wasOpen) location.hash = '';
   else refreshView();
-}
-
-// Fecha o semestre ativo e já abre o modal pra criar o próximo do zero.
-function fecharEAbrirNovo(id) {
-  if (!confirm('Fechar este semestre? Ele fica só-leitura e você vai configurar um novo do zero — disciplinas e planejamento serão zerados (erros, simulados e histórico continuam).')) return;
-  fecharSemestre(id);
-  location.hash = '';
-  showLista();
-  abrirNovo();
-  document.getElementById('modalTitle').innerHTML = 'Abrir <i>novo semestre</i>';
-  document.getElementById('modalSub').textContent = 'Configure o semestre que começa agora. As disciplinas e o planejamento começam zerados.';
+  toast('Plano apagado.');
 }
 
 // Ativa um plano — SOMA ao conjunto de ativos (sem substituir os que já estão
-// ativos) e passa o foco pra ele. Se já houver o limite de planos ativos, avisa
-// que é preciso desativar um antes.
+// ativos) e o coloca em edição. Se já houver o limite de planos ativos, avisa.
 function ativarPlano(id) {
   const p = load().find(x => x.id === id);
   if (!p) return;
-  const r = window.TrackerMedContext.activate(id);
+  const r = TMC.activate(id);
   if (!r.ok && r.reason === 'limit') {
-    alert('Você já tem ' + r.max + ' planos ativos ao mesmo tempo — esse é o limite.\n\nPra ativar “' + p.nome + '”, desative um dos planos ativos primeiro (pelo botão Desativar no plano ativo, ou pelo × no indicador de planos ativos no canto inferior esquerdo).');
+    toast(`Você já tem ${r.max} planos ativos — esse é o limite. Desative um deles (ou conclua) pra ativar “${p.nome}”.`, { tipo: 'erro', ms: 6500 });
     return;
   }
   refreshView();
 }
 
-// Passa o foco pra um plano que JÁ está ativo, sem mexer no conjunto de ativos.
-// As abas de edição passam a mostrar/editar este plano.
+// Coloca em edição um plano que JÁ está ativo, sem mexer no conjunto de ativos.
 function focarPlano(id) {
-  window.TrackerMedContext.setFocus(id);
+  TMC.setFocus(id);
   refreshView();
 }
 
 // Desativa um plano: tira do conjunto de ativos. Nada é apagado — os dados ficam
 // guardados e o plano segue aparecendo no Planejamento geral e no Histórico.
 function desativarPlano(id) {
-  window.TrackerMedContext.deactivate(id);
+  TMC.deactivate(id);
   refreshView();
 }
 
-function reabrirSemestre(id) { ativarPlano(id); }
-
-// Marca/desmarca um objetivo como concluído (não apaga nada — os dados ficam
-// guardados e o objetivo continua reativável).
-function toggleConcluido(id) {
-  let list = load();
-  const p = list.find(x => x.id === id);
+// Marca o plano como concluído: carimba a data, tira dos planos ativos e deixa
+// tudo guardado (disciplinas, planejamento, sessões). Dá pra desfazer na hora.
+function concluirPlano(id, dataKey) {
+  const p = load().find(x => x.id === id);
   if (!p) return;
-  const novo = !p.concluido;
-  list = list.map(x => x.id === id ? (novo ? { ...x, concluido: true } : (() => { const c = { ...x }; delete c.concluido; return c; })()) : x);
-  save(list);
+  const eraAtivo = TMC.isActive(id);
+  const focoAntes = TMC.focusId();
+  TMC.concluir(id, dataKey);
   refreshView();
+  toast(`“${p.nome}” concluído 🎓 — saiu dos planos ativos e ficou guardado no histórico.`, {
+    tipo: 'ok',
+    acao: { rotulo: 'Desfazer', fn: () => {
+      TMC.reabrir(id);
+      if (eraAtivo) {
+        TMC.activate(id);
+        if (focoAntes && focoAntes !== id && TMC.isActive(focoAntes)) TMC.setFocus(focoAntes);
+      }
+      refreshView();
+    } }
+  });
+}
+
+// Desfaz a conclusão: o plano volta a ficar em andamento e, havendo vaga entre
+// os ativos, já entra em edição.
+function reabrirPlano(id) {
+  const p = load().find(x => x.id === id);
+  if (!p) return;
+  TMC.reabrir(id);
+  const r = TMC.activate(id);
+  refreshView();
+  if (!r.ok && r.reason === 'limit') {
+    toast(`“${p.nome}” reaberto. Você já tem ${r.max} planos ativos — desative um deles pra voltar a editar este.`, { ms: 6500 });
+  } else {
+    toast(`“${p.nome}” reaberto — de volta aos planos ativos, em edição.`, { tipo: 'ok' });
+  }
+}
+
+// Conclui o semestre e já abre o modal pra criar o próximo do zero.
+function fecharEAbrirNovo(id) {
+  if (!confirm('Concluir este semestre e abrir o próximo?\n\nEle vai pro histórico (nada é apagado) e você configura um novo do zero — disciplinas e planejamento começam vazios; erros, simulados e histórico continuam.')) return;
+  TMC.concluir(id);
+  location.hash = '';
+  showLista();
+  TMC.refresh();
+  abrirNovo();
+  document.getElementById('modalTitle').innerHTML = 'Abrir <i>novo semestre</i>';
+  document.getElementById('modalSub').textContent = 'Configure o semestre que começa agora. As disciplinas e o planejamento começam zerados.';
 }
 
 function fmtData(d) { if(!d) return '—'; const [y,m,dd]=d.split('-'); return `${parseInt(dd)} ${MESES[parseInt(m)-1]} ${y.slice(2)}`; }
-function diasAte(d) {
-  if(!d) return null;
-  const [y,m,dd] = d.split('-').map(Number);
+function parseKey(d) {
+  if (!d) return null;
+  const [y, m, dd] = String(d).split('-').map(Number);
   if (!y || !m || !dd) return null;
-  const t = new Date(y, m-1, dd); t.setHours(0,0,0,0);
-  const n = new Date(); n.setHours(0,0,0,0);
-  return Math.round((t-n)/86400000);
+  return new Date(y, m - 1, dd);
 }
-
-function nDiscVivas() {
-  try { return JSON.parse(localStorage.getItem(LIVE_KEYS.disciplinas) || '[]').length; } catch { return 0; }
+function diasAte(d) {
+  const t = parseKey(d);
+  const n = parseKey(hojeKey());
+  if (!t || !n) return null;
+  return Math.round((t - n) / 86400000);
 }
 
 // Apresentação por tipo de plano (ícone, rótulo e cor de destaque).
@@ -631,31 +733,77 @@ function tipoInfo(tipo) {
     objetivo:   { icon: '📌', label: 'Objetivo',   cor: '#7C5CFC' }
   })[tipo] || { icon: '📘', label: 'Plano', cor: 'var(--muted)' };
 }
-// Tipos que funcionam como "foco" — um contexto próprio ativável, distinto do semestre.
-function ehFoco(tipo) { return tipo === 'residencia' || tipo === 'enamed' || tipo === 'objetivo'; }
+
+// Datas e rótulos de prazo de cada tipo, num formato só — cartão e detalhe usam.
+function prazoInfo(p) {
+  if (p.tipo === 'residencia') {
+    return { fim: p.dataProva, passou: 'prova passou', um: 'dia até a prova', varios: 'dias até a prova', sem: 'sem data',
+      meta: `${p.instituicao ? esc(p.instituicao) + ' · ' : ''}Prova: <b>${fmtData(p.dataProva)}</b>${p.inicio ? ` · início <b>${fmtData(p.inicio)}</b>` : ''}` };
+  }
+  if (p.tipo === 'enamed') {
+    return { fim: p.dataProva, passou: 'enamed passou', um: 'dia até o enamed', varios: 'dias até o enamed', sem: 'sem data',
+      meta: `ENAMED: <b>${fmtData(p.dataProva)}</b>${p.inicio ? ` · início <b>${fmtData(p.inicio)}</b>` : ''}` };
+  }
+  if (p.tipo === 'objetivo') {
+    return { fim: p.dataAlvo, passou: 'data passou', um: 'dia até o alvo', varios: 'dias até o alvo', sem: 'sem prazo',
+      meta: p.dataAlvo
+        ? `Alvo: <b>${fmtData(p.dataAlvo)}</b>${p.inicio ? ` · início <b>${fmtData(p.inicio)}</b>` : ''}`
+        : (p.inicio ? `Início <b>${fmtData(p.inicio)}</b>` : 'Objetivo independente · sem prazo definido') };
+  }
+  return { fim: p.fim, passou: 'semestre acabou', um: 'dia restante', varios: 'dias restantes', sem: 'sem data',
+    meta: (p.instituicao ? esc(p.instituicao) + ' · ' : '') + ((p.inicio || p.fim) ? `<b>${fmtData(p.inicio)}</b> — <b>${fmtData(p.fim)}</b>` : 'sem datas definidas') };
+}
+function countdownHTML(p) {
+  const pz = prazoInfo(p);
+  const dias = diasAte(pz.fim);
+  if (dias === null) return `<div class="lbl">${pz.sem}</div>`;
+  if (dias < 0) return `<div class="num">0</div><div class="lbl">${pz.passou}</div>`;
+  return `<div class="num">${dias}</div><div class="lbl">${dias === 1 ? pz.um : pz.varios}</div>`;
+}
+// % do período já percorrido (do início até a data de fim/prova/alvo).
+function periodoPct(p) {
+  const ini = parseKey(p.inicio), fim = parseKey(prazoInfo(p).fim), hoje = parseKey(hojeKey());
+  if (!ini || !fim || !hoje || fim <= ini) return null;
+  return Math.max(0, Math.min(100, Math.round(((hoje - ini) / (fim - ini)) * 100)));
+}
+function seloHTML(p, cls) {
+  const quando = TMC.concluidoEm(p);
+  return `<div class="${cls}">
+    <span class="ico"><i class="tm-ico" data-ico="check" aria-hidden="true"></i></span>
+    <div><div class="lbl">Concluído</div>${quando ? `<div class="quando">em ${fmtData(quando)}</div>` : ''}</div>
+  </div>`;
+}
+function statusChip(p) {
+  const conc = TMC.isConcluido(p), ativo = TMC.isActive(p.id), foco = TMC.focusId() === p.id;
+  let out = '';
+  if (conc) out += '<span class="tm-status done">✓ Concluído</span>';
+  if (foco) out += '<span class="tm-status live">● Em edição</span>';
+  else if (ativo) out += '<span class="tm-status live">● Ativo</span>';
+  else if (!conc) out += '<span class="tm-status idle">Em andamento</span>';
+  return out;
+}
 
 function bannerAtivoHTML() {
-  const TMC = window.TrackerMedContext;
   const ativos = TMC.activePlanos();
   const foco = TMC.focusId();
 
   // Nenhum plano ativo.
   if (!ativos.length) {
-    const temPlano = load().length > 0;
+    const temAberto = load().some(p => !TMC.isConcluido(p));
     return `<div class="sem-banner none">
-      <div><b>Nenhum plano ativo.</b> ${temPlano
-        ? 'Ative um plano abaixo (★) pra editar as disciplinas, o planejamento e as revisões dele. Você pode manter até ' + TMC.MAX + ' planos ativos ao mesmo tempo.'
-        : 'Cadastre um plano pra organizar disciplinas, planejamento e revisões.'}</div>
+      <div><b>Nenhum plano ativo.</b> ${temAberto
+        ? 'Ative um plano abaixo (★ Ativar) pra editar as disciplinas, o planejamento e as revisões dele. Você pode manter até ' + TMC.MAX + ' planos ativos ao mesmo tempo.'
+        : 'Cadastre um plano novo — ou reabra um concluído — pra organizar disciplinas, planejamento e revisões.'}</div>
     </div>`;
   }
 
-  // Lista dos planos ativos (até 3), com o em foco destacado.
+  // Lista dos planos ativos (até 3), com o em edição destacado.
   const chips = ativos.map(p => {
     const info = tipoInfo(p.tipo);
     const isFoco = p.id === foco;
-    return `<span style="display:inline-flex;align-items:center;border:1px solid var(--line);border-left:3px solid ${info.cor};border-radius:0 999px 999px 0;background:${isFoco ? 'var(--paper)' : 'transparent'}">
-      <button onclick="focarPlano('${p.id}')" title="${isFoco ? 'Plano em edição agora' : 'Editar este plano nas abas Disciplinas, Planejamento e Revisões'}" style="display:inline-flex;align-items:center;gap:5px;background:transparent;border:0;cursor:pointer;padding:5px 6px 5px 9px;font-family:inherit;font-size:13px;color:var(--ink);font-weight:${isFoco ? '700' : '500'}">${info.icon} ${esc(p.nome)}${isFoco ? ` <span style="color:${info.cor};font-weight:700">· em edição</span>` : ''}</button>
-      <button onclick="desativarPlano('${p.id}')" title="Desativar plano" aria-label="Desativar" style="background:transparent;border:0;cursor:pointer;color:var(--muted);font-size:16px;line-height:1;padding:4px 8px 4px 4px">×</button>
+    return `<span style="display:inline-flex;align-items:center;border:1px solid var(--line);border-left:3px solid ${info.cor};border-radius:0 999px 999px 0;background:${isFoco ? 'var(--bg)' : 'transparent'}">
+      <button onclick="focarPlano('${p.id}')" title="${isFoco ? 'Plano em edição agora' : 'Editar este plano nas abas Disciplinas, Planejamento e Revisões'}" style="display:inline-flex;align-items:center;gap:5px;background:transparent;border:0;cursor:pointer;padding:5px 6px 5px 9px;font-family:inherit;font-size:13px;color:var(--text);font-weight:${isFoco ? '700' : '500'}">${info.icon} ${esc(p.nome)}${isFoco ? ` <span style="color:${info.cor};font-weight:700">· em edição</span>` : ''}</button>
+      <button onclick="desativarPlano('${p.id}')" title="Desativar plano" aria-label="Desativar ${esc(p.nome)}" style="background:transparent;border:0;cursor:pointer;color:var(--muted);font-size:16px;line-height:1;padding:4px 8px 4px 4px">×</button>
     </span>`;
   }).join('');
 
@@ -668,114 +816,138 @@ function bannerAtivoHTML() {
   </div>`;
 }
 
-// Controle de ciclo de vida exibido no detalhe de um contexto.
+// Controle de ciclo de vida exibido no detalhe de um plano: concluído / em
+// edição / ativo / inativo — um bloco só pra todos os tipos.
 function contextoControlHTML(p) {
-  if (ehFoco(p.tipo)) return focoControlHTML(p);
-  if (p.tipo !== 'semestre') return '';
-  const TMC = window.TrackerMedContext;
-  const isAtivo = TMC.isActive(p.id);
-  const isFoco = TMC.focusId() === p.id;
-  if (p.status === 'fechado') {
-    return `<div class="sem-ctrl fechado">
-      <div><b>Semestre fechado · só-leitura.</b> Mostra o que estava cadastrado quando foi encerrado${p.fechadoEm ? ' em ' + fmtData(p.fechadoEm) : ''}.</div>
-      <button onclick="reabrirSemestre('${p.id}')">Reabrir como ativo</button>
-    </div>` + arquivoHTML(p.id);
-  }
-  if (isFoco) {
-    return `<div class="sem-ctrl ativo">
-      <div><b>● Semestre ativo · em edição.</b> As disciplinas e o planejamento que você cadastra pertencem a este semestre. Troque o plano em edição pelo indicador de planos ativos no canto inferior esquerdo.</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button onclick="fecharEAbrirNovo('${p.id}')">Fechar e abrir novo →</button>
-        <button onclick="desativarPlano('${p.id}')" style="background:transparent;border:1px solid var(--line);color:var(--ink2)">Desativar</button>
-      </div>
-    </div>`;
-  }
-  if (isAtivo) {
-    return `<div class="sem-ctrl">
-      <div><b>● Semestre ativo.</b> Está guardado e aparece no Planejamento geral e no Histórico. Coloque-o em edição pra mexer nas disciplinas e no planejamento dele.</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button onclick="focarPlano('${p.id}')">✎ Editar este semestre</button>
-        <button onclick="desativarPlano('${p.id}')" style="background:transparent;border:1px solid var(--line);color:var(--ink2)">Desativar</button>
-      </div>
-    </div>`;
-  }
-  return `<div class="sem-ctrl">
-    <div>Este semestre não está ativo. Ative-o pra somar aos planos ativos (até ${TMC.MAX}) e editar as disciplinas e o planejamento dele.</div>
-    <button onclick="ativarPlano('${p.id}')">★ Ativar semestre</button>
-  </div>`;
-}
-
-// Controle de um plano de foco (residência, ENAMED, objetivo): ativar / editar /
-// desativar / concluir, e prévia das disciplinas dele.
-function focoControlHTML(p) {
-  const TMC = window.TrackerMedContext;
-  const isAtivo = TMC.isActive(p.id);
-  const isFoco = TMC.focusId() === p.id;
   const info = tipoInfo(p.tipo);
-  const rot = info.label.toLowerCase();
-  const preview = discPreviewHTML(
-    p.id, 'Disciplinas deste plano',
-    isAtivo ? 'Nenhuma disciplina neste plano ainda. Vá em <b>Disciplinas</b> pra montar o conteúdo dele.'
-            : 'Nenhuma disciplina neste plano ainda. Ative-o e vá em Disciplinas pra montar o conteúdo dele.'
-  );
-  const concluirBtn = `<button onclick="toggleConcluido('${p.id}')" style="background:transparent;border:1px solid var(--line);color:var(--ink2)">${p.concluido ? '↺ Reabrir plano' : '✓ Marcar como concluído'}</button>`;
-  const desativarBtn = `<button onclick="desativarPlano('${p.id}')" style="background:transparent;border:1px solid var(--line);color:var(--ink2)">Desativar</button>`;
-  let ctrl;
-  if (isFoco) {
-    ctrl = `<div class="sem-ctrl foco" style="border-left-color:${info.cor}">
-      <div><b>${info.icon} ${esc(info.label)} ativo · em edição.</b> As abas Disciplinas, Planejamento e Revisões mostram este plano. Troque o plano em edição pelo indicador no canto inferior esquerdo. Ele também aparece no <a href="plannerstudy.html">calendário geral</a> e no histórico.</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        ${concluirBtn}
-        ${desativarBtn}
-      </div>
-    </div>`;
+  const rot = info.label.toLowerCase() === 'enamed' ? 'ENAMED' : info.label.toLowerCase();
+  const isAtivo = TMC.isActive(p.id);
+  const isFoco = TMC.focusId() === p.id;
+  const conc = TMC.isConcluido(p);
+  const quando = TMC.concluidoEm(p);
+  const concluirBtn = `<button class="ghost" onclick="concluirPlano('${p.id}')">✓ Marcar como concluído</button>`;
+  const desativarBtn = `<button class="ghost" onclick="desativarPlano('${p.id}')">Desativar</button>`;
+  let txt, btns;
+  if (conc) {
+    txt = `<b>✓ Plano concluído${quando ? ' em ' + fmtData(quando) : ''}.</b> Está guardado no histórico: as disciplinas, o planejamento e as sessões dele continuam salvos e seguem aparecendo no <a href="historico.html">Histórico</a> e no <a href="plannerstudy.html">calendário geral</a>.`
+      + (isAtivo ? ' <i>Ele ainda consta entre os planos ativos — desative se não for mais usar.</i>' : '');
+    btns = `<button onclick="reabrirPlano('${p.id}')">↺ Reabrir plano</button>${isAtivo ? desativarBtn : ''}`;
+  } else if (isFoco) {
+    txt = `<b>● ${info.icon} ${esc(info.label)} ativo · em edição.</b> As abas Disciplinas, Planejamento e Revisões mostram este plano. Troque o plano em edição pelo indicador de planos ativos, no menu.`;
+    btns = (p.tipo === 'semestre' ? `<button onclick="fecharEAbrirNovo('${p.id}')">Concluir e abrir o próximo →</button>` : '') + concluirBtn + desativarBtn;
   } else if (isAtivo) {
-    ctrl = `<div class="sem-ctrl foco" style="border-left-color:${info.cor}">
-      <div><b>${info.icon} ${esc(info.label)} ativo.</b> Está guardado e aparece no calendário geral e no histórico. Coloque-o em edição pra montar as disciplinas, o planejamento e as revisões dele.</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button onclick="focarPlano('${p.id}')">✎ Editar este ${esc(rot)}</button>
-        ${concluirBtn}
-        ${desativarBtn}
-      </div>
-    </div>`;
+    txt = `<b>● ${info.icon} ${esc(info.label)} ativo.</b> Está guardado e aparece no calendário geral e no Histórico. Coloque-o em edição pra mexer nas disciplinas, no planejamento e nas revisões dele.`;
+    btns = `<button onclick="focarPlano('${p.id}')">✎ Editar este ${esc(rot)}</button>${concluirBtn}${desativarBtn}`;
   } else {
-    ctrl = `<div class="sem-ctrl foco" style="border-left-color:${info.cor}">
-      <div>${p.concluido ? '<b>Plano concluído.</b> ' : ''}Este ${esc(rot)} não está ativo. Ative-o pra somar aos planos ativos (até ${TMC.MAX}) e montar as disciplinas, o planejamento e as revisões dele.</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        ${concluirBtn}
-        <button onclick="ativarPlano('${p.id}')">★ Ativar ${esc(rot)}</button>
-      </div>
-    </div>`;
+    txt = `Este ${esc(rot)} não está ativo. Ative-o pra somar aos planos ativos (até ${TMC.MAX}) e montar as disciplinas, o planejamento e as revisões dele.`;
+    btns = `<button onclick="ativarPlano('${p.id}')">★ Ativar ${esc(rot)}</button>${concluirBtn}`;
   }
-  return ctrl + preview;
+  const preview = discPreviewHTML(
+    p.id, conc ? 'Disciplinas arquivadas' : 'Disciplinas deste plano',
+    conc ? 'Nenhuma disciplina ficou arquivada neste plano.'
+         : (isAtivo ? 'Nenhuma disciplina neste plano ainda. Vá em <b>Disciplinas</b> pra montar o conteúdo dele.'
+                    : 'Nenhuma disciplina neste plano ainda. Ative-o e vá em Disciplinas pra montar o conteúdo dele.')
+  );
+  return `<div class="sem-ctrl${conc ? ' concluido' : ''}" style="${conc ? '' : '--pc:' + info.cor}">
+    <div>${txt}</div>
+    <div class="sc-btns">${btns}</div>
+  </div>` + preview;
 }
 
-// Render só-leitura das disciplinas de um contexto (lê os dados vivos se ele for
-// o ativo, senão o snapshot arquivado). Reusado por semestres e objetivos.
+// Render só-leitura das disciplinas de um plano (lê os dados vivos se ele
+// estiver em edição, senão o snapshot arquivado).
 function discPreviewHTML(id, titulo, vazioMsg) {
-  const snap = snapshotDe(id);
-  let discs = [];
-  try { discs = JSON.parse((snap && snap.disciplinas) || '[]'); } catch {}
-  if (!discs.length) return `<div class="det-no-mat" style="margin-top:24px"><p>${vazioMsg}</p></div>`;
+  const discs = discsDe(id);
+  if (!discs.length) return `<div class="det-no-mat" style="margin:0 0 32px"><p>${vazioMsg}</p></div>`;
+  const nConc = discs.filter(d => d.status === 'concluida').length;
   const cards = discs.map((d, i) => `
     <div class="det-mat-card">
-      <div class="det-mat-num">Disciplina ${String(i+1).padStart(2,'0')}${d.cor ? ` · <span style="color:${esc(d.cor)}">●</span>` : ''}</div>
+      <div class="det-mat-num">Disciplina ${String(i+1).padStart(2,'0')}${d.cor ? ` · <span style="color:${esc(d.cor)}">●</span>` : ''}${d.status === 'concluida' ? ' <span class="tm-status done" style="margin-left:6px">✓ Concluída</span>' : ''}</div>
       <div class="det-mat-nome">${esc(d.nome || 'Sem nome')}</div>
       <div class="det-mat-vazio">${(d.aulas||[]).length} aula(s) · ${(d.provas||[]).length} prova(s) · meta ${(d.metaHorasSemana||0)}h/sem</div>
     </div>`).join('');
-  return `<div style="margin-top:28px">
-    <div class="det-section-title">${titulo} · ${discs.length}</div>
+  return `<div style="margin-bottom:36px">
+    <div class="det-section-title">${titulo} · ${discs.length}${nConc ? ` · ${nConc} concluída${nConc !== 1 ? 's' : ''}` : ''}</div>
     <div class="det-materias">${cards}</div>
   </div>`;
 }
-function arquivoHTML(id) {
-  return discPreviewHTML(id, 'Disciplinas arquivadas', 'Nenhuma disciplina ficou arquivada neste semestre.');
+
+/* ---------- Lista: filtro por status + cartões ---------- */
+const FILTROS = ['todos', 'andamento', 'concluidos'];
+function filtroAtual() {
+  const f = localStorage.getItem(FILTRO_KEY);
+  return FILTROS.includes(f) ? f : 'todos';
+}
+function setFiltro(f) {
+  if (!FILTROS.includes(f)) return;
+  localStorage.setItem(FILTRO_KEY, f);
+  render();
+}
+
+function cardHTML(p) {
+  const info = tipoInfo(p.tipo);
+  const pz = prazoInfo(p);
+  const conc = TMC.isConcluido(p);
+  const isAtivo = TMC.isActive(p.id);
+  const isFoco = TMC.focusId() === p.id;
+  const materias = (p.materias || []).map(m => `<span>${esc(m)}</span>`).join('');
+  const discs = discsDe(p.id);
+  const nDiscConc = discs.filter(d => d.status === 'concluida').length;
+  const discTxt = discs.length
+    ? `<b>${discs.length}</b> disciplina${discs.length !== 1 ? 's' : ''}${nDiscConc ? ` · <b>${nDiscConc}</b> concluída${nDiscConc !== 1 ? 's' : ''}` : ''}`
+    : '';
+
+  let prog = '';
+  if (!conc) {
+    const pct = periodoPct(p);
+    const dias = diasAte(pz.fim);
+    const partes = [];
+    if (pct !== null) partes.push(`<b>${pct}%</b> do período percorrido`);
+    if (discTxt) partes.push(discTxt);
+    if (dias !== null && dias < 0) partes.push('prazo encerrado — já pode marcar como concluído');
+    if (pct !== null || partes.length) {
+      prog = `<div class="pc-prog">${pct !== null ? `<div class="pc-bar" role="img" aria-label="${pct}% do período percorrido"><i style="width:${pct}%"></i></div>` : ''}<small>${partes.join(' · ')}</small></div>`;
+    }
+  } else if (discTxt) {
+    prog = `<div class="pc-prog"><small>${discTxt} · tudo guardado no histórico</small></div>`;
+  }
+
+  const prazoVencido = !conc && (diasAte(pz.fim) ?? 1) < 0;
+  const acts = [];
+  if (conc) {
+    acts.push(`<button type="button" class="tm-act ok" onclick="reabrirPlano('${p.id}')" title="Desfaz a conclusão e reativa o plano">↺ Reabrir</button>`);
+    if (isAtivo) acts.push(`<button type="button" class="tm-act" onclick="desativarPlano('${p.id}')">☆ Desativar</button>`);
+  } else {
+    if (!isAtivo) acts.push(`<button type="button" class="tm-act" onclick="ativarPlano('${p.id}')" title="Soma aos planos ativos e coloca em edição">★ Ativar</button>`);
+    else if (!isFoco) acts.push(`<button type="button" class="tm-act" onclick="focarPlano('${p.id}')" title="Mostrar este plano nas abas Disciplinas, Planejamento e Revisões">● Colocar em edição</button>`);
+    acts.push(`<button type="button" class="tm-act ok${prazoVencido ? ' primary' : ''}" onclick="concluirPlano('${p.id}')" title="Marca como concluído e guarda no histórico">✓ Concluir</button>`);
+    if (isAtivo) acts.push(`<button type="button" class="tm-act" onclick="desativarPlano('${p.id}')" title="Tira dos planos ativos (nada é apagado)">☆ Desativar</button>`);
+  }
+  acts.push(`<button type="button" class="tm-act" onclick="abrirEdit('${p.id}')" title="Editar plano">✎ Editar</button>`);
+  acts.push(`<button type="button" class="tm-act danger" onclick="apagarDoCartao('${p.id}')" title="Apagar plano">Apagar</button>`);
+
+  return `<article class="plano-card ${esc(p.tipo)}${isFoco ? ' is-foco' : ''}${conc ? ' is-concluido' : ''}" data-id="${esc(p.id)}" tabindex="0" onclick="clicarCard(event, '${p.id}')" onkeydown="teclaCard(event, '${p.id}')" aria-label="${esc(info.label)}: ${esc(p.nome)}${conc ? ' (concluído)' : ''}">
+    <div class="pc-main">
+      <div class="tipo">${info.icon} ${esc(info.label)} ${statusChip(p)}</div>
+      <h3>${esc(p.nome)}</h3>
+      <div class="meta">${pz.meta}</div>
+      ${materias ? `<div class="plano-materias">${materias}</div>` : ''}
+      ${prog}
+    </div>
+    ${conc ? seloHTML(p, 'pc-seal') : `<div class="plano-countdown">${countdownHTML(p)}</div>`}
+    <div class="tm-acts pc-acts">${acts.join('')}</div>
+  </article>`;
 }
 
 function render() {
   const list = load();
   const cont = document.getElementById('listaContainer');
+  const concluidos = list.filter(p => TMC.isConcluido(p));
+  const andamento = list.filter(p => !TMC.isConcluido(p));
   document.getElementById('statusPill').textContent = `${list.length} plano${list.length!==1?'s':''}`;
+  document.getElementById('plStats').innerHTML = list.length ? `
+    <div><div class="kicker">Em andamento</div><div class="val">${andamento.length}</div></div>
+    <div><div class="kicker">Concluídos</div><div class="val done">${concluidos.length}</div></div>` : '';
 
   if (list.length === 0) {
     cont.innerHTML = `<div class="empty">
@@ -786,81 +958,48 @@ function render() {
     return;
   }
 
-  const cards = list.map(p => {
-    const materias = (p.materias || []).map(m => `<span>${esc(m)}</span>`).join('');
-    let rightCol = '';
-    let metaInfo = '';
-    if (p.tipo === 'residencia') {
-      const dias = diasAte(p.dataProva);
-      rightCol = `<div class="plano-countdown">
-        ${dias !== null ? `<div class="num">${Math.max(0,dias)}</div><div class="lbl">${dias < 0 ? 'prova passou' : (dias === 1 ? 'dia até a prova' : 'dias até a prova')}</div>` : '<div class="lbl">sem data</div>'}
-      </div>`;
-      metaInfo = `${p.instituicao ? esc(p.instituicao) + ' · ' : ''}Prova: <b>${fmtData(p.dataProva)}</b>${p.inicio ? ` · início <b>${fmtData(p.inicio)}</b>` : ''}`;
-    } else if (p.tipo === 'enamed') {
-      const dias = diasAte(p.dataProva);
-      rightCol = `<div class="plano-countdown">
-        ${dias !== null ? `<div class="num" style="color:var(--amber)">${Math.max(0,dias)}</div><div class="lbl">${dias < 0 ? 'enamed passou' : (dias === 1 ? 'dia até o enamed' : 'dias até o enamed')}</div>` : '<div class="lbl">sem data</div>'}
-      </div>`;
-      metaInfo = `ENAMED: <b>${fmtData(p.dataProva)}</b>${p.inicio ? ` · início <b>${fmtData(p.inicio)}</b>` : ''}`;
-    } else if (p.tipo === 'objetivo') {
-      const dias = diasAte(p.dataAlvo);
-      rightCol = `<div class="plano-countdown">
-        ${dias !== null ? `<div class="num" style="color:#7C5CFC">${Math.max(0,dias)}</div><div class="lbl">${dias < 0 ? 'data passou' : (dias === 1 ? 'dia até o alvo' : 'dias até o alvo')}</div>` : '<div class="lbl">sem data alvo</div>'}
-      </div>`;
-      metaInfo = p.dataAlvo
-        ? `Alvo: <b>${fmtData(p.dataAlvo)}</b>${p.inicio ? ` · início <b>${fmtData(p.inicio)}</b>` : ''}`
-        : (p.inicio ? `Início <b>${fmtData(p.inicio)}</b>` : 'Objetivo independente · sem prazo');
-    } else {
-      const diasFim = diasAte(p.fim);
-      rightCol = `<div class="plano-countdown">
-        ${diasFim !== null ? `<div class="num" style="color:var(--mint)">${Math.max(0,diasFim)}</div><div class="lbl">${diasFim < 0 ? 'semestre acabou' : (diasFim === 1 ? 'dia restante' : 'dias restantes')}</div>` : '<div class="lbl">sem data</div>'}
-      </div>`;
-      metaInfo = `${p.instituicao ? esc(p.instituicao) + ' · ' : ''}<b>${fmtData(p.inicio)}</b> — <b>${fmtData(p.fim)}</b>`;
-    }
+  // Em andamento: o em edição primeiro, depois os outros ativos, depois o resto.
+  const foco = TMC.focusId();
+  const peso = p => (p.id === foco ? 0 : TMC.isActive(p.id) ? 1 : 2);
+  const andOrd = andamento.map((p, i) => [p, i]).sort((a, b) => peso(a[0]) - peso(b[0]) || a[1] - b[1]).map(x => x[0]);
+  // Concluídos: o mais recente primeiro.
+  const concOrd = concluidos.slice().sort((a, b) => String(TMC.concluidoEm(b) || '').localeCompare(String(TMC.concluidoEm(a) || '')));
 
-    const tipoLabel = p.tipo === 'residencia' ? '🏥 Residência'
-                    : p.tipo === 'enamed' ? '📋 ENAMED'
-                    : p.tipo === 'objetivo' ? '📌 Objetivo'
-                    : '🎓 Semestre';
-    const TMC = window.TrackerMedContext;
-    const isAtivo = TMC.isActive(p.id);
-    const isFoco = TMC.focusId() === p.id;
-    const isFechado = p.tipo === 'semestre' && p.status === 'fechado';
-    const isConcluido = ehFoco(p.tipo) && !!p.concluido && !isAtivo;
-    const badge = isFoco
-                    ? `<span class="sem-badge ${ehFoco(p.tipo) ? 'foco-ativo' : 'ativo'}">● Em edição</span>`
-                : isAtivo
-                    ? `<span class="sem-badge ${ehFoco(p.tipo) ? 'foco-ativo' : 'ativo'}">● Ativo</span>`
-                : isFechado ? '<span class="sem-badge fechado">Fechado</span>'
-                : isConcluido ? '<span class="sem-badge concluido">✓ Concluído</span>' : '';
-    // Estrela = ativar (soma aos ativos). Se já ativo, vira botão de desativar.
-    const ativarBtn = isFechado ? ''
-      : (!isAtivo
-          ? `<button onclick="event.stopPropagation(); ativarPlano('${p.id}')" title="Ativar plano">★</button>`
-          : `<button onclick="event.stopPropagation(); desativarPlano('${p.id}')" title="Desativar plano" aria-label="Desativar">⊘</button>`);
+  const f = filtroAtual();
+  const chip = (id, rotulo, n) => `<button type="button" role="tab" aria-selected="${f === id}" class="${f === id ? 'active' : ''}" onclick="setFiltro('${id}')">${rotulo} <b>${n}</b></button>`;
+  const toolbar = `<div class="tm-toolbar" style="margin-top:22px">
+    <div class="tm-filter" role="tablist" aria-label="Filtrar planos por status">
+      ${chip('todos', 'Todos', list.length)}${chip('andamento', 'Em andamento', andamento.length)}${chip('concluidos', 'Concluídos', concluidos.length)}
+    </div>
+    <div class="tm-toolbar-info">${f === 'concluidos' ? 'Planos finalizados ficam aqui, com tudo que foi cadastrado.' : f === 'andamento' ? 'O que você está tocando agora.' : 'Em andamento primeiro; o histórico vem depois.'}</div>
+  </div>`;
 
-    return `<div class="plano-card ${p.tipo}${isFoco ? ' is-ativo' : ''}${isFechado ? ' is-fechado' : ''}" onclick="clicarCard(event, '${p.id}')">
-      <div class="plano-actions">
-        ${ativarBtn}
-        <button onclick="event.stopPropagation(); abrirEdit('${p.id}')" title="Editar">✎</button>
-        <button class="del" onclick="event.stopPropagation(); if(confirm('Apagar esse plano?')){ apagarPlano('${p.id}'); render(); }" title="Apagar">×</button>
-      </div>
-      <div>
-        <div class="tipo">${tipoLabel}${badge}</div>
-        <h3>${esc(p.nome)}</h3>
-        <div class="meta">${metaInfo}</div>
-        ${materias ? `<div class="plano-materias">${materias}</div>` : ''}
-      </div>
-      ${rightCol}
-    </div>`;
-  }).join('');
+  const secAnd = andOrd.length
+    ? `<div class="plano-list">${andOrd.map(cardHTML).join('')}</div>`
+    : `<div class="tm-vazio"><b>Nenhum plano em andamento.</b><br>Crie um plano novo ou reabra um concluído.</div>`;
+  const secConc = concOrd.length
+    ? `<div class="plano-list">${concOrd.map(cardHTML).join('')}</div>`
+    : `<div class="tm-vazio"><b>Nenhum plano concluído ainda.</b><br>Quando um semestre ou uma prova terminar, use “✓ Concluir” — ele fica guardado aqui, com disciplinas e planejamento.</div>`;
 
-  cont.innerHTML = bannerAtivoHTML() + cards + `<div class="add-more"><button onclick="abrirNovo()">+ Adicionar outro plano</button></div>`;
+  let corpo;
+  if (f === 'andamento') corpo = secAnd;
+  else if (f === 'concluidos') corpo = secConc;
+  else {
+    corpo = `<div class="tm-sec"><h2>Em andamento</h2><span>${andOrd.length} plano${andOrd.length !== 1 ? 's' : ''}</span></div>${secAnd}`
+      + (concOrd.length ? `<div class="tm-sec"><h2>Concluídos</h2><span>${concOrd.length} no histórico</span></div>${secConc}` : '');
+  }
+
+  cont.innerHTML = bannerAtivoHTML() + toolbar + corpo
+    + `<div class="add-more"><button onclick="abrirNovo()">+ Adicionar outro plano</button></div>`;
 }
 
 function clicarCard(ev, id) {
-  if (ev.target.closest('.plano-actions')) return;
+  if (ev.target.closest('.pc-acts')) return;
   abrirDetalhe(id);
+}
+function teclaCard(ev, id) {
+  if (ev.target !== ev.currentTarget) return;
+  if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrirDetalhe(id); }
 }
 
 function abrirDetalhe(id) {
@@ -882,51 +1021,19 @@ function renderDetalhe(id) {
   lista.style.display = 'none';
   det.classList.add('show');
 
-  const tipoLabel = p.tipo === 'residencia' ? '🏥 Residência'
-                  : p.tipo === 'enamed' ? '📋 ENAMED'
-                  : p.tipo === 'objetivo' ? '📌 Objetivo'
-                  : '🎓 Semestre';
+  const info = tipoInfo(p.tipo);
+  const pz = prazoInfo(p);
+  const conc = TMC.isConcluido(p);
   document.getElementById('crumb').innerHTML = `<a href="#" onclick="event.preventDefault(); voltarLista()" style="color:inherit;text-decoration:none">Home <i>›</i> Planos</a> <i>›</i> ${esc(p.nome)}`;
-
-  let metaInfo = '';
-  let countdown = '';
-  if (p.tipo === 'residencia') {
-    const dias = diasAte(p.dataProva);
-    metaInfo = `${p.instituicao ? esc(p.instituicao) + ' · ' : ''}Prova: <b>${fmtData(p.dataProva)}</b>${p.inicio ? ` · início <b>${fmtData(p.inicio)}</b>` : ''}`;
-    countdown = dias !== null
-      ? `<div class="num">${Math.max(0,dias)}</div><div class="lbl">${dias < 0 ? 'prova passou' : (dias === 1 ? 'dia até a prova' : 'dias até a prova')}</div>`
-      : '<div class="lbl">sem data</div>';
-  } else if (p.tipo === 'enamed') {
-    const dias = diasAte(p.dataProva);
-    metaInfo = `ENAMED: <b>${fmtData(p.dataProva)}</b>${p.inicio ? ` · início <b>${fmtData(p.inicio)}</b>` : ''}`;
-    countdown = dias !== null
-      ? `<div class="num">${Math.max(0,dias)}</div><div class="lbl">${dias < 0 ? 'enamed passou' : (dias === 1 ? 'dia até o enamed' : 'dias até o enamed')}</div>`
-      : '<div class="lbl">sem data</div>';
-  } else if (p.tipo === 'objetivo') {
-    const dias = diasAte(p.dataAlvo);
-    metaInfo = p.dataAlvo
-      ? `Alvo: <b>${fmtData(p.dataAlvo)}</b>${p.inicio ? ` · início <b>${fmtData(p.inicio)}</b>` : ''}`
-      : (p.inicio ? `Início <b>${fmtData(p.inicio)}</b>` : 'Objetivo independente · sem prazo definido');
-    countdown = dias !== null
-      ? `<div class="num">${Math.max(0,dias)}</div><div class="lbl">${dias < 0 ? 'data passou' : (dias === 1 ? 'dia até o alvo' : 'dias até o alvo')}</div>`
-      : '<div class="lbl">sem prazo</div>';
-  } else {
-    const diasFim = diasAte(p.fim);
-    metaInfo = `${p.instituicao ? esc(p.instituicao) + ' · ' : ''}<b>${fmtData(p.inicio)}</b> — <b>${fmtData(p.fim)}</b>`;
-    countdown = diasFim !== null
-      ? `<div class="num">${Math.max(0,diasFim)}</div><div class="lbl">${diasFim < 0 ? 'semestre acabou' : (diasFim === 1 ? 'dia restante' : 'dias restantes')}</div>`
-      : '<div class="lbl">sem data</div>';
-  }
 
   const mats = p.materias || [];
   const matsLabel = p.tipo === 'objetivo' ? 'Foco / conteúdos' : 'Matérias';
   const matUnidade = p.tipo === 'objetivo' ? 'Foco' : 'Matéria';
   const matsHTML = mats.length
     ? `<div class="det-materias">${mats.map((m, i) => `
-        <div class="det-mat-card">
+        <div class="det-mat-card" style="min-height:0">
           <div class="det-mat-num">${matUnidade} ${String(i+1).padStart(2,'0')}</div>
           <div class="det-mat-nome">${esc(m)}</div>
-          <div class="det-mat-vazio">em breve · tópicos, progresso, anotações</div>
         </div>`).join('')}</div>`
     : `<div class="det-no-mat"><p>${p.tipo === 'objetivo' ? 'Nenhum foco anotado nesse objetivo ainda.' : 'Nenhuma matéria cadastrada nesse plano ainda.'}<br>Edita o plano pra adicionar.</p></div>`;
 
@@ -934,12 +1041,12 @@ function renderDetalhe(id) {
     <button class="det-back" onclick="voltarLista()">← Voltar pros planos</button>
     <div class="det-header">
       <div>
-        <div class="det-tipo ${p.tipo}">${tipoLabel}</div>
+        <div class="det-tipo ${esc(p.tipo)}">${info.icon} ${esc(info.label)}${statusChip(p)}</div>
         <h1 class="det-titulo">${esc(p.nome)}</h1>
-        <div class="det-meta">${metaInfo}</div>
+        <div class="det-meta">${pz.meta}</div>
         <button class="det-edit-btn" onclick="abrirEdit('${p.id}')">✎ Editar plano</button>
       </div>
-      <div class="det-countdown ${p.tipo}">${countdown}</div>
+      ${conc ? seloHTML(p, 'det-seal') : `<div class="det-countdown ${esc(p.tipo)}">${countdownHTML(p)}</div>`}
     </div>
     ${contextoControlHTML(p)}
     <div>
@@ -986,20 +1093,39 @@ function showLista() {
 }
 
 function refreshView() {
-  const h = location.hash.slice(1);
+  const h = decodeURIComponent(location.hash.slice(1));
   if (h) renderDetalhe(h);
   else showLista();
-  // Mantém o chip de contexto da barra lateral em sincronia após ativar/trocar.
-  if (window.TrackerMedContext) window.TrackerMedContext.refresh();
+  // Mantém o indicador de planos ativos da barra lateral em sincronia.
+  TMC.refresh();
 }
 
 migrarSemestres();
 window.addEventListener('hashchange', refreshView);
+// Outra aba (ou a sincronização da nuvem) mexeu nos planos: redesenha — menos
+// com o modal aberto, pra não atropelar o que está sendo digitado.
+function refreshExterno() {
+  if (document.getElementById('planoModal').classList.contains('open')) return;
+  if (document.activeElement && document.activeElement.id === 'planoNotas') return;
+  refreshView();
+}
+window.addEventListener('storage', e => {
+  if (!e || !e.key || e.key === KEY || e.key === SEM_ATIVO || e.key === 'trackermed.planosAtivos.v1') refreshExterno();
+});
+window.addEventListener('tmsync', e => { if (e && e.detail && e.detail.applied) refreshExterno(); });
 
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && document.getElementById('planoModal').classList.contains('open')) fechar();
 });
 
 refreshView();
+
+// Atalho vindo da busca rápida: planos.html?novo=1 já abre o modal de novo plano.
+(function () {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('novo')) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  abrirNovo();
+})();
 </script>
 </body></html>

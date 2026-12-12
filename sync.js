@@ -40,8 +40,9 @@
 
   var META_KEY = 'trackermed.sync.meta.v1';
   // Chaves que NÃO sincronizam: estado do cronômetro em andamento (é do
-  // aparelho), tema (preferência do aparelho) e o próprio meta.
-  var EXCLUDE = { 'trackermed.app.timer.v1': 1, 'trackermed.theme.v1': 1 };
+  // aparelho), tema e filtros de lista (preferências do aparelho) e o próprio meta.
+  var EXCLUDE = { 'trackermed.app.timer.v1': 1, 'trackermed.theme.v1': 1,
+    'trackermed.planos.filtro.v1': 1, 'trackermed.disciplinas.filtro.v1': 1 };
   EXCLUDE[META_KEY] = 1;
   // historicoEstudos (sessões e revisões) não tem o prefixo trackermed.,
   // mas é dado de estudo — sincroniza, entra no backup e no reset.

@@ -4,8 +4,8 @@
 <title>Disciplinas · TrackerMed</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css">
-<script src="theme.js?v=10"></script>
+<link rel="stylesheet" href="app.css?v=11">
+<script src="theme.js?v=11"></script>
 <style>
 .disc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px; }
 .disc-card { background: var(--card); border: 1px solid var(--line); padding: 22px; display: flex; flex-direction: column; gap: 10px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); position: relative; cursor: pointer; }
@@ -22,10 +22,26 @@
 .disc-card .provas-box { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 12px; }
 .disc-card .prova-line { display: flex; justify-content: space-between; padding: 3px 0; color: var(--ink2); }
 .disc-card .prova-line b { font-variant-numeric: tabular-nums; color: var(--rose); }
-.disc-card .actions { position: absolute; top: 14px; right: 14px; display: flex; gap: 4px; }
-.disc-card .actions button { background: var(--card); border: 1px solid var(--line); width: 28px; height: 28px; cursor: pointer; font-size: 13px; color: var(--ink2); }
-.disc-card .actions button:hover { border-color: var(--ink); }
-.disc-card .actions button.del:hover { color: var(--rose); border-color: var(--rose); }
+.disc-card:focus-visible { outline: none; box-shadow: var(--ring); }
+.disc-card .dc-tags { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; flex-shrink: 0; }
+.disc-card .dc-estudado { color: var(--mint-ink) !important; letter-spacing: 0.04em !important; }
+/* Ações no rodapé do cartão — sempre visíveis, com rótulo */
+.disc-card .dc-acts { margin-top: auto; padding-top: 12px; border-top: 1px dashed var(--line); }
+/* Concluída: cartão enxuto, papel apagado, contorno tracejado e selo verde */
+.disc-card.is-concluida { background: var(--surface-soft); box-shadow: none; border-style: dashed; }
+.disc-card.is-concluida:hover { box-shadow: var(--sh-1); border-color: var(--mint); }
+.disc-card.is-concluida h3 { color: var(--ink2); }
+.disc-card.is-concluida .cor-bar { opacity: 0.4; }
+.disc-card.is-trancada { background: var(--surface-soft); box-shadow: none; }
+.disc-card.is-trancada h3 { color: var(--ink2); }
+.dc-seal { display: flex; align-items: center; gap: 12px; background: var(--mint-soft); border-radius: 10px; padding: 10px 12px; }
+.dc-seal .ico { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--mint-ink); box-shadow: inset 0 0 0 2px var(--mint); }
+.dc-seal .ico .tm-ico { width: 18px; height: 18px; flex-basis: 18px; }
+.dc-seal .lbl { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; color: var(--mint-ink); }
+.dc-seal .quando { font-size: 12px; color: var(--ink2); font-variant-numeric: tabular-nums; margin-top: 1px; }
+.dc-resumo { font-size: 12px; color: var(--muted); line-height: 1.55; }
+.dc-resumo b { color: var(--ink2); font-variant-numeric: tabular-nums; }
+.top-stats .val.done { color: var(--mint-ink); }
 .empty { text-align: center; padding: 60px 20px; background: var(--card); border: 2px dashed var(--line); border-radius: 12px; box-shadow: var(--sh-1); margin-top: 24px; }
 .empty h3 { font-family: 'Fraunces', serif; font-size: 26px; font-weight: 500; letter-spacing: -0.02em; }
 .empty p { color: var(--muted); margin-top: 8px; font-size: 14px; }
@@ -143,11 +159,10 @@
   @keyframes modalIn{ from{opacity:0;transform:translateY(12px) scale(.98)} to{opacity:1;transform:none} }
 }
 
-/* Os botões ✎ × ficam no canto do cartão: as etiquetas descem pra não ficar por baixo deles. */
-.disc-card .head > div:last-child { margin-top: 30px; flex-shrink: 0; }
 .disc-card .cont-line, .disc-card .prova-line { gap: 12px; }
 .disc-card .cont-line b, .disc-card .prova-line b { white-space: nowrap; flex-shrink: 0; }
 .top-stats { margin-bottom: 10px; }
+#semBanner { margin-top: 18px; }
 
 /* ---- Telas menores ---------------------------------------------------- */
 .disc-card { min-width: 0; }
@@ -155,26 +170,32 @@
 @media (max-width: 1180px) { .disc-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 680px) {
   .disc-grid { grid-template-columns: 1fr; }
-  .top-stats { text-align: left; }
+  .top-stats { text-align: left; gap: 20px; flex-wrap: wrap; }
+  .tm-act.danger { margin-left: 0; }
   .dyn-row { grid-template-columns: 1fr 1fr 1fr 28px; }
   .dyn-row-prova { grid-template-columns: minmax(0, 1fr) 130px 28px; }
 }
 @media (max-width: 480px) { .mfield.row2 { grid-template-columns: 1fr; } }
 </style></head><body>
 <div class="app">
-<aside class="sidebar">
-<div class="logo">Tracker<em>Med</em></div>
+<aside class="sidebar" id="tmSidebar" aria-label="Menu do painel">
+<a class="logo" href="index.html" aria-label="TrackerMed — início">Tracker<em>Med</em></a>
+<button type="button" class="tm-search" data-tm="busca" aria-label="Buscar ou ir para uma página"><i class="tm-ico" data-ico="busca" aria-hidden="true"></i><span>Buscar ou ir para…</span><kbd>Ctrl K</kbd></button>
+<div class="nav-group">Visão geral</div>
 <a href="index.html" class="nav-item">Home</a>
-<a href="planos.html" class="nav-item">Planos</a>
-<a href="disciplinas.html" class="nav-item active">Disciplinas</a>
-<a href="plannerstudy.html" class="nav-item">Planejamento</a>
-<a href="revisoes.html" class="nav-item">Revisões</a>
-<a href="historico.html" class="nav-item">Histórico</a>
-<a href="graficos.html" class="nav-item">Gráficos</a>
 <a href="dashboard.html" class="nav-item">Dashboard</a>
+<div class="nav-group">Organização</div>
+<a href="planos.html" class="nav-item">Planos</a>
+<a href="disciplinas.html" class="nav-item active" aria-current="page">Disciplinas</a>
+<a href="plannerstudy.html" class="nav-item">Planejamento</a>
+<div class="nav-group">Estudo</div>
+<a href="historico.html" class="nav-item">Histórico</a>
+<a href="revisoes.html" class="nav-item">Revisões</a>
+<div class="nav-group">Desempenho</div>
+<a href="graficos.html" class="nav-item">Gráficos</a>
 <a href="simulados.html" class="nav-item">Simulados</a>
 <a href="cortex-simulados.html" class="nav-item">Córtex</a>
-<div class="sidebar-foot">v0.2 · feito com ♥ pra você</div>
+<div class="sidebar-foot"><span class="tm-ver">v0.3 · feito com ♥ pra você</span></div>
 </aside>
 <main class="main">
 <div class="topbar">
@@ -189,11 +210,12 @@
   <div>
     <div class="kicker">Matérias</div>
     <h1 class="page-title">Suas <i>disciplinas</i>.</h1>
-    <p class="page-lede">Cadastra as matérias que você está cursando — aulas, metas de estudo e provas.</p>
+    <p class="page-lede">As matérias do plano em edição — aulas, metas de estudo e provas. Terminou uma? Marque como <b>concluída</b>: ela sai das metas e do planejamento, mas fica guardada.</p>
   </div>
   <div class="top-stats">
-    <div><div class="kicker">Total aulas/sem</div><div class="val" id="statAulas">0<span style="font-size:16px;color:var(--muted)">h</span></div></div>
-    <div><div class="kicker">Meta estudo</div><div class="val" style="color:var(--cobalt)" id="statMeta">0<span style="font-size:16px;color:var(--muted)">h</span></div></div>
+    <div title="Soma das aulas das disciplinas em curso"><div class="kicker">Aulas / sem</div><div class="val" id="statAulas">0<span style="font-size:16px;color:var(--muted)">h</span></div></div>
+    <div title="Soma das metas das disciplinas em curso"><div class="kicker">Meta estudo</div><div class="val" style="color:var(--cobalt)" id="statMeta">0<span style="font-size:16px;color:var(--muted)">h</span></div></div>
+    <div title="Disciplinas concluídas neste plano"><div class="kicker">Concluídas</div><div class="val done" id="statConc">0</div></div>
   </div>
 </div>
 <div id="semBanner"></div>
@@ -207,7 +229,7 @@
   <div class="modal-box" style="width:440px">
     <button class="mbtn-close" onclick="fecharDel()">×</button>
     <h2>Apagar <i>disciplina</i>?</h2>
-    <div class="modal-sub">Esta ação não pode ser desfeita. As aulas, metas, provas e conteúdos desta disciplina serão removidos.</div>
+    <div class="modal-sub">Esta ação não pode ser desfeita. As aulas, metas, provas e conteúdos desta disciplina serão removidos. <span id="delDiscDica">Se ela só terminou, prefira <b>✓ Concluir</b>: sai do planejamento, mas fica guardada.</span></div>
     <div class="section-group rose" style="margin-top:8px">
       <h4 id="delDiscNome">—</h4>
       <div class="sg-help" id="delDiscInfo"></div>
@@ -236,12 +258,19 @@
       </div>
       <div class="mfield row2">
         <div><label>Professor</label><input type="text" id="dProf" placeholder="Ex: Prof. Marina Santos"></div>
-        <div><label>Status</label><select id="dStatus">
+        <div><label id="dStatusLbl" for="dStatus">Status</label><select id="dStatus">
           <option value="em-curso">Em curso</option>
           <option value="planejada">Planejada</option>
-          <option value="concluida">Concluída</option>
           <option value="trancada">Trancada</option>
         </select></div>
+      </div>
+      <div class="conc-wrap" style="margin:0 0 16px">
+        <label class="tm-check" for="dConcluida">
+          <input type="checkbox" id="dConcluida" onchange="toggleConcluidaCampo()">
+          <span class="tm-box" aria-hidden="true"></span>
+          <span class="tm-check-txt"><b>Disciplina concluída</b><small id="dConcluidaHelp">Marque quando a matéria terminar: ela sai das metas e das sugestões do planejamento, mas tudo fica guardado. É só desmarcar pra reativar.</small></span>
+        </label>
+        <div class="mfield conc-data" id="dConcluidaDataWrap"><label for="dConcluidaEm">Concluída em</label><input type="date" id="dConcluidaEm"></div>
       </div>
       <div class="mfield">
         <label>Cor da disciplina</label>
@@ -379,6 +408,13 @@
 
 <script>
 const KEY = 'trackermed.disciplinas.v1';
+const FILTRO_KEY = 'trackermed.disciplinas.filtro.v1';   // 'todas' | 'andamento' | 'concluidas' | 'trancadas'
+function toast(msg, opts) { if (window.TrackerMedUI) return window.TrackerMedUI.toast(msg, opts); }
+function hojeKey() {
+  if (window.TrackerMedTime) return window.TrackerMedTime.todayKey();
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
 const DIAS = [['seg','Seg'],['ter','Ter'],['qua','Qua'],['qui','Qui'],['sex','Sex'],['sab','Sáb'],['dom','Dom']];
 const DIA_FULL = {seg:'Segunda', ter:'Terça', qua:'Quarta', qui:'Quinta', sex:'Sexta', sab:'Sábado', dom:'Domingo'};
 const CORES = ['#C2255C','#FF5B5B','#1FC28A','#F4A72F','#7C3AED','#0D9488','#EC4899','#2B0F26'];
@@ -505,6 +541,29 @@ function aplicaEstadoMeta(prioridade) {
   input.title = disabled ? 'Disciplina sem prioridade não entra no planejamento automático' : '';
 }
 
+// Caixa "Disciplina concluída": mostra a data e trava o seletor de status
+// (ele passa a valer como o status pra onde a disciplina volta ao ser reaberta).
+function toggleConcluidaCampo() {
+  const marcado = document.getElementById('dConcluida').checked;
+  const campo = document.getElementById('dConcluidaEm');
+  document.getElementById('dConcluidaDataWrap').classList.toggle('show', marcado);
+  if (marcado && !campo.value) campo.value = hojeKey();
+  aplicaEstadoStatus(marcado);
+}
+function aplicaEstadoStatus(marcado) {
+  const sel = document.getElementById('dStatus');
+  sel.disabled = marcado;
+  sel.style.opacity = marcado ? '0.55' : '';
+  sel.title = marcado ? 'Desmarque “Disciplina concluída” pra mudar o status' : '';
+  document.getElementById('dStatusLbl').textContent = marcado ? 'Status ao reabrir' : 'Status';
+}
+function setConcluidaForm(marcado, data) {
+  document.getElementById('dConcluida').checked = !!marcado;
+  document.getElementById('dConcluidaEm').value = marcado ? (data || '') : '';
+  document.getElementById('dConcluidaDataWrap').classList.toggle('show', !!marcado);
+  aplicaEstadoStatus(!!marcado);
+}
+
 let editingId = null;
 function abrirNova() {
   editingId = null;
@@ -521,7 +580,9 @@ function abrirNova() {
   setHorarioFixo(false);
   addConteudo();
   addProva();
+  setConcluidaForm(false);
   document.getElementById('newDiscModal').classList.add('open');
+  setTimeout(() => document.getElementById('dNome').focus(), 50);
 }
 
 function abrirEdit(id) {
@@ -535,7 +596,10 @@ function abrirEdit(id) {
   document.getElementById('dNome').value = d.nome || '';
   document.getElementById('dCodigo').value = d.codigo || '';
   document.getElementById('dProf').value = d.prof || '';
-  document.getElementById('dStatus').value = d.status || 'em-curso';
+  // O seletor guarda o status "de base"; a conclusão é a caixa logo abaixo.
+  const base = d.status === 'concluida' ? d.statusAntes : d.status;
+  document.getElementById('dStatus').value = ['em-curso', 'planejada', 'trancada'].includes(base) ? base : 'em-curso';
+  setConcluidaForm(d.status === 'concluida', d.concluidaEm);
   document.getElementById('dMetaHoras').value = d.metaHorasSemana || 0;
   renderPrioChips(d.prioridade || 'media');
   renderColorPicker(d.cor || corPadrao(d.nome));
@@ -563,6 +627,7 @@ function abrirDel(id) {
   const aulasN = (d.aulas || []).length, provasN = (d.provas || []).length, contN = (d.conteudos || []).length;
   document.getElementById('delDiscInfo').textContent =
     `${aulasN} aula${aulasN!==1?'s':''} · ${provasN} prova${provasN!==1?'s':''} · ${contN} conteúdo${contN!==1?'s':''}`;
+  document.getElementById('delDiscDica').style.display = d.status === 'concluida' ? 'none' : '';
   document.getElementById('delDiscModal').classList.add('open');
 }
 document.getElementById('btnDelConfirm').addEventListener('click', () => {
@@ -570,6 +635,7 @@ document.getElementById('btnDelConfirm').addEventListener('click', () => {
   save(load().filter(x => x.id !== pendingDelId));
   fecharDel();
   render();
+  toast('Disciplina apagada.');
 });
 
 function salvar() {
@@ -593,23 +659,46 @@ function salvar() {
   })).filter(p => p.nome && p.data);
 
   const nome = document.getElementById('dNome').value.trim();
+  if (!nome) { document.getElementById('dNome').focus(); return; }
+  let list = load();
+  const antigo = editingId ? list.find(x => x.id === editingId) : null;
+  // Parte do que já existe (datas de conclusão e qualquer outro campo guardado)
+  // é preservada; só os campos do formulário são reescritos.
   const disc = {
+    ...(antigo || {}),
     id: editingId || uid(),
     nome,
     codigo: document.getElementById('dCodigo').value.trim(),
     prof: document.getElementById('dProf').value.trim(),
-    status: document.getElementById('dStatus').value,
     prioridade: document.getElementById('dPrioridade').value || 'media',
     cor: document.getElementById('dCor').value || corPadrao(nome),
     metaHorasSemana: parseFloat(document.getElementById('dMetaHoras').value) || 0,
     horarioFixo, aulas, provas, conteudos
   };
-  let list = load();
+  // Status: o seletor dá o status de base; a caixa "Disciplina concluída" manda.
+  const base = document.getElementById('dStatus').value || 'em-curso';
+  const marcada = document.getElementById('dConcluida').checked;
+  const eraConcluida = !!antigo && antigo.status === 'concluida';
+  if (marcada) {
+    const data = document.getElementById('dConcluidaEm').value;
+    disc.status = 'concluida';
+    disc.statusAntes = base;
+    if (data) disc.concluidaEm = data;
+    else if (!eraConcluida) disc.concluidaEm = hojeKey();
+    else delete disc.concluidaEm;
+  } else {
+    disc.status = base;
+    delete disc.statusAntes;
+    delete disc.concluidaEm;
+  }
   if (editingId) list = list.map(x => x.id === editingId ? disc : x);
   else list.push(disc);
   save(list);
   fechar();
   render();
+  if (marcada && !eraConcluida) toast(`“${nome}” concluída 🎓 — saiu das metas e das sugestões do planejamento; conteúdos, provas e histórico ficam guardados.`, { tipo: 'ok' });
+  else if (!marcada && eraConcluida) toast(`“${nome}” reaberta — voltou pra lista em andamento.`, { tipo: 'ok' });
+  else toast(editingId ? 'Disciplina atualizada.' : `“${nome}” criada.`, { tipo: 'ok' });
 }
 
 function apagar() {
@@ -620,8 +709,9 @@ function apagar() {
 }
 
 function STATUS_CHIP(s) {
-  const m = {'em-curso':['cobalt','em curso'],'planejada':['ghost','planejada'],'concluida':['mint','concluída'],'trancada':['rose','trancada']};
-  const [c,l] = m[s] || ['ghost', s];
+  if (s === 'concluida') return '<span class="tm-status done">✓ Concluída</span>';
+  const m = {'em-curso':['cobalt','em curso'],'planejada':['ghost','planejada'],'trancada':['rose','trancada']};
+  const [c,l] = m[s] || m['em-curso'];
   return `<span class="tag ${c}">${esc(l)}</span>`;
 }
 function PRIO_CHIP(p) {
@@ -645,6 +735,11 @@ function fmtData(d) { if(!d) return ''; const [y,m,dd]=d.split('-'); return `${d
 // "Hoje" no fuso de Cuiabá (America/Cuiaba), ver theme.js.
 function nowCuiaba() { return (window.TrackerMedTime && window.TrackerMedTime.now()) || new Date(); }
 function diasAte(d) { if(!d) return null; const t=new Date(d+'T12:00'); const n=nowCuiaba(); n.setHours(0,0,0,0); return Math.round((t-n)/86400000); }
+function fmtHoras(min) {
+  if (!(min > 0)) return '';
+  const h = Math.floor(min / 60), m = Math.round(min % 60);
+  return h ? (m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`) : `${m}min`;
+}
 
 // Barra de troca por plano (planos ativos, até 3). As disciplinas mostradas são
 // as do plano em edição; clicar em outro plano ativo troca o conteúdo aqui.
@@ -652,15 +747,172 @@ function semCtxHTML() {
   return window.TrackerMedContext.switcherHTML('Disciplinas do plano');
 }
 
+/* ---------- Status: em andamento × concluída × trancada ---------- */
+const ehConcluida = d => d.status === 'concluida';
+const ehTrancada  = d => d.status === 'trancada';
+const ehEmCurso   = d => !d.status || d.status === 'em-curso';
+const FILTROS = ['todas', 'andamento', 'concluidas', 'trancadas'];
+function filtroAtual() {
+  const f = localStorage.getItem(FILTRO_KEY);
+  return FILTROS.includes(f) ? f : 'todas';
+}
+function setFiltro(f) {
+  if (!FILTROS.includes(f)) return;
+  localStorage.setItem(FILTRO_KEY, f);
+  render();
+}
+
+// Minutos estudados por disciplina (blocos do planejamento do plano em edição).
+function minutosPorDisciplina() {
+  const out = {};
+  const S = window.TrackerMedSessoes;
+  if (!S) return out;
+  try {
+    S.collectAll().forEach(s => {
+      if (!s.foco || !s.b || !s.b.discId) return;
+      const min = S.studiedMin(s.b);
+      if (min > 0) out[s.b.discId] = (out[s.b.discId] || 0) + min;
+    });
+  } catch (e) {}
+  return out;
+}
+
+// Marca como concluída direto do cartão: sai das sugestões do planejamento e
+// das metas; nada é apagado. Dá pra desfazer na hora.
+function concluirDisc(id) {
+  const list = load();
+  const i = list.findIndex(x => x.id === id);
+  if (i < 0 || ehConcluida(list[i])) return;
+  const antes = list[i];
+  list[i] = { ...antes, status: 'concluida', statusAntes: antes.status || 'em-curso', concluidaEm: hojeKey() };
+  save(list);
+  render();
+  toast(`“${antes.nome}” concluída 🎓 — saiu das metas e das sugestões do planejamento; conteúdos, provas e histórico ficam guardados.`, {
+    tipo: 'ok',
+    acao: { rotulo: 'Desfazer', fn: () => {
+      const l = load();
+      const j = l.findIndex(x => x.id === id);
+      if (j < 0) return;
+      l[j] = antes; save(l); render();
+    } }
+  });
+}
+// Desfaz a conclusão: a disciplina volta pro status que tinha antes.
+function reabrirDisc(id) {
+  const list = load();
+  const i = list.findIndex(x => x.id === id);
+  if (i < 0 || !ehConcluida(list[i])) return;
+  const novo = { ...list[i] };
+  novo.status = (novo.statusAntes && novo.statusAntes !== 'concluida') ? novo.statusAntes : 'em-curso';
+  delete novo.statusAntes; delete novo.concluidaEm;
+  list[i] = novo;
+  save(list);
+  render();
+  const rot = { 'em-curso': 'em curso', planejada: 'planejada', trancada: 'trancada' }[novo.status] || 'em curso';
+  toast(`“${novo.nome}” reaberta — voltou a ficar ${rot}.`, { tipo: 'ok' });
+}
+
+function cardHTML(d, minutos) {
+  const conc = ehConcluida(d);
+  const cor = d.cor || corPadrao(d.nome);
+  const contList = d.conteudos || [];
+  const head = `
+      <div class="cor-bar" style="background:${esc(cor)}"></div>
+      <div class="head">
+        <div style="min-width:0">
+          ${d.codigo ? `<div class="codigo">${esc(d.codigo)}</div>`:''}
+          <h3>${esc(d.nome)}</h3>
+          ${d.prof ? `<div class="prof">${esc(d.prof)}</div>`:''}
+        </div>
+        <div class="dc-tags">
+          ${STATUS_CHIP(d.status)}
+          ${conc ? '' : PRIO_CHIP(d.prioridade)}
+        </div>
+      </div>`;
+
+  // Concluída: cartão enxuto — selo, data e o resumo do que ficou guardado.
+  if (conc) {
+    const nTop = contList.reduce((s, c) => s + (c.topicos || []).length, 0);
+    const nProvas = (d.provas || []).length;
+    const nMat = MAT ? MAT.porDisciplina(d.id).length : 0;
+    const partes = [];
+    if (contList.length) partes.push(`<b>${contList.length}</b> conteúdo${contList.length !== 1 ? 's' : ''}${nTop ? ` · <b>${nTop}</b> tópico${nTop !== 1 ? 's' : ''}` : ''}`);
+    if (nProvas) partes.push(`<b>${nProvas}</b> prova${nProvas !== 1 ? 's' : ''}`);
+    if (nMat) partes.push(`<b>${nMat}</b> materia${nMat !== 1 ? 'is' : 'l'}`);
+    if (minutos > 0) partes.push(`<b>${fmtHoras(minutos)}</b> estudadas`);
+    return `<div class="disc-card is-concluida" data-id="${esc(d.id)}" data-action="edit">${head}
+      <div class="dc-seal">
+        <span class="ico"><i class="tm-ico" data-ico="check" aria-hidden="true"></i></span>
+        <div><div class="lbl">Disciplina concluída</div>${d.concluidaEm ? `<div class="quando">em ${fmtData(d.concluidaEm)}</div>` : ''}</div>
+      </div>
+      <div class="dc-resumo">${partes.length ? partes.join(' · ') + ' — tudo guardado.' : 'Cadastro guardado no histórico.'}</div>
+      <div class="tm-acts dc-acts">
+        <button type="button" class="tm-act ok" data-id="${esc(d.id)}" data-action="reabrir" title="Desfaz a conclusão">↺ Reabrir</button>
+        <button type="button" class="tm-act" data-id="${esc(d.id)}" data-action="edit" title="Editar disciplina">✎ Editar</button>
+        <button type="button" class="tm-act danger" data-id="${esc(d.id)}" data-action="del" title="Apagar disciplina">Apagar</button>
+      </div>
+    </div>`;
+  }
+
+  const semFixo = d.horarioFixo === false || !(d.aulas||[]).length;
+  const aulas = (d.aulas||[]).map(a => {
+    const dia = DIAS.find(([v])=>v===a.dia)?.[1] || a.dia;
+    return `<div class="aula-line"><span><b>${esc(dia)}</b></span><span>${esc(a.inicio)}—${esc(a.fim)}</span></div>`;
+  }).join('') || `<div style="color:var(--muted);font-size:12px;font-style:italic">${semFixo?'Sem horário fixo de aula':'Sem aulas cadastradas'}</div>`;
+  const conteudos = contList.slice(0,3).map(c => {
+    const n = (c.topicos||[]).length;
+    return `<div class="cont-line"><span>${esc(c.nome)}</span><b>${n} tópico${n!==1?'s':''}</b></div>`;
+  }).join('') + (contList.length > 3 ? `<div class="cont-line" style="color:var(--muted)"><span>+${contList.length-3} conteúdo${contList.length-3!==1?'s':''}…</span></div>` : '');
+  const provasOrdenadas = (d.provas||[]).slice().sort((a,b) => {
+    const da = diasAte(a.data), db = diasAte(b.data);
+    if (da==null && db==null) return 0;
+    if (da==null) return 1;
+    if (db==null) return -1;
+    const fa = da < 0, fb = db < 0;
+    if (fa !== fb) return fa ? 1 : -1; // futuras antes das passadas
+    return fa ? db - da : da - db;      // futuras: mais próxima primeiro; passadas: mais recente primeiro
+  });
+  const provas = provasOrdenadas.slice(0,3).map(p => {
+    const diff = diasAte(p.data);
+    const badge = diff===null?'':diff<0?'passou':diff===0?'hoje':diff+'d';
+    return `<div class="prova-line"><span>${esc(p.nome)}</span><b>${fmtData(p.data)} <span style="color:var(--muted);font-weight:500;font-size:11px">· ${esc(badge)}</span></b></div>`;
+  }).join('') || `<div style="color:var(--muted);font-size:12px;font-style:italic">Sem provas</div>`;
+  // Todas as provas já passaram: é a deixa pra marcar a disciplina como concluída.
+  const acabou = ehEmCurso(d) && (d.provas || []).length > 0 && (d.provas || []).every(p => (diasAte(p.data) ?? 0) < 0);
+
+  return `<div class="disc-card${ehTrancada(d) ? ' is-trancada' : ''}" data-id="${esc(d.id)}" data-action="edit">${head}
+      <div class="aulas">${aulas}</div>
+      ${conteudos ? `<div class="conteudos-box">${conteudos}</div>` : ''}
+      ${matBoxHTML(d)}
+      <div>
+        <div class="meta-h">${(d.metaHorasSemana||0).toFixed(1)}h <span>meta semanal</span>${minutos > 0 ? ` <span class="dc-estudado">· ${fmtHoras(minutos)} já estudadas</span>` : ''}</div>
+      </div>
+      <div class="provas-box">${provas}</div>
+      <div class="tm-acts dc-acts">
+        <button type="button" class="tm-act ok${acabou ? ' primary' : ''}" data-id="${esc(d.id)}" data-action="concluir" title="Marca como concluída e guarda no histórico">✓ Concluir</button>
+        <button type="button" class="tm-act" data-id="${esc(d.id)}" data-action="edit" title="Editar disciplina">✎ Editar</button>
+        <button type="button" class="tm-act danger" data-id="${esc(d.id)}" data-action="del" title="Apagar disciplina">Apagar</button>
+      </div>
+    </div>`;
+}
+
 function render() {
   const list = load();
   const cont = document.getElementById('listaContainer');
   document.getElementById('semBanner').innerHTML = semCtxHTML();
   document.getElementById('statusPill').textContent = `${list.length} disciplina${list.length!==1?'s':''}`;
-  const aulasTotal = list.reduce((s,d)=>s + (d.aulas||[]).reduce((a,au)=>a+horasDaAula(au),0), 0);
-  const metaTotal = list.reduce((s,d)=>s+(d.metaHorasSemana||0), 0);
-  document.getElementById('statAulas').innerHTML = `${aulasTotal.toFixed(1)}<span style="font-size:16px;color:var(--muted)">h</span>`;
-  document.getElementById('statMeta').innerHTML = `${metaTotal.toFixed(1)}<span style="font-size:16px;color:var(--muted)">h</span>`;
+
+  const concluidas = list.filter(ehConcluida);
+  const trancadas = list.filter(ehTrancada);
+  const andamento = list.filter(d => !ehConcluida(d) && !ehTrancada(d));
+  // Carga semanal: só o que está em curso conta (concluída, trancada e planejada ficam de fora).
+  const emCurso = list.filter(ehEmCurso);
+  const aulasTotal = emCurso.reduce((s,d)=>s + (d.aulas||[]).reduce((a,au)=>a+horasDaAula(au),0), 0);
+  const metaTotal = emCurso.reduce((s,d)=>s+(d.metaHorasSemana||0), 0);
+  const un = '<span style="font-size:16px;color:var(--muted)">h</span>';
+  document.getElementById('statAulas').innerHTML = `${aulasTotal.toFixed(1)}${un}`;
+  document.getElementById('statMeta').innerHTML = `${metaTotal.toFixed(1)}${un}`;
+  document.getElementById('statConc').innerHTML = `${concluidas.length}<span style="font-size:16px;color:var(--muted)">/${list.length}</span>`;
 
   if (list.length === 0) {
     cont.innerHTML = `<div class="empty">
@@ -671,60 +923,40 @@ function render() {
     return;
   }
 
-  cont.innerHTML = `<div class="disc-grid">${list.map(d => {
-    const semFixo = d.horarioFixo === false || !(d.aulas||[]).length;
-    const aulas = (d.aulas||[]).map(a => {
-      const dia = DIAS.find(([v])=>v===a.dia)?.[1] || a.dia;
-      return `<div class="aula-line"><span><b>${esc(dia)}</b></span><span>${esc(a.inicio)}—${esc(a.fim)}</span></div>`;
-    }).join('') || `<div style="color:var(--muted);font-size:12px;font-style:italic">${semFixo?'Sem horário fixo de aula':'Sem aulas cadastradas'}</div>`;
-    const contList = d.conteudos || [];
-    const conteudos = contList.slice(0,3).map(c => {
-      const n = (c.topicos||[]).length;
-      return `<div class="cont-line"><span>${esc(c.nome)}</span><b>${n} tópico${n!==1?'s':''}</b></div>`;
-    }).join('') + (contList.length > 3 ? `<div class="cont-line" style="color:var(--muted)"><span>+${contList.length-3} conteúdo${contList.length-3!==1?'s':''}…</span></div>` : '');
-    const provasOrdenadas = (d.provas||[]).slice().sort((a,b) => {
-      const da = diasAte(a.data), db = diasAte(b.data);
-      if (da==null && db==null) return 0;
-      if (da==null) return 1;
-      if (db==null) return -1;
-      const fa = da < 0, fb = db < 0;
-      if (fa !== fb) return fa ? 1 : -1; // futuras antes das passadas
-      return fa ? db - da : da - db;      // futuras: mais próxima primeiro; passadas: mais recente primeiro
-    });
-    const provas = provasOrdenadas.slice(0,3).map(p => {
-      const diff = diasAte(p.data);
-      const badge = diff===null?'':diff<0?'passou':diff===0?'hoje':diff+'d';
-      return `<div class="prova-line"><span>${esc(p.nome)}</span><b>${fmtData(p.data)} <span style="color:var(--muted);font-weight:500;font-size:11px">· ${esc(badge)}</span></b></div>`;
-    }).join('') || `<div style="color:var(--muted);font-size:12px;font-style:italic">Sem provas</div>`;
+  // Em andamento: em curso primeiro, planejadas depois (ordem de cadastro mantida).
+  const andOrd = andamento.map((d, i) => [d, i]).sort((a, b) => (ehEmCurso(a[0]) ? 0 : 1) - (ehEmCurso(b[0]) ? 0 : 1) || a[1] - b[1]).map(x => x[0]);
+  // Concluídas: a mais recente primeiro.
+  const concOrd = concluidas.slice().sort((a, b) => String(b.concluidaEm || '').localeCompare(String(a.concluidaEm || '')));
 
-    const cor = d.cor || corPadrao(d.nome);
-    const matBox = matBoxHTML(d);
-    return `<div class="disc-card" data-id="${esc(d.id)}" data-action="edit">
-      <div class="cor-bar" style="background:${esc(cor)}"></div>
-      <div class="actions">
-        <button type="button" data-id="${esc(d.id)}" data-action="edit" title="Editar">✎</button>
-        <button type="button" class="del" data-id="${esc(d.id)}" data-action="del" title="Apagar">×</button>
-      </div>
-      <div class="head">
-        <div>
-          ${d.codigo ? `<div class="codigo">${esc(d.codigo)}</div>`:''}
-          <h3>${esc(d.nome)}</h3>
-          ${d.prof ? `<div class="prof">${esc(d.prof)}</div>`:''}
-        </div>
-        <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">
-          ${STATUS_CHIP(d.status)}
-          ${PRIO_CHIP(d.prioridade)}
-        </div>
-      </div>
-      <div class="aulas">${aulas}</div>
-      ${conteudos ? `<div class="conteudos-box">${conteudos}</div>` : ''}
-      ${matBox}
-      <div>
-        <div class="meta-h">${(d.metaHorasSemana||0).toFixed(1)}h <span>meta semanal</span></div>
-      </div>
-      <div class="provas-box">${provas}</div>
-    </div>`;
-  }).join('')}</div>`;
+  let f = filtroAtual();
+  if (f === 'trancadas' && !trancadas.length) f = 'todas';
+  const chip = (id, rotulo, n) => `<button type="button" role="tab" aria-selected="${f === id}" class="${f === id ? 'active' : ''}" onclick="setFiltro('${id}')">${rotulo} <b>${n}</b></button>`;
+  const dica = { todas: 'Em andamento primeiro; as concluídas vêm depois.', andamento: 'O que entra nas metas e no planejamento.', concluidas: 'Disciplinas finalizadas, com tudo que foi cadastrado.', trancadas: 'Fora do planejamento, mas guardadas.' }[f];
+  const toolbar = `<div class="tm-toolbar" style="margin-top:22px">
+    <div class="tm-filter" role="tablist" aria-label="Filtrar disciplinas por status">
+      ${chip('todas', 'Todas', list.length)}${chip('andamento', 'Em andamento', andamento.length)}${chip('concluidas', 'Concluídas', concluidas.length)}${trancadas.length ? chip('trancadas', 'Trancadas', trancadas.length) : ''}
+    </div>
+    <div class="tm-toolbar-info">${dica}</div>
+  </div>`;
+
+  const mins = minutosPorDisciplina();
+  const grid = arr => `<div class="disc-grid">${arr.map(d => cardHTML(d, mins[d.id] || 0)).join('')}</div>`;
+  const secAnd = andOrd.length ? grid(andOrd)
+    : `<div class="tm-vazio"><b>Nenhuma disciplina em andamento.</b><br>Cadastre uma nova ou reabra uma concluída.</div>`;
+  const secConc = concOrd.length ? grid(concOrd)
+    : `<div class="tm-vazio"><b>Nenhuma disciplina concluída ainda.</b><br>Quando uma matéria terminar, use “✓ Concluir” — ela sai das metas e do planejamento, mas fica guardada aqui.</div>`;
+
+  let corpo;
+  if (f === 'andamento') corpo = secAnd;
+  else if (f === 'concluidas') corpo = secConc;
+  else if (f === 'trancadas') corpo = grid(trancadas);
+  else {
+    const sec = (titulo, info) => `<div class="tm-sec"><h2>${titulo}</h2><span>${info}</span></div>`;
+    corpo = sec('Em andamento', `${andOrd.length} disciplina${andOrd.length !== 1 ? 's' : ''}`) + secAnd
+      + (concOrd.length ? sec('Concluídas', `${concOrd.length} no histórico`) + secConc : '')
+      + (trancadas.length ? sec('Trancadas', `${trancadas.length} fora do planejamento`) + grid(trancadas) : '');
+  }
+  cont.innerHTML = toolbar + corpo;
 }
 
 document.getElementById('listaContainer').addEventListener('click', (e) => {
@@ -736,6 +968,8 @@ document.getElementById('listaContainer').addEventListener('click', (e) => {
   const id = btn.dataset.id;
   if (!id) return;
   if (action === 'del') { e.stopPropagation(); abrirDel(id); return; }
+  if (action === 'concluir') { e.stopPropagation(); concluirDisc(id); return; }
+  if (action === 'reabrir') { e.stopPropagation(); reabrirDisc(id); return; }
   if (action === 'edit') { abrirEdit(id); }
 });
 
@@ -967,11 +1201,32 @@ function excluirMaterialDisc() {
   render();
 }
 
-// Reflete avanços registrados em outras abas (Histórico/Hoje).
+// Reflete mudanças feitas em outras abas (avanços de material, edição de
+// disciplinas, sincronização) — menos com um modal aberto, pra não atropelar
+// o que está sendo digitado.
+function algumModalAberto() { return !!document.querySelector('.modal-backdrop.open'); }
 window.addEventListener('storage', (e) => {
-  if (e && e.key && MAT && e.key === MAT.KEY) render();
+  if (!e || !e.key) return;
+  if ((MAT && e.key === MAT.KEY) || ((e.key === KEY || e.key === 'trackermed.plan.v1') && !algumModalAberto())) render();
+});
+window.addEventListener('tmsync', e => { if (e && e.detail && e.detail.applied && !algumModalAberto()) render(); });
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (document.getElementById('materialModal').classList.contains('open')) fecharMaterial();
+  else if (document.getElementById('delDiscModal').classList.contains('open')) fecharDel();
+  else if (document.getElementById('newDiscModal').classList.contains('open')) fechar();
 });
 
 render();
+
+// Atalhos vindos da busca rápida: ?nova=1 abre o cadastro; ?edit=<id> abre a edição.
+(function () {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('nova') && !q.has('edit')) return;
+  const id = q.get('edit');
+  history.replaceState(null, '', location.pathname + location.hash);
+  if (id) abrirEdit(id); else abrirNova();
+})();
 </script>
 </body></html>
