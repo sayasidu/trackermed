@@ -6,7 +6,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
 <script src="theme.js?v=12"></script>
-<script src="simulados.js?v=2"></script>
+<script src="simulados.js?v=3"></script>
 <style>
 .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
 .stat-card { background: #fff; border: 1px solid #E0E0E0; padding: 18px 20px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
@@ -65,8 +65,8 @@
 .sug-item .btn-add:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(194,37,92,.45); }
 
 .grade { background: #fff; border: 1px solid #E0E0E0; border-radius: 12px; overflow: hidden; box-shadow: var(--sh-1); }
-.grade-head { display: grid; grid-template-columns: 60px repeat(7, 1fr); border-bottom: 1px solid #E0E0E0; background: #fff; }
-.grade-head .gh-cell { padding: 10px 8px 8px; text-align: center; border-right: 1px solid #F1F1F1; }
+.grade-head { display: grid; grid-template-columns: 60px repeat(7, minmax(0, 1fr)); border-bottom: 1px solid #E0E0E0; background: #fff; }
+.grade-head .gh-cell { padding: 10px 8px 8px; text-align: center; border-right: 1px solid #F1F1F1; min-width: 0; }
 .grade-head .gh-cell:last-child { border-right: none; }
 .grade-head .gh-dia { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #7D6B77; font-weight: 500; }
 .grade-head .gh-num { font-family: 'Fraunces', serif; font-size: 26px; font-weight: 400; color: #3C4043; letter-spacing: -0.02em; margin-top: 2px; line-height: 1; }
@@ -74,7 +74,7 @@
 .grade-head .gh-cell.hoje .gh-dia { color: var(--acid); font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
 .grade-head .gh-cell.hoje .gh-dia::after { content: 'HOJE'; background: var(--acid); color: var(--ink); font-size: 9px; padding: 2px 6px; letter-spacing: 0.1em; font-weight: 700; }
 .grade-head .gh-cell.hoje .gh-num { color: var(--paper); }
-.grade-body { display: grid; grid-template-columns: 60px repeat(7, 1fr); position: relative; }
+.grade-body { display: grid; grid-template-columns: 60px repeat(7, minmax(0, 1fr)); position: relative; }
 .hora-lbl { font-size: 10px; color: #7D6B77; padding: 0 8px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; position: relative; top: -7px; }
 .col-horas { border-right: 1px solid #E0E0E0; }
 .col-dia { border-right: 1px solid #F1F1F1; position: relative; }
@@ -322,6 +322,26 @@
 .simp-add { width: 100%; background-image: var(--grad-brand); color: #fff; border: none; padding: 10px 12px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; letter-spacing: 0.02em; border-radius: 8px; box-shadow: var(--sh-glow); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
 .simp-add:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(194,37,92,.45); }
 #simPanelBody { margin-top: 14px; }
+.simp-acts { display: flex; flex-direction: column; gap: 6px; }
+.simp-add.sec { background: transparent; background-image: none; color: var(--cobalt); border: 1px solid var(--cobalt); box-shadow: none; }
+.simp-add.sec:hover { background: var(--cobalt); color: #fff; box-shadow: none; }
+[data-theme="dark"] .simp-add.sec { color: var(--acid); border-color: var(--acid); }
+[data-theme="dark"] .simp-add.sec:hover { background: var(--acid); color: var(--ink); }
+/* Simulados, provas e testes agendados na grade da semana (cabeçalho do dia)
+   e no Calendário geral: borda tracejada lilás = ainda sem resultado. */
+.grade-head .gh-sims { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
+.gh-sim, .cc-sim, .cw-sim { display: block; width: 100%; min-width: 0; text-align: left; font-family: inherit; cursor: pointer; border: 1px dashed #7C5CFC; background: rgba(124,92,252,.08); color: #5B3FD9; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gh-sim { font-size: 10px; font-weight: 600; padding: 2px 5px; }
+.cc-sim { font-size: 10px; font-weight: 600; line-height: 1.25; padding: 1px 5px; }
+.cw-sim { font-size: 11px; font-weight: 600; line-height: 1.3; padding: 4px 7px; white-space: normal; }
+.gh-sim.atr, .cc-sim.atr, .cw-sim.atr { border-color: #D9780A; color: #A65A00; background: rgba(217,120,10,.08); }
+.gh-sim:hover, .cc-sim:hover, .cw-sim:hover { background: #7C5CFC; color: #fff; border-style: solid; }
+.gh-sim:focus-visible, .cc-sim:focus-visible, .cw-sim:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 1px; }
+.grade-head .gh-cell.hoje .gh-sim { border-color: var(--acid); color: var(--acid); background: transparent; }
+.grade-head .gh-cell.hoje .gh-sim:hover { background: var(--acid); color: var(--ink); }
+[data-theme="dark"] .gh-sim, [data-theme="dark"] .cc-sim, [data-theme="dark"] .cw-sim { border-color: #A48BFF; color: #C9B8FF; background: rgba(164,139,255,.12); }
+[data-theme="dark"] .gh-sim.atr, [data-theme="dark"] .cc-sim.atr, [data-theme="dark"] .cw-sim.atr { border-color: #F4A72F; color: #F4A72F; background: rgba(244,167,47,.1); }
+.cal-legenda .lg.sim b { background: transparent !important; border: 1px dashed #7C5CFC; }
 .simp-link { display: block; font-size: 12px; font-weight: 600; color: var(--cobalt); }
 .simp-link:hover { text-decoration: underline; }
 [data-theme="dark"] .simp-link { color: var(--acid); }
@@ -454,6 +474,11 @@
   .cal-cell { min-height: 70px; }
   .cal-cell .cc-act { font-size: 9px; }
   .cw-head .cw-num { font-size: 16px; }
+  /* No celular a coluna do dia é estreita demais pro nome: fica o ícone (e a
+     hora), centralizados — o nome completo está no title e na janela. */
+  .cc-sim .sim-nome, .cw-sim .sim-nome { display: none; }
+  .cc-sim, .cw-sim { text-align: center; padding: 2px 1px; text-overflow: clip; }
+  .cw-sim { font-size: 10px; }
 }
 
 /* ---- Telas menores ---------------------------------------------------- */
@@ -503,7 +528,7 @@
 
 <div id="semBanner"></div>
 
-<div class="calgeral" id="calGeral"></div>
+<div class="calgeral" id="calGeral" data-tms-host></div>
 
 <div class="editor-head" style="margin:6px 0 16px">
   <div class="kicker">Plano ativo</div>
@@ -557,7 +582,7 @@
 
 <div class="planner-wrap">
   <div>
-    <div id="gradeContainer"></div>
+    <div id="gradeContainer" data-tms-host></div>
     <div class="legenda"><span class="a"><b></b>Aula</span><span class="e"><b></b>Estudo</span><span class="r"><b></b>Revisão (cadastrada em <a href="revisoes.html" style="color:#FB8C00;font-weight:600">Revisões</a>)</span><span class="d"><b></b>Feito</span><span><b style="display:inline-block;width:11px;height:11px;background:#7C3AED;vertical-align:-1px;margin-right:5px"></b>Rotina fixa (almoço, jantar, academia)</span><span>(clica num horário vazio pra adicionar uma sessão · clica num bloco pra editar · arrasta pra mover · borda inferior pra redimensionar)</span></div>
   </div>
   <div class="side-col">
@@ -572,8 +597,11 @@
          de simulados.js (TrackerMedSimulados). -->
     <aside class="hist-panel sim-panel" id="simPanel" aria-labelledby="simPanelTitulo">
       <h3 id="simPanelTitulo">Simulados <i>e provas</i></h3>
-      <div class="help">Registre os simulados e as provas que você fez como treino — de um conteúdo, de uma matéria ou de <b>todos os conteúdos</b> de uma vez. É o mesmo histórico da página <a href="historico.html#simBox">Histórico</a>: registrou aqui, aparece lá.</div>
-      <button type="button" class="simp-add" onclick="registrarSimulado()">+ Registrar simulado ou prova</button>
+      <div class="help"><b>Agende</b> os simulados, provas e testes que pretende fazer — com data, horário e questões previstas — e, depois de fazer, <b>conclua</b> lançando o desempenho. Agendado não conta nas estatísticas até ter resultado. É o mesmo histórico da página <a href="historico.html#simBox">Histórico</a>: agendou ou registrou aqui, aparece lá.</div>
+      <div class="simp-acts">
+        <button type="button" class="simp-add" onclick="agendarSimulado()" title="Planejar um simulado, uma prova ou um teste para uma data futura">📅 Agendar simulado, prova ou teste</button>
+        <button type="button" class="simp-add sec" onclick="registrarSimulado()" title="Lançar o resultado de algo que você já fez">+ Registrar resultado</button>
+      </div>
       <div id="simPanelBody"></div>
     </aside>
   </div>
@@ -2034,12 +2062,17 @@ function renderGrade(discList) {
   const horas = [];
   for (let h = HORA_INI; h <= HORA_FIM; h++) horas.push(h);
 
-  // Header
+  // Header (com os simulados/provas/testes agendados pra cada dia)
+  const simsPorDia = simAgendadosPorDia();
   let head = `<div class="gh-cell"></div>`;
   for (let i = 0; i < 7; i++) {
     const d = addDays(wkStart, i);
     const isHoje = d.getTime() === hoje.getTime();
-    head += `<div class="gh-cell ${isHoje?'hoje':''}"><div class="gh-dia">${DIAS_LBL[d.getDay()]}</div><div class="gh-num">${d.getDate()}</div></div>`;
+    const sims = simsPorDia[toISODate(d)] || [];
+    const simsHTML = sims.length
+      ? `<div class="gh-sims">${sims.slice(0, 2).map(s => simAgBotao(s, 'gh-sim')).join('')}${sims.length > 2 ? `<button type="button" class="gh-sim" onclick="calAbrirSemana('${toISODate(d)}'); document.getElementById('calGeral').scrollIntoView({behavior:'smooth',block:'start'})" title="Ver todos no Calendário geral">+${sims.length - 2} ${sims.length - 2 === 1 ? 'agendado' : 'agendados'}</button>` : ''}</div>`
+      : '';
+    head += `<div class="gh-cell ${isHoje?'hoje':''}"><div class="gh-dia">${DIAS_LBL[d.getDay()]}</div><div class="gh-num">${d.getDate()}</div>${simsHTML}</div>`;
   }
 
   // Corpo
@@ -2298,14 +2331,59 @@ function renderHistPanel() {
 function registrarSimulado() {
   const S = window.TrackerMedSimulados;
   if (!S) { location.href = 'simulados.html'; return; }   // simulados.js não carregou (cache antigo)
-  S.abrir({ tipo: 'simulado' });
+  S.abrir({ modo: 'registrar', tipo: 'simulado' });
+}
+// Agendar: a janela já abre no modo "Vou fazer", com a data de amanhã (ou a
+// do dia clicado na grade/calendário, quando vem de lá).
+function agendarSimulado(data) {
+  const S = window.TrackerMedSimulados;
+  if (!S) { location.href = 'simulados.html'; return; }
+  S.abrir({ modo: 'agendar', tipo: 'simulado', data });
+}
+// Um agendamento clicado na grade ou no calendário: abre para editar a data,
+// concluir (lançar o resultado, em "Já fiz") ou cancelar.
+function abrirSimAgendado(id) {
+  const S = window.TrackerMedSimulados;
+  if (!S) return;
+  if (!S.get(id)) { render(); return; }
+  S.abrir({ id });
+}
+// Agendados por data planejada (YYYY-MM-DD), para a grade e o calendário.
+function simAgendadosPorDia() {
+  const S = window.TrackerMedSimulados;
+  const por = {};
+  if (!S || !S.agendados) return por;
+  S.agendados().forEach(s => { const d = S.dataPlanejada(s); (por[d] = por[d] || []).push(s); });
+  return por;
+}
+function simAgTitulo(s) {
+  const S = window.TrackerMedSimulados;
+  const T = S.TIPOS[S.tipoDe(s)];
+  const ag = s.agenda || {};
+  const partes = [`${T.label} agendad${T.a}: ${s.materia || 'sem nome'}`];
+  if (S.horaDe(s)) partes.push('às ' + S.horaDe(s));
+  if (Number(ag.questoes) > 0) partes.push(`${Number(ag.questoes)} questões previstas`);
+  if (S.atrasado(s)) partes.push('atrasado — ainda sem resultado');
+  partes.push('clique pra concluir, reagendar ou cancelar');
+  return partes.join(' · ');
+}
+function simAgBotao(s, cls) {
+  const S = window.TrackerMedSimulados;
+  const T = S.TIPOS[S.tipoDe(s)];
+  const hora = S.horaDe(s);
+  // data-sid + data-act: se o botão for redesenhado com a janela aberta, o foco
+  // volta pra ele (ou pra outro botão do mesmo registro) ao fechar.
+  return `<button type="button" class="${cls}${S.atrasado(s) ? ' atr' : ''}" data-sid="${escH(s.id)}" data-act="${cls}" onclick="event.stopPropagation(); abrirSimAgendado('${escH(s.id)}')" title="${escH(simAgTitulo(s))}">${T.icon} ${hora ? escH(hora) + ' ' : ''}<span class="sim-nome">${escH(s.materia || 'Sem nome')}</span></button>`;
 }
 function montarSimPanel() {
   const el = document.getElementById('simPanelBody');
   const S = window.TrackerMedSimulados;
   if (!el) return;
   if (!S || !S.painel) { el.innerHTML = '<a class="simp-link" href="simulados.html">Abrir a página de Simulados →</a>'; return; }
-  S.painel(el, { layout: 'coluna', max: 5 });
+  S.painel(el, { layout: 'coluna', max: 5, maxAgenda: 3 });
+  // Agendou, concluiu, cancelou ou apagou (aqui, em outra aba ou pela nuvem):
+  // a grade da semana e o Calendário geral acompanham.
+  if (S.onChange) S.onChange(() => { render(); });
 }
 
 // ============ Transferência de matérias pendentes ============
@@ -2750,7 +2828,11 @@ function calCollect() {
       marks.push({ date: keyDate, planoId: plano.id, cor, label: lbl, nome: plano.nome });
     }
   }
-  return { plans, acts, marks };
+  // Simulados, provas e testes agendados (sem resultado ainda), na data planejada.
+  const sims = [];
+  const S = window.TrackerMedSimulados;
+  if (S && S.agendados) S.agendados().forEach(s => sims.push({ date: S.dataPlanejada(s), planoId: s.planoId || null, s }));
+  return { plans, acts, marks, sims };
 }
 
 function calSetView(v) { calView = v; localStorage.setItem(CAL_VIEW_KEY, v); renderCalGeral(); }
@@ -2783,19 +2865,21 @@ function renderCalGeral() {
 
   const acts = calFilter === 'todos' ? data.acts : data.acts.filter(a => a.planoId === calFilter);
   const marks = calFilter === 'todos' ? data.marks : data.marks.filter(m => m.planoId === calFilter);
+  // Agendado sem plano aparece em qualquer filtro; com plano, só no dele.
+  const sims = calFilter === 'todos' ? data.sims : data.sims.filter(x => !x.planoId || x.planoId === calFilter);
 
   let body;
-  if (!data.plans.length) {
+  if (!data.plans.length && !data.sims.length) {
     body = `<div class="cal-empty">Você ainda não criou nenhum plano. Vá em <a href="planos.html" style="color:var(--cobalt);font-weight:600">Planos</a> pra criar um semestre, uma prova (ENAMED, residência) ou um objetivo.</div>`;
-  } else if (!data.acts.length) {
+  } else if (!data.acts.length && !data.sims.length) {
     body = `<div class="cal-empty">Nenhuma atividade planejada ainda.<br>Ative um plano, configure as horas e clique em <b>Gerar sugestão</b> — o cronograma de cada plano aparece aqui reunido.</div>`;
   } else {
-    body = calView === 'mes' ? renderCalMonth(acts, marks) : renderCalWeek(acts, marks);
+    body = calView === 'mes' ? renderCalMonth(acts, marks, sims) : renderCalWeek(acts, marks, sims);
   }
 
-  const legenda = data.acts.length
-    ? `<div class="cal-legenda">${data.plans.filter(p=>p.temAtividade).map(p=>`<span class="lg"><b style="background:${p.cor}"></b>${escH(p.nome)}</span>`).join('')}</div>`
-    : '';
+  const legPlanos = data.plans.filter(p=>p.temAtividade).map(p=>`<span class="lg"><b style="background:${p.cor}"></b>${escH(p.nome)}</span>`);
+  if (data.sims.length) legPlanos.push('<span class="lg sim"><b></b>Simulado, prova ou teste agendado</span>');
+  const legenda = legPlanos.length ? `<div class="cal-legenda">${legPlanos.join('')}</div>` : '';
 
   el.innerHTML = `
     <div class="cg-head">
@@ -2835,7 +2919,9 @@ function calMarksHTML(marks, dateStr, cls) {
   ).join('');
 }
 
-function renderCalMonth(acts, marks) {
+function renderCalMonth(acts, marks, sims) {
+  const simsPor = {};
+  for (const x of (sims || [])) (simsPor[x.date] = simsPor[x.date] || []).push(x.s);
   const byDate = {};
   for (const a of acts) (byDate[a.date] = byDate[a.date] || []).push(a);
   for (const k in byDate) byDate[k].sort((a,b) => (a.ini||'').localeCompare(b.ini||''));
@@ -2859,11 +2945,14 @@ function renderCalMonth(acts, marks) {
       `<div class="cc-act ${a.feito?'feito':''}" style="border-left-color:${a.cor}" title="${escH(a.nome)} · ${escH(a.planoNome)}${a.ini?` · ${a.ini}–${a.fim}`:''}">${a.ini?`<span style="color:var(--text-mute)">${a.ini}</span> `:''}${escH(a.nome)}</div>`
     ).join('');
     const mais = dayActs.length > MAX ? `<div class="cc-more">+${dayActs.length - MAX} mais</div>` : '';
+    const daySims = simsPor[ds] || [];
+    const simsHTML = daySims.slice(0, 2).map(s => simAgBotao(s, 'cc-sim')).join('') +
+      (daySims.length > 2 ? `<div class="cc-more">+${daySims.length - 2} ${daySims.length - 2 === 1 ? 'agendado' : 'agendados'}</div>` : '');
     // Parar o clique num dia com atividade: abre a semana daquele dia
-    const onclick = dayActs.length || marksHTML ? ` onclick="calAbrirSemana('${ds}')" style="cursor:pointer"` : '';
+    const onclick = dayActs.length || marksHTML || daySims.length ? ` onclick="calAbrirSemana('${ds}')" style="cursor:pointer"` : '';
     cells += `<div class="cal-cell ${outra?'other':''} ${hoje?'hoje':''}"${onclick}>
       <span class="cc-num">${d.getDate()}</span>
-      ${marksHTML}${chips}${mais}
+      ${marksHTML}${simsHTML}${chips}${mais}
     </div>`;
   }
   return `<div class="cal-month">${cells}</div>`;
@@ -2875,7 +2964,9 @@ function calAbrirSemana(ds) {
   renderCalGeral();
 }
 
-function renderCalWeek(acts, marks) {
+function renderCalWeek(acts, marks, sims) {
+  const simsPor = {};
+  for (const x of (sims || [])) (simsPor[x.date] = simsPor[x.date] || []).push(x.s);
   const byDate = {};
   for (const a of acts) (byDate[a.date] = byDate[a.date] || []).push(a);
   for (const k in byDate) byDate[k].sort((a,b) => (a.ini||'').localeCompare(b.ini||''));
@@ -2896,7 +2987,8 @@ function renderCalWeek(acts, marks) {
         ${a.ini?`<span class="cw-time">${a.ini}–${a.fim}</span>`:''}${escH(a.nome)}
       </div>`
     ).join('');
-    const inner = (marksHTML || chips) ? (marksHTML + chips) : `<div class="cw-empty">—</div>`;
+    const simsHTML = (simsPor[ds] || []).map(s => simAgBotao(s, 'cw-sim')).join('');
+    const inner = (marksHTML || chips || simsHTML) ? (marksHTML + simsHTML + chips) : `<div class="cw-empty">—</div>`;
     cols += `<div class="cw-col ${hoje?'hoje':''}">
       <div class="cw-head"><div class="cw-dow">${DOW[i]}</div><div class="cw-num">${d.getDate()}</div></div>
       <div class="cw-acts">${inner}</div>
