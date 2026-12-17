@@ -4,9 +4,9 @@
 <title>Planejamento · TrackerMed</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=11">
-<script src="theme.js?v=11"></script>
-<script src="simulados.js?v=1"></script>
+<link rel="stylesheet" href="app.css?v=12">
+<script src="theme.js?v=12"></script>
+<script src="simulados.js?v=2"></script>
 <style>
 .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
 .stat-card { background: #fff; border: 1px solid #E0E0E0; padding: 18px 20px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
@@ -312,30 +312,19 @@
   .side-col { position: static; max-height: none; overflow: visible; }
   .side-col #histList { max-height: none; }
 }
-/* Painel "Simulados e provas" (dados e modal em simulados.js) */
+/* Painel "Simulados e provas": o miolo (resumo, último diagnóstico, lista e os
+   estilos tms-p-*) é o componente compartilhado de simulados.js — o mesmo que o
+   Histórico monta. Aqui ficam só a moldura e o botão desta página. */
 .sim-panel .help b { color: var(--text); font-weight: 600; }
+.sim-panel .help a { color: var(--cobalt); font-weight: 600; }
+.sim-panel .help a:hover { text-decoration: underline; }
+[data-theme="dark"] .sim-panel .help a { color: var(--acid); }
 .simp-add { width: 100%; background-image: var(--grad-brand); color: #fff; border: none; padding: 10px 12px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; letter-spacing: 0.02em; border-radius: 8px; box-shadow: var(--sh-glow); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
 .simp-add:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(194,37,92,.45); }
-.simp-resumo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 14px 0 12px; }
-.simp-resumo div { background: var(--surface-soft); border-radius: 8px; padding: 8px 4px; text-align: center; min-width: 0; }
-.simp-resumo b { display: block; font-family: 'Fraunces', serif; font-size: 18px; font-weight: 500; color: var(--text); line-height: 1.2; }
-.simp-resumo span { font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-mute); font-weight: 600; }
-.simp-diag { display: block; margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--cobalt); border-radius: 0 8px 8px 0; background: var(--surface-soft); font-size: 12px; color: var(--text-soft); line-height: 1.45; transition: border-color .2s var(--ease); }
-.simp-diag:hover { border-color: var(--cobalt); }
-.simp-diag .k { display: block; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700; color: var(--text-mute); margin-bottom: 3px; }
-.simp-diag b { color: var(--text); font-weight: 600; }
-.simp-diag .go { display: block; margin-top: 4px; color: var(--cobalt); font-weight: 600; }
-[data-theme="dark"] .simp-diag .go, [data-theme="dark"] .simp-link { color: var(--acid); }
-.simp-item.refazer { border-left-color: var(--rose); }
-.simp-item.bom { border-left-color: var(--amber); }
-.simp-item.muito-bom { border-left-color: var(--cobalt); }
-.simp-item.excelente { border-left-color: var(--mint); }
-.simp-item.sensacional { border-left-color: var(--acid); }
-.simp-item .simp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-.simp-item .simp-pct { font-family: 'Fraunces', serif; font-size: 18px; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1; }
-.simp-item .ts { overflow-wrap: anywhere; }
-.simp-link { display: block; margin-top: 12px; font-size: 12px; font-weight: 600; color: var(--cobalt); }
+#simPanelBody { margin-top: 14px; }
+.simp-link { display: block; font-size: 12px; font-weight: 600; color: var(--cobalt); }
 .simp-link:hover { text-decoration: underline; }
+[data-theme="dark"] .simp-link { color: var(--acid); }
 
 /* Modal: campos extras p/ edição */
 .mfield.check-row { display: flex; align-items: center; gap: 8px; background: var(--paper); padding: 10px 12px; }
@@ -498,7 +487,6 @@
 <div class="nav-group">Desempenho</div>
 <a href="graficos.html" class="nav-item">Gráficos</a>
 <a href="simulados.html" class="nav-item">Simulados</a>
-<a href="cortex-simulados.html" class="nav-item">Córtex</a>
 <div class="sidebar-foot"><span class="tm-ver">v0.3 · feito com ♥ pra você</span></div>
 </aside>
 <main class="main">
@@ -578,12 +566,13 @@
       <div class="help">Cada geração vira um snapshot aqui. Dá pra restaurar num clique.</div>
       <div id="histList" class="hist-list"></div>
     </aside>
-    <!-- Histórico de simulados e provas feitos como treino. Os registros são os
-         mesmos da página Simulados (chave trackermed.simulados.v2); o modal de
-         registro e as contas vêm de simulados.js (TrackerMedSimulados). -->
+    <!-- Histórico de simulados e provas feitos como treino. É o mesmo painel do
+         Histórico (historico.html) e os mesmos registros da página Simulados
+         (chave trackermed.simulados.v2): painel, modal de registro e contas vêm
+         de simulados.js (TrackerMedSimulados). -->
     <aside class="hist-panel sim-panel" id="simPanel" aria-labelledby="simPanelTitulo">
       <h3 id="simPanelTitulo">Simulados <i>e provas</i></h3>
-      <div class="help">Registre os simulados e as provas que você fez como treino — de um conteúdo, de uma matéria ou de <b>todos os conteúdos</b> de uma vez.</div>
+      <div class="help">Registre os simulados e as provas que você fez como treino — de um conteúdo, de uma matéria ou de <b>todos os conteúdos</b> de uma vez. É o mesmo histórico da página <a href="historico.html#simBox">Histórico</a>: registrou aqui, aparece lá.</div>
       <button type="button" class="simp-add" onclick="registrarSimulado()">+ Registrar simulado ou prova</button>
       <div id="simPanelBody"></div>
     </aside>
@@ -2301,79 +2290,23 @@ function renderHistPanel() {
 // ============ Simulados e provas (histórico de treino) ============
 // Painel ao lado do histórico de sugestões: registra e lista os simulados e as
 // provas feitos como treino. Tudo vem de simulados.js (TrackerMedSimulados) —
-// mesmos registros, mesmo modal e mesmas contas da página Simulados. O painel
-// independe do render() do planejamento: aparece mesmo sem disciplinas.
-const SIMP_MAX = 5;
+// mesmos registros, mesmo modal, mesmas contas e o MESMO painel do Histórico
+// (historico.html): o que é registrado numa página aparece na outra, sem
+// cadastrar de novo. O painel se redesenha sozinho quando os registros mudam
+// (aqui, em outra aba ou pela nuvem) e independe do render() do planejamento:
+// aparece mesmo sem disciplinas.
 function registrarSimulado() {
   const S = window.TrackerMedSimulados;
   if (!S) { location.href = 'simulados.html'; return; }   // simulados.js não carregou (cache antigo)
   S.abrir({ tipo: 'simulado' });
 }
-function renderSimPanel() {
+function montarSimPanel() {
   const el = document.getElementById('simPanelBody');
   const S = window.TrackerMedSimulados;
   if (!el) return;
-  if (!S) { el.innerHTML = '<a class="simp-link" href="simulados.html">Abrir a página de Simulados →</a>'; return; }
-  const todos = S.ordenar(S.load());
-  const treino = todos.filter(s => S.tipoDe(s) !== 'diagnostico');
-  const q = treino.reduce((n, s) => n + S.resumo(s).q, 0);
-  const a = treino.reduce((n, s) => n + S.resumo(s).a, 0);
-  let html = `<div class="simp-resumo">
-      <div><b>${treino.length}</b><span>${S.plural(treino.length, 'registro', 'registros')}</span></div>
-      <div><b>${q ? Math.round(a / q * 100) + '%' : '—'}</b><span>média</span></div>
-      <div><b>${q}</b><span>${S.plural(q, 'questão', 'questões')}</span></div>
-    </div>`;
-
-  // Último diagnóstico: as fragilidades viram ponto de partida do planejamento.
-  const diags = S.diagnosticos();
-  if (diags.length) {
-    const d = diags[diags.length - 1], an = S.analisar(d);
-    const fracas = an.fracas.slice(0, 2).map(ar => `${escH(ar.nome)} (${ar.pct}%)`).join(', ');
-    html += `<a class="simp-diag" href="simulados.html#diagnostico">
-        <span class="k">🩺 Último diagnóstico · ${escH(S.fmtData(S.dataDe(d)))}</span>
-        <b>${an.pct == null ? '—' : an.pct + '%'}</b> de aproveitamento geral.
-        ${fracas ? `Priorize: <b>${fracas}</b>.` : (an.areas.length ? `Nenhuma área abaixo de ${S.META}%.` : '')}
-        <span class="go">Ver a análise por área →</span>
-      </a>`;
-  } else {
-    html += `<a class="simp-diag" href="simulados.html#diagnostico">
-        <span class="k">🩺 Simulado diagnóstico</span>
-        Ainda não mediu seu ponto de partida por área.
-        <span class="go">Fazer o primeiro diagnóstico →</span>
-      </a>`;
-  }
-
-  if (!todos.length) {
-    html += `<div class="hist-empty">Nenhum simulado ou prova registrado.<br>Clique em <b>+ Registrar</b> pra começar seu histórico.</div>`;
-  } else {
-    html += '<div class="hist-list">' + todos.slice(0, SIMP_MAX).map(s => {
-      const r = S.resumo(s), tipo = S.tipoDe(s);
-      const cls = (tipo !== 'diagnostico' && r.pct != null) ? S.classificar(r.pct).key : '';
-      const cont = S.nomeConteudo(s);
-      const extra = tipo === 'diagnostico'
-        ? `${(s.areas || []).length} ${S.plural((s.areas || []).length, 'área', 'áreas')}`
-        : (cont ? `${s.conteudoId === S.TODOS ? '📚' : '📖'} ${escH(cont)}` : '');
-      return `<div class="hist-item simp-item ${cls}">
-        <div class="simp-top">${S.chipTipo(tipo)}<span class="simp-pct">${r.pct == null ? '—' : r.pct + '%'}</span></div>
-        <div class="ts">${escH(s.materia || 'Sem nome')}</div>
-        <div class="summary">${escH(S.fmtData(S.dataDe(s)))} · ${r.a}/${r.q} acertos · ${r.e} ${S.plural(r.e, 'erro', 'erros')}${extra ? '<br>' + extra : ''}</div>
-        <div class="h-acts">
-          <button type="button" class="reload" data-sid="${escH(s.id)}" data-act="edit">Editar</button>
-          <button type="button" class="del" data-sid="${escH(s.id)}" data-act="del">Excluir</button>
-        </div>
-      </div>`;
-    }).join('') + '</div>';
-    html += `<a class="simp-link" href="simulados.html">${todos.length > SIMP_MAX ? `Ver todos os ${todos.length} registros` : 'Ver tudo'} em Simulados →</a>`;
-  }
-  el.innerHTML = html;
-  el.onclick = (e) => {
-    const btn = e.target.closest('button[data-sid]');
-    if (!btn) return;
-    if (btn.dataset.act === 'edit') S.abrir({ id: btn.dataset.sid });
-    else if (btn.dataset.act === 'del') S.apagar(btn.dataset.sid);
-  };
+  if (!S || !S.painel) { el.innerHTML = '<a class="simp-link" href="simulados.html">Abrir a página de Simulados →</a>'; return; }
+  S.painel(el, { layout: 'coluna', max: 5 });
 }
-if (window.TrackerMedSimulados) window.TrackerMedSimulados.onChange(renderSimPanel);
 
 // ============ Transferência de matérias pendentes ============
 // Quando o aluno não bate a carga horária num dia, oferece transferir as
@@ -3034,7 +2967,7 @@ renderDisp();
 renderRotina();
 bindPeriodoInputs();
 render();
-renderSimPanel();
+montarSimPanel();
 renderMateriaisPanel();
 checkAndOpenTransferModal();
 </script>

@@ -198,19 +198,51 @@ sincroniza na nuvem, entra no backup e no "Recomeçar do zero".
 Tudo o que é "treino por questões" mora num lugar só — a chave
 `trackermed.simulados.v2` de sempre — e é cadastrado pela mesma janela, que
 vive no arquivo compartilhado `simulados.js` (motor `TrackerMedSimulados`:
-dados, cálculos, janela de cadastro e o CSS dela, com prefixo `tms-`).
+dados, cálculos, janela de cadastro, o painel "Simulados e provas" e o CSS
+deles, com prefixo `tms-`).
 
 **Onde aparece**
 
-- **Planejamento** (`plannerstudy.html`) — painel **Simulados e provas** na
-  coluna lateral, logo abaixo do Histórico de sugestões: botão de registrar,
-  resumo (registros · média · questões), o último diagnóstico com as áreas a
-  priorizar e os 5 registros mais recentes, com Editar/Excluir.
+O painel **Simulados e provas** é um componente só (`TrackerMedSimulados.painel`),
+montado em duas páginas: resumo (registros · média · questões), o último
+diagnóstico com as áreas a priorizar e os registros mais recentes, com
+Editar/Excluir, "Mostrar mais" e o link pra página completa. O botão
+**+ Registrar simulado ou prova** fica na moldura de cada página e abre a mesma
+janela.
+
+- **Planejamento** (`plannerstudy.html`) — na coluna lateral, logo abaixo do
+  Histórico de sugestões (formato `coluna`, 5 registros por vez).
+- **Histórico** (`historico.html#simBox`) — seção própria, entre "Atividades em
+  andamento" e "Últimos 7 dias" (formato `largo`, uma linha por registro, 6 por
+  vez). O registro novo já nasce com a data do **dia selecionado** na faixa da
+  semana (dia futuro vira hoje).
 - **Simulados** (`simulados.html`) — duas categorias em abas:
   - **Simulados e provas**: a lista de sempre, agora com o tipo (📝 simulado ·
     🎓 prova), filtro por tipo e a régua de classificação (Refazer… Sensacional).
   - **Simulado diagnóstico** (`simulados.html#diagnostico`): o ponto de partida
     por área do conhecimento.
+
+**Uma informação, três telas — sem cadastrar duas vezes.** Planejamento,
+Histórico e Simulados leem e gravam a mesma chave pelo mesmo motor: nenhuma
+página guarda cópia própria, então o que é registrado, editado ou apagado numa
+já é o que as outras mostram. Os painéis se redesenham sozinhos quando os
+registros mudam:
+
+| De onde veio a mudança | Como o painel fica sabendo |
+|---|---|
+| A própria aba salvou ou apagou | evento `tmsimulados` (disparado por `save`) |
+| Outra aba aberta (Planejamento ↔ Histórico ↔ Simulados) | evento `storage` |
+| Outro aparelho, pela nuvem | evento `tmsync` do `sync.js` |
+| Voltar pela seta do navegador, ou a aba/app voltar ao primeiro plano | `pageshow` / `visibilitychange` |
+
+Nas três últimas o painel compara com o que viu por último e só redesenha se
+algo mudou; com a janela de registro aberta, o aviso espera ela fechar (a lista
+não pula durante a digitação e nada se perde).
+
+A **revisão feita por questões** (cronômetro de revisão do Histórico → "Como
+você revisou?" → Questões) continua gerando um registro de simulado sozinha —
+agora gravado pelo motor, então aparece na hora nos painéis, marcado com
+"↻ de uma revisão".
 
 **Conteúdos abordados** — além de um conteúdo específico do plano, a seleção
 tem sempre **📚 Todos os conteúdos** (`conteudoId: '__todos__'`), para simulados
@@ -247,12 +279,21 @@ diagnóstico ou digitadas à mão. A aba mostra:
 ```
 
 Home e Dashboard somam todos os tipos (são questões feitas do mesmo jeito); as
-estatísticas da aba "Simulados e provas" e do painel do Planejamento contam só
-simulados e provas, e o diagnóstico tem os números dele na própria aba.
+estatísticas da aba "Simulados e provas" e do painel (Planejamento e Histórico)
+contam só simulados e provas, e o diagnóstico tem os números dele na própria aba.
 
-Para mexer: `simulados.js` é carregado com `?v=1` em `simulados.html` e
-`plannerstudy.html` e está na lista `CORE` do `sw.js`. Mudou o arquivo → sobe o
-`?v=` nas duas páginas e no `CORE`, e incrementa o `VERSION` do `sw.js`.
+Para mexer: `simulados.js` é carregado com `?v=2` em `simulados.html`,
+`plannerstudy.html` e `historico.html` e está na lista `CORE` do `sw.js`. Mudou
+o arquivo → sobe o `?v=` nas três páginas e no `CORE`, e incrementa o `VERSION`
+do `sw.js`.
+
+Para pôr o painel em outra página: carregar `simulados.js?v=N` no `<head>`,
+criar um elemento vazio e chamar
+`TrackerMedSimulados.painel(elementoOuId, { layout: 'coluna' | 'largo', max: 5 })`.
+O botão de registrar é da página — `TrackerMedSimulados.abrir({ tipo, data })`
+(`data` opcional, `AAAA-MM-DD`). Quem desenha a própria lista (como
+`simulados.html`) usa `TrackerMedSimulados.onChange(fn)`, que devolve a função
+de cancelar.
 
 ## App no iPhone e iPad (PWA)
 

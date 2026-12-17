@@ -462,7 +462,6 @@ th:last-child { border-top-right-radius: 8px; }
   --i-rev: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 11a8 8 0 0 0-14.3-4.2L4 8.5%22/%3E%3Cpath d=%22M4 4v4.5h4.5%22/%3E%3Cpath d=%22M4 13a8 8 0 0 0 14.3 4.2L20 15.5%22/%3E%3Cpath d=%22M20 20v-4.5h-4.5%22/%3E%3C/svg%3E");
   --i-graf: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 20.5h16%22/%3E%3Cpath d=%22M7 17v-6M12 17V5M17 17v-9%22/%3E%3C/svg%3E");
   --i-sim: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%225%22 y=%224.5%22 width=%2214%22 height=%2216.5%22 rx=%222.5%22/%3E%3Cpath d=%22M9 4.5V3h6v1.5%22/%3E%3Cpath d=%22m9 13 2.2 2.2L15.5 11%22/%3E%3C/svg%3E");
-  --i-cortex: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M2.5 12.5h4l2.5-7.5 5 14 2.5-6.5h5%22/%3E%3C/svg%3E");
   --i-menu: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 7h16M4 12h16M4 17h16%22/%3E%3C/svg%3E");
   --i-busca: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2211%22 cy=%2211%22 r=%226.5%22/%3E%3Cpath d=%22m16 16 4.5 4.5%22/%3E%3C/svg%3E");
   --i-ajustes: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 7h9M17 7h3M4 17h3M11 17h9%22/%3E%3Ccircle cx=%2215%22 cy=%227%22 r=%222%22/%3E%3Ccircle cx=%229%22 cy=%2217%22 r=%222%22/%3E%3C/svg%3E");
@@ -481,7 +480,6 @@ th:last-child { border-top-right-radius: 8px; }
 .tm-ico[data-ico="rev"] { --i: var(--i-rev); }
 .tm-ico[data-ico="graf"] { --i: var(--i-graf); }
 .tm-ico[data-ico="sim"] { --i: var(--i-sim); }
-.tm-ico[data-ico="cortex"] { --i: var(--i-cortex); }
 .tm-ico[data-ico="menu"] { --i: var(--i-menu); }
 .tm-ico[data-ico="busca"] { --i: var(--i-busca); }
 .tm-ico[data-ico="ajustes"] { --i: var(--i-ajustes); }
@@ -497,7 +495,6 @@ th:last-child { border-top-right-radius: 8px; }
 .nav-item[href="revisoes.html"]::before { --i: var(--i-rev); }
 .nav-item[href="graficos.html"]::before { --i: var(--i-graf); }
 .nav-item[href="simulados.html"]::before { --i: var(--i-sim); }
-.nav-item[href="cortex-simulados.html"]::before { --i: var(--i-cortex); }
 
 :root { --nav-w: 252px; --mint-ink: #0E7A55; --mint-soft: rgba(31,194,138,0.14); }
 [data-theme="dark"] { --mint-ink: #6BE5B6; --mint-soft: rgba(31,194,138,0.18); }

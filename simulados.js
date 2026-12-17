@@ -1,9 +1,16 @@
 /* TrackerMed · simulados, provas e simulado diagnóstico — motor compartilhado.
  *
  * Um só lugar para os dados (a chave trackermed.simulados.v2 de sempre), as
- * contas (aproveitamento, classificação, análise por área, evolução) e o modal
- * de registro. É carregado por simulados.html e por plannerstudy.html: as duas
- * páginas registram, editam e listam os mesmos registros.
+ * contas (aproveitamento, classificação, análise por área, evolução), o modal
+ * de registro e o painel "Simulados e provas". É carregado por simulados.html,
+ * plannerstudy.html e historico.html: as três páginas registram, editam e
+ * listam os mesmos registros — o que entra por uma aparece nas outras, sem
+ * cadastrar duas vezes.
+ *
+ * O painel (TrackerMedSimulados.painel) é o mesmo componente no Planejamento
+ * (coluna estreita) e no Histórico (seção larga): quem monta escolhe só o
+ * formato. Ele se redesenha sozinho quando os registros mudam — ver "avisos
+ * de mudança" mais abaixo.
  *
  * Shape de um registro. Os campos novos são opcionais — registros antigos, sem
  * `tipo`, valem como 'simulado':
@@ -368,6 +375,64 @@
   .tms-area-total span:last-child { display: none; }
   .tms-actions { position: sticky; bottom: -18px; background: var(--surface); margin: 18px -18px -18px; padding: 12px 18px 16px; }
   .tms-actions button { flex: 1; }
+}
+.tms-painel { min-width: 0; }
+.tms-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+.tms-p-topo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
+.tms-p-resumo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.tms-p-resumo div { display: flex; flex-direction: column; justify-content: center; background: var(--surface-soft); border-radius: 8px; padding: 8px 4px; text-align: center; min-width: 0; }
+.tms-p-resumo b { display: block; font-family: 'Fraunces', serif; font-size: 18px; font-weight: 500; color: var(--text); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tms-p-resumo span { font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-mute); font-weight: 600; }
+.tms-p-diag { display: block; padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--cobalt); border-radius: 0 8px 8px 0; background: var(--surface-soft); font-size: 12px; color: var(--text-soft); line-height: 1.45; text-decoration: none; overflow-wrap: anywhere; min-width: 0; transition: border-color .2s; }
+.tms-p-diag:hover { border-color: var(--cobalt); }
+.tms-p-diag .k { display: block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--text-mute); margin-bottom: 3px; }
+.tms-p-diag b { color: var(--text); font-weight: 600; }
+.tms-p-diag .go { display: block; margin-top: 4px; color: var(--cobalt); font-weight: 600; }
+.tms-p-lista { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tms-p-item { display: block; min-width: 0; padding: 12px 12px 10px; background: var(--surface-soft); border-left: 3px solid var(--cobalt); border-radius: 0 8px 8px 0; }
+.tms-p-item.refazer { border-left-color: var(--rose); }
+.tms-p-item.bom { border-left-color: var(--amber); }
+.tms-p-item.muito-bom { border-left-color: var(--cobalt); }
+.tms-p-item.excelente { border-left-color: var(--mint); }
+.tms-p-item.sensacional { border-left-color: var(--acid); }
+.tms-p-item.diagnostico { border-left-color: var(--tms-accent); }
+@media (prefers-reduced-motion: no-preference) { .tms-p-item { transition: transform .2s cubic-bezier(.22,.61,.36,1); } .tms-p-item:hover { transform: translateX(3px); } }
+.tms-p-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.tms-p-pct { font-family: 'Fraunces', serif; font-size: 18px; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+.tms-p-nome { font-family: 'Fraunces', serif; font-size: 14px; font-weight: 500; color: var(--text); line-height: 1.3; overflow-wrap: anywhere; }
+.tms-p-sub { color: var(--text-mute); font-size: 11px; margin: 4px 0 8px; line-height: 1.4; overflow-wrap: anywhere; }
+.tms-p-sub span { display: block; }
+.tms-p-acts { display: flex; gap: 4px; }
+.tms-p-acts button { flex: 1; background: var(--surface); border: 1px solid var(--border); padding: 6px 8px; font: inherit; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-soft); cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+.tms-p-acts button[data-act="edit"]:hover { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+.tms-p-acts button[data-act="del"]:hover { background: var(--rose); border-color: var(--rose); color: #fff; }
+.tms-p-vazio { font-size: 12px; color: var(--text-mute); font-style: italic; text-align: center; padding: 24px 0; line-height: 1.5; }
+.tms-p-vazio b { color: var(--text); font-weight: 600; }
+.tms-p-pe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; }
+.tms-p-mais { background: transparent; border: 1px dashed var(--border); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 12px; font-weight: 600; color: var(--text-soft); cursor: pointer; transition: border-color .15s, color .15s; }
+.tms-p-mais:hover { border-color: var(--cobalt); color: var(--cobalt); }
+.tms-p-link { font-size: 12px; font-weight: 600; color: var(--cobalt); text-decoration: none; }
+.tms-p-link:hover { text-decoration: underline; }
+.tms-painel button:focus-visible, .tms-painel a:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+[data-theme="dark"] .tms-p-diag .go, [data-theme="dark"] .tms-p-link, [data-theme="dark"] .tms-p-mais:hover { color: var(--acid); }
+[data-theme="dark"] .tms-p-mais:hover, [data-theme="dark"] .tms-painel button:focus-visible, [data-theme="dark"] .tms-painel a:focus-visible { border-color: var(--acid); outline-color: var(--acid); }
+@media (pointer: coarse) { .tms-p-acts button, .tms-p-mais { min-height: 36px; } }
+.tms-painel--largo .tms-p-resumo b { font-size: 24px; }
+.tms-painel--largo .tms-p-resumo div { padding: 12px 6px; }
+.tms-painel--largo .tms-p-diag { font-size: 13px; padding: 12px 16px; }
+.tms-painel--largo { container-type: inline-size; container-name: tmspainel; }
+@container tmspainel (min-width: 680px) {
+  .tms-painel--largo .tms-p-topo { grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr); align-items: stretch; margin-bottom: 14px; }
+  .tms-painel--largo .tms-p-item { display: grid; grid-template-columns: 124px minmax(0, 1fr) auto auto; grid-template-areas: "tipo nome pct acts" "tipo sub pct acts"; align-items: center; column-gap: 16px; padding: 12px 16px; }
+  .tms-painel--largo .tms-p-top { display: contents; }
+  .tms-painel--largo .tms-p-top .tms-chip { grid-area: tipo; justify-self: start; }
+  .tms-painel--largo .tms-p-pct { grid-area: pct; font-size: 22px; min-width: 58px; text-align: right; }
+  .tms-painel--largo .tms-p-nome { grid-area: nome; align-self: end; font-size: 15px; }
+  .tms-painel--largo .tms-p-sub { grid-area: sub; align-self: start; margin: 3px 0 0; font-size: 12px; }
+  .tms-painel--largo .tms-p-sub span { display: inline; }
+  .tms-painel--largo .tms-p-sub span + span::before { content: " · "; }
+  .tms-painel--largo .tms-p-acts { grid-area: acts; }
+  .tms-painel--largo .tms-p-acts button { flex: none; padding: 7px 12px; border-radius: 6px; }
 }`;
   function ensureStyle() {
     if (document.getElementById('tmsStyle')) return;
@@ -378,7 +443,7 @@
   }
 
   // ---- modal de registro ----------------------------------------------------
-  const st = { id: null, tipo: 'simulado', travado: false, foco: null, opts: {} };
+  const st = { id: null, rec: null, tipo: 'simulado', travado: false, foco: null, opts: {} };
   let modal = null;
   const $ = id => document.getElementById(id);
 
@@ -492,6 +557,9 @@
     // ainda estiver no botão que abriu a janela.
     document.addEventListener('keydown', e => {
       if (!modal.classList.contains('open')) return;
+      // Ctrl/⌘+K abriria a busca rápida por cima desta janela — e o Esc seguinte
+      // fecharia as duas, perdendo o que foi digitado. Aqui o atalho não age.
+      if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') { e.preventDefault(); e.stopPropagation(); return; }
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); return; }
       if (e.key !== 'Tab') return;
       // Mantém o foco dentro do modal.
@@ -758,6 +826,7 @@
     ensureModal();
     const rec = opts.id ? get(opts.id) : null;
     st.id = rec ? rec.id : null;
+    st.rec = rec ? Object.assign({}, rec) : null;
     st.opts = opts;
     st.foco = document.activeElement;
     $('tmsForm').reset();
@@ -789,20 +858,38 @@
     } else {
       popularPlano(temFoco ? foco : '');
       popularConteudos(temFoco ? foco : '', opts.conteudoId || '');
-      $('tmsData').value = hoje();
+      // Registro novo nasce com a data de hoje — ou com a que a página pedir
+      // (o Histórico passa o dia selecionado na semana).
+      $('tmsData').value = /^\d{4}-\d{2}-\d{2}$/.test(opts.data || '') ? opts.data : hoje();
       // Diagnóstico novo já nasce com as áreas do anterior, pra comparação casar.
       const ds = diagnosticos().filter(d => Array.isArray(d.areas) && d.areas.length);
       montarAreas(ds.length ? ds[ds.length - 1].areas.map(ar => ({ nome: ar.nome })) : null);
     }
     setTipo(tipo);
     modal.classList.add('open');
-    setTimeout(() => { try { nomeEl.focus(); if (nomeEl.dataset.auto === '1') nomeEl.select(); } catch (e) {} }, 40);
+    // Leva o foco ao nome — a não ser que a janela já tenha fechado ou que o
+    // foco já esteja em algum campo dela (não rouba o que está sendo digitado).
+    setTimeout(() => {
+      try {
+        if (!aberto() || modal.contains(document.activeElement)) return;
+        nomeEl.focus();
+        if (nomeEl.dataset.auto === '1') nomeEl.select();
+      } catch (e) {}
+    }, 40);
   }
   function fechar() {
     if (!modal) return;
     modal.classList.remove('open');
-    const f = st.foco;
+    // Mudança de fora que chegou com a janela aberta (ver "avisos de mudança").
+    if (pendente) conferir();
+    let f = st.foco;
     st.foco = null;
+    // O botão que abriu a janela pode ter sido redesenhado junto com a lista:
+    // procura o equivalente (mesmo registro, mesma ação).
+    if (f && !document.contains(f) && f.dataset && f.dataset.sid) {
+      const velho = f;
+      f = [...document.querySelectorAll('button[data-sid]')].find(b => b.dataset.sid === velho.dataset.sid && b.dataset.act === velho.dataset.act) || null;
+    }
     if (f && f.focus && document.contains(f)) { try { f.focus(); } catch (e) {} }
   }
   const aberto = () => !!(modal && modal.classList.contains('open'));
@@ -849,12 +936,19 @@
       salvo = Object.assign({}, list[i], dados);
       if (tipo !== 'diagnostico') delete salvo.areas;
       list[i] = salvo;
+    } else if (st.id && st.rec) {
+      // O registro em edição foi apagado em outra aba ou aparelho com esta
+      // janela aberta. Ele volta com o mesmo id (e não como um registro novo):
+      // se o "Desfazer" de lá também for usado, não ficam duas cópias.
+      salvo = Object.assign({}, st.rec, dados);
+      if (tipo !== 'diagnostico') delete salvo.areas;
+      list.unshift(salvo);
     } else {
       salvo = Object.assign({ id: uid() }, dados, { ts: Date.now() });
       list.unshift(salvo);
     }
     if (!save(list)) return mostrarErro('Não foi possível salvar — o armazenamento do navegador está cheio ou bloqueado.');
-    const novo = i < 0;
+    const novo = !st.id;
     const aoSalvar = st.opts && st.opts.aoSalvar;
     fechar();
     const rot = TIPOS[tipo].label;
@@ -876,15 +970,207 @@
     return true;
   }
 
-  // Avisa quando os dados mudam: nesta aba (salvar/apagar), em outra aba ou
-  // quando a nuvem traz novidades. Não dispara com o modal aberto por cima.
-  function onChange(fn) {
-    const chamar = () => { try { fn(); } catch (e) { console.error(e); } };
-    window.addEventListener('tmsimulados', chamar);
+  // ---- avisos de mudança ------------------------------------------------------
+  // Quem mostra os registros (os painéis, a página Simulados) redesenha quando
+  // eles mudam. As origens possíveis:
+  //   · esta aba salvou ou apagou                       → evento 'tmsimulados'
+  //   · outra aba mexeu (Planejamento ↔ Histórico)      → evento 'storage'
+  //   · a nuvem trouxe novidades de outro aparelho      → evento 'tmsync'
+  //   · a página voltou do cache do botão "voltar", ou a aba/app voltou ao
+  //     primeiro plano depois de um tempo parada        → 'pageshow' / 'visibilitychange'
+  // Nas origens de fora desta aba só redesenha se algo mudou de verdade (compara
+  // com o que foi visto por último). Com o modal aberto o aviso fica guardado e
+  // sai quando ele fecha — nada se perde e a tela não pula durante a digitação.
+  const ouvintes = [];
+  let visto = null, pendente = false, ligado = false;
+  // Retrato do que os painéis mostram: os registros e de onde saem os nomes de
+  // plano e de conteúdo (planos, disciplinas vivas, plano em foco e os
+  // snapshots dos planos fora de foco).
+  const VIGIADAS = [KEY, PLANOS_KEY, DISC_KEY, FOCO_KEY, SNAP_KEY];
+  const retrato = () => VIGIADAS.map(k => lsGet(k) || '');
+  const mesmoRetrato = (a, b) => !!a && !!b && a.every((v, i) => v === b[i]);
+  function avisar() {
+    pendente = false;
+    visto = retrato();
+    ouvintes.slice().forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
+  }
+  function conferir() {
+    if (mesmoRetrato(retrato(), visto)) { pendente = false; return; }
+    if (aberto()) pendente = true; else avisar();
+  }
+  function ligar() {
+    if (ligado) return;
+    ligado = true;
+    visto = retrato();
+    window.addEventListener('tmsimulados', avisar);
     window.addEventListener('storage', e => {
-      if (e && (e.key === KEY || e.key === PLANOS_KEY || e.key === DISC_KEY || e.key === null) && !aberto()) chamar();
+      if (e && (e.key === null || VIGIADAS.indexOf(e.key) >= 0)) conferir();
     });
-    window.addEventListener('tmsync', e => { if (e && e.detail && e.detail.applied && !aberto()) chamar(); });
+    window.addEventListener('tmsync', conferir);
+    window.addEventListener('pageshow', e => { if (e && e.persisted) conferir(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) conferir(); });
+  }
+  // Registra quem quer ser avisado; devolve a função que cancela o aviso.
+  function onChange(fn) {
+    if (typeof fn !== 'function') return () => {};
+    ligar();
+    if (ouvintes.indexOf(fn) < 0) ouvintes.push(fn);
+    return () => { const i = ouvintes.indexOf(fn); if (i >= 0) ouvintes.splice(i, 1); };
+  }
+
+  // ---- painel "Simulados e provas" --------------------------------------------
+  // O mesmo componente no Planejamento (layout 'coluna') e no Histórico (layout
+  // 'largo'): resumo, último diagnóstico e os registros mais recentes, com
+  // Editar/Excluir. Não guarda nada próprio — lê e grava a chave de sempre —,
+  // por isso o que é registrado numa página já está na outra.
+  //   TrackerMedSimulados.painel(elementoOuId, { layout: 'coluna' | 'largo', max: 5 })
+  const paineis = [];
+  function itemPainel(s) {
+    const r = resumo(s), tipo = tipoDe(s);
+    const c = (tipo !== 'diagnostico' && r.pct != null) ? classificar(r.pct) : null;
+    const nome = s.materia || 'Sem nome';
+    const linha1 = [];
+    const quando = fmtData(dataDe(s));
+    if (quando) linha1.push(esc(quando));
+    linha1.push(`${r.a}/${r.q} acertos`, `${r.e} ${plural(r.e, 'erro', 'erros')}`);
+    const linha2 = [];
+    const plano = nomePlano(s);
+    if (plano) linha2.push(`${iconePlano(s)} ${esc(plano)}`);
+    if (tipo === 'diagnostico') {
+      const n = Array.isArray(s.areas) ? s.areas.length : 0;
+      if (n) linha2.push(`${n} ${plural(n, 'área', 'áreas')}`);
+    } else {
+      const cont = nomeConteudo(s);
+      if (cont) linha2.push(`${s.conteudoId === TODOS ? '📚' : '📖'} ${esc(cont)}`);
+    }
+    const tempo = fmtTempo(s.tempo);
+    if (tempo !== '—') linha2.push('⏱ ' + tempo);
+    if (s.fromRevisao) linha2.push('↻ de uma revisão');
+    const sid = esc(s.id);
+    return `<li class="tms-p-item ${c ? c.key : tipo}">
+  <div class="tms-p-top">${chipTipo(tipo)}<span class="tms-p-pct">${r.pct == null ? '—' : r.pct + '%'}${c ? `<span class="tms-sr"> — ${esc(c.label)}</span>` : ''}</span></div>
+  <div class="tms-p-nome">${esc(nome)}</div>
+  <div class="tms-p-sub"><span>${linha1.join(' · ')}</span>${linha2.length ? `<span>${linha2.join(' · ')}</span>` : ''}</div>
+  <div class="tms-p-acts">
+    <button type="button" data-sid="${sid}" data-act="edit" aria-label="Editar: ${esc(nome)}">Editar</button>
+    <button type="button" data-sid="${sid}" data-act="del" aria-label="Excluir: ${esc(nome)}">Excluir</button>
+  </div>
+</li>`;
+  }
+  function desenharPainel(p) {
+    const el = p.el;
+    const todos = ordenar(load());
+    // O resumo conta só simulados e provas; o diagnóstico tem o cartão dele.
+    let n = 0, q = 0, a = 0;
+    todos.forEach(s => { if (tipoDe(s) !== 'diagnostico') { const r = resumo(s); n++; q += r.q; a += r.a; } });
+    // Se o foco estava dentro do painel (botão ou link), volta para o
+    // equivalente depois do redesenho — o teclado não é jogado pro topo da página.
+    const ativo = document.activeElement;
+    let foco = null;
+    if (ativo && ativo !== el && el.contains(ativo) && ativo.classList) {
+      const d = ativo.dataset || {};
+      const item = ativo.closest('.tms-p-item');
+      foco = {
+        sid: d.sid || '', act: d.act || '', mais: d.p === 'mais',
+        link: ativo.classList.contains('tms-p-diag') ? '.tms-p-diag' : (ativo.classList.contains('tms-p-link') ? '.tms-p-link' : ''),
+        pos: item ? [...item.parentNode.children].indexOf(item) : -1
+      };
+    }
+
+    let html = `<div class="tms-painel tms-painel--${p.opts.layout === 'largo' ? 'largo' : 'coluna'}"><div class="tms-p-topo">
+<div class="tms-p-resumo" role="group" aria-label="Resumo dos simulados e provas">
+  <div><b>${n}</b><span>${plural(n, 'registro', 'registros')}</span></div>
+  <div><b>${q ? Math.round(a / q * 100) + '%' : '—'}</b><span>média</span></div>
+  <div><b>${q}</b><span>${plural(q, 'questão', 'questões')}</span></div>
+</div>`;
+    // Último diagnóstico: as fragilidades são o ponto de partida do estudo.
+    const diags = diagnosticos();
+    if (diags.length) {
+      const d = diags[diags.length - 1], an = analisar(d);
+      const fracas = an.fracas.slice(0, 2).map(ar => `${esc(ar.nome)} (${ar.pct}%)`).join(', ');
+      const quando = fmtData(dataDe(d));
+      html += `<a class="tms-p-diag" href="simulados.html#diagnostico">
+  <span class="k">🩺 Último diagnóstico${quando ? ' · ' + esc(quando) : ''}</span>
+  <b>${an.pct == null ? '—' : an.pct + '%'}</b> de aproveitamento geral.
+  ${fracas ? `Priorize: <b>${fracas}</b>.` : (an.areas.length ? `Nenhuma área abaixo de ${META}%.` : '')}
+  <span class="go">Ver a análise por área →</span>
+</a>`;
+    } else {
+      html += `<a class="tms-p-diag" href="simulados.html#diagnostico">
+  <span class="k">🩺 Simulado diagnóstico</span>
+  Ainda não mediu seu ponto de partida por área.
+  <span class="go">Fazer o primeiro diagnóstico →</span>
+</a>`;
+    }
+    html += '</div>';
+    if (!todos.length) {
+      html += '<div class="tms-p-vazio">Nenhum simulado ou prova registrado.<br>Clique em <b>+ Registrar</b> pra começar seu histórico.</div>';
+    } else {
+      const visiveis = todos.slice(0, p.limite);
+      const resto = todos.length - visiveis.length;
+      html += `<ul class="tms-p-lista" aria-label="Simulados e provas mais recentes">${visiveis.map(itemPainel).join('')}</ul><div class="tms-p-pe">` +
+        (resto > 0 ? `<button type="button" class="tms-p-mais" data-p="mais">Mostrar mais ${Math.min(resto, p.opts.max)}</button>` : '') +
+        '<a class="tms-p-link" href="simulados.html">Ver tudo em Simulados →</a></div>';
+    }
+    el.innerHTML = html + '</div>';
+
+    if (foco) {
+      let alvo = null;
+      if (foco.link) alvo = el.querySelector(foco.link);
+      else if (foco.mais) alvo = el.querySelector('.tms-p-mais');
+      else if (foco.sid) alvo = [...el.querySelectorAll('button[data-sid]')].find(b => b.dataset.sid === foco.sid && b.dataset.act === foco.act) || null;
+      // O registro focado saiu da lista (foi apagado): o foco passa ao vizinho.
+      if (!alvo && foco.pos >= 0) {
+        const itens = el.querySelectorAll('.tms-p-item');
+        const vizinho = itens[Math.min(foco.pos, itens.length - 1)];
+        alvo = vizinho ? vizinho.querySelector('button') : null;
+      }
+      if (!alvo) alvo = el.querySelector('.tms-p-link, .tms-p-diag');
+      if (alvo) { try { alvo.focus({ preventScroll: true }); } catch (e) {} }
+    }
+  }
+  function cliquePainel(p, e) {
+    const b = e.target.closest ? e.target.closest('button[data-act], button[data-p]') : null;
+    if (!b || !p.el.contains(b)) return;
+    if (b.dataset.p === 'mais') {
+      const antes = p.limite;
+      p.limite += p.opts.max;
+      desenharPainel(p);
+      // O foco segue para o primeiro registro que acabou de aparecer.
+      const novo = p.el.querySelectorAll('.tms-p-item')[antes];
+      const btn = novo && novo.querySelector('button');
+      if (btn) { try { btn.focus(); } catch (err) {} }
+      return;
+    }
+    const id = b.dataset.sid;
+    // Registro apagado em outra aba ou aparelho com este painel ainda na tela.
+    if (!get(id)) { desenharPainel(p); toast('Esse registro não existe mais — a lista foi atualizada.'); return; }
+    if (b.dataset.act === 'edit') abrir({ id });
+    else if (b.dataset.act === 'del') apagar(id);
+  }
+  function redesenharPaineis() {
+    for (let i = paineis.length - 1; i >= 0; i--) {
+      if (!document.contains(paineis[i].el)) paineis.splice(i, 1);
+      else desenharPainel(paineis[i]);
+    }
+  }
+  function painel(alvo, opts) {
+    const el = typeof alvo === 'string' ? document.getElementById(alvo) : alvo;
+    if (!el || !el.addEventListener) return null;
+    let p = paineis.find(x => x.el === el);
+    if (!p) {
+      p = { el, opts: {}, limite: 0 };
+      paineis.push(p);
+      el.addEventListener('click', e => cliquePainel(p, e));
+    }
+    const o = Object.assign({ layout: 'coluna', max: 5 }, opts || {});
+    o.max = Math.max(1, Math.round(Number(o.max)) || 5);
+    p.opts = o;
+    p.limite = o.max;
+    ensureStyle();
+    onChange(redesenharPaineis);
+    desenharPainel(p);
+    return { redesenhar: () => desenharPainel(p) };
   }
 
   if (document.head) ensureStyle();
@@ -895,7 +1181,7 @@
     load, save, get, remover, restaurar, apagar, ordenar, tipoDe, dataDe, resumo, classificar, nivelDe,
     planos, focoId, conteudosDoPlano, materiasDoPlano, nomePlano, iconePlano, nomeConteudo,
     analisar, diagnosticos, evolucao,
-    abrir, fechar, aberto, onChange,
+    abrir, fechar, aberto, onChange, painel,
     chipTipo, chipNivel, esc, norm, hoje, fmtData, fmtDataNum, fmtTempo, plural
   };
 })();

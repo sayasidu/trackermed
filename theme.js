@@ -1750,8 +1750,7 @@
     ] },
     { g: 'Desempenho', itens: [
       { href: 'graficos.html', nome: 'Gráficos', ico: 'graf', dica: 'Horas, matérias e ritmo' },
-      { href: 'simulados.html', nome: 'Simulados', ico: 'sim', dica: 'Resultados por banca e conteúdo' },
-      { href: 'cortex-simulados.html', nome: 'Córtex', ico: 'cortex', dica: 'Mesmo tema, curva de evolução' }
+      { href: 'simulados.html', nome: 'Simulados', ico: 'sim', dica: 'Resultados por banca e conteúdo' }
     ] }
   ];
 

@@ -4,8 +4,9 @@
 <title>Histórico · TrackerMed</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=11">
-<script src="theme.js?v=11"></script>
+<link rel="stylesheet" href="app.css?v=12">
+<script src="theme.js?v=12"></script>
+<script src="simulados.js?v=2"></script>
 <style>
 .hoje-head { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; margin-bottom: 20px; }
 .hoje-head .stat-card { background: #fff; border: 1px solid #E0E0E0; padding: 18px 20px; min-width: 140px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
@@ -314,6 +315,14 @@ html[data-theme="dark"] .sit-chip { background: rgba(250,240,238,.10); color: va
 .rg-chips button:hover { border-color: var(--cobalt); color: var(--cobalt); }
 .mbtn-delete { background: transparent; border: none; color: var(--rose); font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; padding: 8px 0; }
 .mfield.row3 { display: grid; grid-template-columns: 1.2fr 1fr .8fr; gap: 12px; }
+/* Simulados e provas: o miolo (resumo, último diagnóstico, lista — classes tms-p-*)
+   é o componente compartilhado de simulados.js, o mesmo painel do Planejamento.
+   Aqui ficam só os links do cabeçalho da seção. */
+#simBox { scroll-margin-top: 16px; }
+#simBox .help a, .sim-ver { color: var(--cobalt); font-weight: 600; text-decoration: none; }
+#simBox .help a:hover, .sim-ver:hover { text-decoration: underline; }
+.sim-ver { font-size: 12px; }
+html[data-theme="dark"] #simBox .help a, html[data-theme="dark"] .sim-ver { color: var(--acid); }
 @media (max-width: 640px) {
   /* Lista do dia no celular: horário numa linha própria; nome, tempo e botões na seguinte. */
   .blk-item { grid-template-columns: 1fr auto auto auto; gap: 6px 10px; padding: 10px 12px; }
@@ -347,7 +356,6 @@ html[data-theme="dark"] .sit-chip { background: rgba(250,240,238,.10); color: va
 <div class="nav-group">Desempenho</div>
 <a href="graficos.html" class="nav-item">Gráficos</a>
 <a href="simulados.html" class="nav-item">Simulados</a>
-<a href="cortex-simulados.html" class="nav-item">Córtex</a>
 <div class="sidebar-foot"><span class="tm-ver">v0.3 · feito com ♥ pra você</span></div>
 </aside>
 <main class="main">
@@ -415,6 +423,24 @@ html[data-theme="dark"] .sit-chip { background: rgba(250,240,238,.10); color: va
   </div>
   <div id="atvList" style="margin-top:14px"></div>
 </div>
+
+<!-- Histórico de simulados e provas feitos como treino. É o mesmo painel do
+     Planejamento (plannerstudy.html) e os mesmos registros da página Simulados
+     (chave trackermed.simulados.v2): painel, modal de registro e contas vêm de
+     simulados.js (TrackerMedSimulados) — nada é guardado em duplicidade. -->
+<section class="section-box" id="simBox" aria-labelledby="simTitulo">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+    <div>
+      <h2 id="simTitulo">Simulados <i>e provas</i></h2>
+      <div class="help">Os simulados e as provas que você fez como treino, com o aproveitamento de cada um. É o mesmo histórico do <a href="plannerstudy.html#simPanel">Planejamento</a> e da página Simulados: registrou em um lugar, aparece nos outros — não precisa cadastrar duas vezes. O registro novo já vem com a data do dia selecionado na semana.</div>
+    </div>
+    <div class="sec-acts">
+      <a class="sim-ver" href="simulados.html">página completa ›</a>
+      <button type="button" class="extra-btn" onclick="registrarSimuladoHist()" title="Registrar um simulado ou uma prova que você fez como treino">+ Registrar simulado ou prova</button>
+    </div>
+  </div>
+  <div id="simPainel" style="margin-top:14px"></div>
+</section>
 
 <div class="section-box">
   <h2>Últimos <i>7 dias</i></h2>
@@ -1741,13 +1767,21 @@ function registrarMetodoNoHist(metodo, extra) {
   });
   saveHist(arr);
 }
+// Revisão feita por questões já vira um registro de simulado — a aluna não
+// precisa lançar de novo. Grava pelo motor compartilhado (simulados.js), que
+// avisa os painéis: o desta página e o do Planejamento se atualizam na hora.
 function registrarSimuladoDeRevisao(questoes, acertos, minutos) {
   if (!metodoRevCtx) return;
+  const S = window.TrackerMedSimulados;
   let sims = [];
-  try {
-    const v = JSON.parse(localStorage.getItem(SIM_KEY) || '[]');
-    if (Array.isArray(v)) sims = v;
-  } catch {}
+  if (S) sims = S.load();
+  else {
+    // simulados.js não carregou (cache antigo): grava direto na mesma chave.
+    try {
+      const v = JSON.parse(localStorage.getItem(SIM_KEY) || '[]');
+      if (Array.isArray(v)) sims = v;
+    } catch {}
+  }
   const mins = Math.max(0, parseInt(minutos) || 0);
   const h = Math.floor(mins / 60), m = mins % 60;
   const tempo = String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
@@ -1764,7 +1798,32 @@ function registrarSimuladoDeRevisao(questoes, acertos, minutos) {
     fromRevisao: true,
     revHistId: metodoRevCtx.revHistId
   });
-  localStorage.setItem(SIM_KEY, JSON.stringify(sims));
+  if (S) {
+    // save() devolve false quando o navegador recusa a gravação (armazenamento
+    // cheio ou bloqueado): avisa, em vez de fechar como se tivesse dado certo.
+    if (!S.save(sims)) alert('A revisão foi concluída, mas o simulado dela não pôde ser salvo — o armazenamento do navegador está cheio ou bloqueado.');
+  } else localStorage.setItem(SIM_KEY, JSON.stringify(sims));
+}
+
+// ===== Simulados e provas (o mesmo histórico do Planejamento) =====
+// A seção "Simulados e provas" é o painel compartilhado de simulados.js: lê e
+// grava a chave de sempre (trackermed.simulados.v2) e se redesenha sozinha
+// quando os registros mudam — aqui, em outra aba (Planejamento, Simulados) ou
+// pela nuvem. Esta página só escolhe o formato e a data do registro novo.
+function registrarSimuladoHist() {
+  const S = window.TrackerMedSimulados;
+  if (!S) { location.href = 'simulados.html'; return; }   // simulados.js não carregou (cache antigo)
+  // Segue o dia selecionado na faixa da semana. Simulado é coisa já feita:
+  // com um dia futuro selecionado, o registro nasce com a data de hoje.
+  const hojeK = todayKey();
+  S.abrir({ tipo: 'simulado', data: (selectedDay && selectedDay < hojeK) ? selectedDay : hojeK });
+}
+function montarSimulados() {
+  const el = document.getElementById('simPainel');
+  const S = window.TrackerMedSimulados;
+  if (!el) return;
+  if (!S || !S.painel) { el.innerHTML = '<a class="sim-ver" href="simulados.html">Abrir a página de Simulados →</a>'; return; }
+  S.painel(el, { layout: 'largo', max: 6 });
 }
 
 function toggleFeito(wk, blocoId) {
@@ -3271,6 +3330,7 @@ function mMontarMateriais(selId) {
 }
 
 render();
+try { montarSimulados(); } catch (e) { console.error(e); }
 setInterval(() => { if (!timerState.running) render(); }, 60000);
 
 // Ao voltar pra aba/janela (ou restaurar a página do bfcache), redesenha o
