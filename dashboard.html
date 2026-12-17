@@ -1296,6 +1296,10 @@ function renderRitmoResumo() {
 // os conteúdos com aproveitamento agregado abaixo de REFORCO_LIMIAR entram na
 // lista de reforço — os 3 piores.
 const REFORCO_LIMIAR = 70;
+// "Todos os conteúdos" (simulado/prova/diagnóstico que cobre várias disciplinas,
+// ver simulados.js): aparece na lista do plano, mas não é um conteúdo específico
+// — por isso fica fora de "conteúdos a reforçar".
+const SIM_TODOS = '__todos__';
 
 // Nome atual dos conteúdos de um plano: disciplinas das chaves vivas se ele
 // está em foco, senão do snapshot arquivado — mesmo esquema do Histórico.
@@ -1341,7 +1345,7 @@ function renderSimuladosPorPlano() {
     const g = grupos.get(pKey);
     g.q += q; g.a += a; g.n++;
     const cKey = s.conteudoId || '';
-    if (cKey) temVinculo = true;
+    if (cKey && cKey !== SIM_TODOS) temVinculo = true;
     if (!g.conts.has(cKey)) {
       let nome = 'Sem conteúdo específico';
       if (cKey) {
@@ -1379,7 +1383,7 @@ function renderSimuladosPorPlano() {
       .sort((x, y) => (x[0] ? 0 : 1) - (y[0] ? 0 : 1) || (x[1].a / x[1].q) - (y[1].a / y[1].q));
     const rows = conts.map(([cKey, c]) => {
       const cp = Math.round(c.a / c.q * 100);
-      const low = cKey && cp < REFORCO_LIMIAR;
+      const low = cKey && cKey !== SIM_TODOS && cp < REFORCO_LIMIAR;
       return `<div class="simcont-row">
         <div class="nm">${cKey ? esc(c.nome) : '<span>sem conteúdo específico</span>'} <span>· ${c.n} ${plu(c.n,'simulado','simulados')}</span></div>
         <div class="bar-wrap"><div class="${low ? 'low' : ''}" style="width:${Math.min(100, cp)}%"></div></div>
@@ -1398,7 +1402,7 @@ function renderSimuladosPorPlano() {
   // Os 3 piores conteúdos com aproveitamento abaixo do limiar.
   const ruins = [];
   grupos.forEach(g => g.conts.forEach((c, cKey) => {
-    if (!cKey || !c.q) return;
+    if (!cKey || cKey === SIM_TODOS || !c.q) return;
     const pct = Math.round(c.a / c.q * 100);
     if (pct < REFORCO_LIMIAR) ruins.push({ plano: g.nome, nome: c.nome, pct, q: c.q, a: c.a, n: c.n });
   }));

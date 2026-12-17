@@ -193,6 +193,67 @@ Fluxo de uso, com o exemplo "ler o cap. 12 do Harrison (20 páginas)":
 Outras chaves: `historicoEstudos` (feed das sessões e revisões) agora
 sincroniza na nuvem, entra no backup e no "Recomeçar do zero".
 
+## Simulados, provas e simulado diagnóstico
+
+Tudo o que é "treino por questões" mora num lugar só — a chave
+`trackermed.simulados.v2` de sempre — e é cadastrado pela mesma janela, que
+vive no arquivo compartilhado `simulados.js` (motor `TrackerMedSimulados`:
+dados, cálculos, janela de cadastro e o CSS dela, com prefixo `tms-`).
+
+**Onde aparece**
+
+- **Planejamento** (`plannerstudy.html`) — painel **Simulados e provas** na
+  coluna lateral, logo abaixo do Histórico de sugestões: botão de registrar,
+  resumo (registros · média · questões), o último diagnóstico com as áreas a
+  priorizar e os 5 registros mais recentes, com Editar/Excluir.
+- **Simulados** (`simulados.html`) — duas categorias em abas:
+  - **Simulados e provas**: a lista de sempre, agora com o tipo (📝 simulado ·
+    🎓 prova), filtro por tipo e a régua de classificação (Refazer… Sensacional).
+  - **Simulado diagnóstico** (`simulados.html#diagnostico`): o ponto de partida
+    por área do conhecimento.
+
+**Conteúdos abordados** — além de um conteúdo específico do plano, a seleção
+tem sempre **📚 Todos os conteúdos** (`conteudoId: '__todos__'`), para simulados
+e provas que misturam disciplinas. No Dashboard esse registro entra na conta do
+plano, mas nunca aparece em "conteúdos a reforçar" (não é um conteúdo só).
+
+**Simulado diagnóstico** — por área você informa o **total de questões** e os
+**acertos**; **erros** e **% de aproveitamento** saem sozinhos (e, se preferir
+digitar os erros, os acertos é que são calculados). As áreas começam nas 5
+grandes áreas e podem ser trocadas pelas disciplinas do plano, pelas do último
+diagnóstico ou digitadas à mão. A aba mostra:
+
+1. **Geral** — aproveitamento, questões, acertos, erros e a variação desde o 1º.
+2. **Desempenho por área** — da mais frágil à mais forte, com barra, marca da
+   meta (70%) e situação. As faixas são referência do site pra ordenar o
+   estudo, não um critério oficial: **crítico** < 50% · **reforçar** 50–69% ·
+   **consolidar** 70–84% · **ponto forte** ≥ 85%. Área com menos de 10 questões
+   é sinalizada como amostra pequena.
+3. **Por onde começar** — as até 3 áreas abaixo da meta, com a fatia dos erros
+   que cada uma concentra.
+4. **Evolução ao longo do tempo** — a partir do 2º diagnóstico: curva do
+   aproveitamento geral e, por área, primeiro registro × mais recente.
+5. **Diagnósticos registrados** — o mais antigo é a linha de base.
+
+**Formato do registro** (compatível com o que já existia — registro sem `tipo`
+é tratado como simulado):
+
+```js
+{ id, tipo: 'simulado' | 'prova' | 'diagnostico', materia, questoes, acertos,
+  tempo: 'HH:MM' | '', data: 'AAAA-MM-DD', planoId, planoNome,
+  conteudoId, conteudoNome, ts,
+  areas: [{ nome, questoes, acertos }] }   // só no diagnóstico; questoes e
+                                           // acertos do registro são a soma
+```
+
+Home e Dashboard somam todos os tipos (são questões feitas do mesmo jeito); as
+estatísticas da aba "Simulados e provas" e do painel do Planejamento contam só
+simulados e provas, e o diagnóstico tem os números dele na própria aba.
+
+Para mexer: `simulados.js` é carregado com `?v=1` em `simulados.html` e
+`plannerstudy.html` e está na lista `CORE` do `sw.js`. Mudou o arquivo → sobe o
+`?v=` nas duas páginas e no `CORE`, e incrementa o `VERSION` do `sw.js`.
+
 ## App no iPhone e iPad (PWA)
 
 O site agora instala como app na tela inicial, com a tela `app.html` como início

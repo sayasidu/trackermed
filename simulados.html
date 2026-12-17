@@ -6,6 +6,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=11">
 <script src="theme.js?v=11"></script>
+<script src="simulados.js?v=1"></script>
 <style>
 .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 32px; margin-bottom: 28px; }
 .stat-card { background: #fff; border: 1px solid var(--line); padding: 18px 20px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
@@ -57,32 +58,6 @@
 .empty-state h3 { font-family: 'Fraunces', serif; font-size: 24px; font-weight: 500; color: var(--ink2); }
 .empty-state p { color: var(--muted); margin-top: 8px; font-size: 14px; }
 
-.modal-backdrop { position: fixed; inset: 0; background: rgba(43,15,38,0.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
-.modal-backdrop.open { display: flex; }
-.modal-box { background: #fff; border: 1px solid var(--line); width: 560px; max-width: 100%; padding: 30px; position: relative; max-height: 90vh; overflow-y: auto; border-radius: 14px; box-shadow: var(--sh-3); }
-@media (prefers-reduced-motion: no-preference) { .modal-backdrop.open .modal-box { animation: modalIn .28s var(--ease) both; } @keyframes modalIn { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } } }
-.modal-box h2 { font-family: 'Fraunces', serif; font-size: 28px; font-weight: 500; letter-spacing: -0.02em; }
-.modal-box h2 i { color: var(--cobalt); font-style: italic; }
-.modal-sub { font-size: 13px; color: var(--muted); margin-top: 6px; margin-bottom: 20px; }
-.mbtn-close { position: absolute; right: 20px; top: 20px; background: transparent; border: none; font-size: 24px; cursor: pointer; color: var(--muted); transition: color .2s var(--ease); }
-.mbtn-close:hover { color: var(--text); }
-.mfield { margin-bottom: 14px; }
-.mfield label { display: block; font-size: 11px; letter-spacing: 0.12em; color: var(--muted); font-weight: 600; text-transform: uppercase; margin-bottom: 6px; }
-.mfield input, .mfield select, .mfield textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); background: var(--paper); font-size: 14px; font-family: inherit; color: var(--ink); border-radius: 8px; transition: border-color .2s var(--ease), box-shadow .2s var(--ease); }
-.mfield input:focus, .mfield select:focus, .mfield textarea:focus { outline: none; border-color: var(--cobalt); box-shadow: var(--ring); }
-.mfield.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.mfield.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
-.mactions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
-.mbtn-cancel { background: transparent; border: 1px solid var(--line); padding: 10px 18px; font-size: 13px; cursor: pointer; font-family: inherit; border-radius: 8px; transition: border-color .2s var(--ease); }
-.mbtn-cancel:hover { border-color: var(--text); }
-.mbtn-save { background-image: var(--grad-brand); color: #fff; border: none; padding: 10px 22px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; border-radius: 8px; box-shadow: var(--sh-glow); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
-.mbtn-save:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(194,37,92,.45); }
-
-.live-preview { margin-top: 6px; padding: 14px 16px; background: var(--paper); border-left: 3px solid var(--line); font-size: 13px; color: var(--muted); border-radius: 0 8px 8px 0; transition: border-color .2s var(--ease); }
-.live-preview.on { border-left-color: var(--cobalt); }
-.live-preview b { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 500; color: var(--ink); letter-spacing: -0.01em; }
-.live-preview .tag-class { margin-left: 8px; }
-
 .criterios { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 24px; margin-bottom: 24px; }
 .crit { background: #fff; border: 1px solid var(--line); padding: 14px 16px; border-top: 3px solid var(--line); border-radius: 10px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
 .crit.refazer { border-top-color: var(--rose); }
@@ -94,7 +69,136 @@
 .crit .range { font-family: 'Fraunces', serif; font-size: 18px; font-weight: 500; letter-spacing: -0.01em; }
 .crit .label { font-size: 10px; letter-spacing: 0.18em; color: var(--muted); font-weight: 700; text-transform: uppercase; margin-top: 4px; }
 
+/* ---- Categorias (abas) ------------------------------------------------- */
+.cat-tabs { display: flex; gap: 4px; margin-top: 30px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.cat-tabs button { background: transparent; border: none; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 12px 16px; font-family: inherit; font-size: 14px; font-weight: 600; color: var(--text-mute); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: color .2s var(--ease), border-color .2s var(--ease); }
+.cat-tabs button:hover { color: var(--text); }
+.cat-tabs button.active { color: var(--text); border-bottom-color: var(--cobalt); }
+.cat-tabs button:focus-visible { outline: 2px solid var(--cobalt); outline-offset: -2px; border-radius: 6px; }
+.cat-tabs .n { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.sim-row .linha-tipo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+
+/* ---- Simulado diagnóstico ---------------------------------------------- */
+.btn-add { background-image: var(--grad-brand); color: #fff; border: none; padding: 11px 20px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; border-radius: 8px; box-shadow: var(--sh-glow); transition: transform .2s var(--ease), box-shadow .2s var(--ease); white-space: nowrap; }
+.btn-add:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(194,37,92,.45); }
+.diag-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 24px; flex-wrap: wrap; margin-top: 30px; }
+.diag-head h2 { font-family: 'Fraunces', serif; font-size: 30px; font-weight: 500; letter-spacing: -0.02em; color: var(--text); line-height: 1.1; }
+.diag-head h2 i { color: var(--cobalt); font-style: italic; }
+.diag-head p { font-size: 14px; color: var(--text-soft); margin-top: 8px; max-width: 620px; }
+.diag-acts { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.diag-acts .pick { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.diag-acts .pick span { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: var(--text-mute); }
+.diag-acts select { padding: 10px 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; font-family: inherit; border-radius: 8px; max-width: 280px; min-width: 0; }
+.diag-acts select:focus { outline: none; border-color: var(--cobalt); box-shadow: var(--ring); }
+.stats-row.diag-stats { margin-top: 22px; margin-bottom: 18px; }
+.diag-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px 24px; box-shadow: var(--sh-1); margin-bottom: 18px; min-width: 0; color: var(--text); }
+.diag-card h3 { font-family: 'Fraunces', serif; font-size: 22px; font-weight: 500; letter-spacing: -0.02em; color: var(--text); }
+.diag-card h3 i { color: var(--cobalt); font-style: italic; }
+.diag-card .sub { font-size: 13px; color: var(--text-mute); margin-top: 4px; max-width: 720px; }
+.diag-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.diag-grid > .diag-card { margin-bottom: 0; }
+.diag-grid { margin-bottom: 18px; }
+.diag-intro { background: var(--surface); border: 1px dashed var(--border); border-radius: 12px; padding: 34px 30px; margin-top: 24px; color: var(--text); }
+.diag-intro h3 { font-family: 'Fraunces', serif; font-size: 24px; font-weight: 500; letter-spacing: -0.02em; }
+.diag-intro p { font-size: 14px; color: var(--text-soft); margin-top: 8px; max-width: 640px; }
+.diag-intro ol { margin: 16px 0 22px 20px; font-size: 14px; color: var(--text-soft); display: flex; flex-direction: column; gap: 6px; max-width: 640px; }
+.diag-intro ol b { color: var(--text); }
+
+/* Tabelas do diagnóstico (a tabela é o próprio "modo tabela" dos gráficos) */
+.dg-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
+.dg-table th { background: transparent; padding: 8px 8px; font-size: 10px; letter-spacing: 0.12em; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.dg-table td { padding: 12px 8px; vertical-align: middle; }
+.dg-table td:first-child { min-width: 138px; }
+.dg-table tbody tr:last-child td { border-bottom: none; }
+.dg-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dg-table tfoot td { border-top: 1px solid var(--border); border-bottom: none; font-weight: 600; }
+.dg-table tfoot tr:hover td { background: transparent; }
+.dg-nome { font-weight: 600; color: var(--text); }
+.dg-nome small, .dg-mob { display: block; font-weight: 400; font-size: 11.5px; color: var(--text-mute); margin-top: 2px; }
+.dg-mob { display: none; }
+
+/* Medidor: barra fina, trilha num tom mais claro da mesma cor, marca da meta */
+.meter-cell { display: grid; grid-template-columns: minmax(64px, 1fr) 40px; gap: 8px; align-items: center; min-width: 112px; }
+.meter-cell b { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+.meter { --m: var(--tms-ok); position: relative; height: 8px; border-radius: 99px; background: var(--border); background: color-mix(in srgb, var(--m) 18%, transparent); }
+.meter i { display: block; height: 100%; border-radius: 99px; background: var(--m); min-width: 2px; }
+.meter::after { content: ''; position: absolute; left: var(--meta, 70%); top: -5px; bottom: -5px; width: 1.5px; margin-left: -0.75px; background: repeating-linear-gradient(to bottom, var(--text-mute) 0 3px, transparent 3px 5px); }
+.meter.critico { --m: var(--tms-crit); }
+.meter.reforcar { --m: var(--tms-warn); }
+.meter.consolidar { --m: var(--tms-ok); }
+.meter.forte { --m: var(--tms-good); }
+.dg-legenda { display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); font-size: 11.5px; color: var(--text-mute); }
+.dg-legenda .tms-nivel { font-size: 11.5px; font-weight: 500; color: var(--text-soft); }
+.dg-legenda .meta-key { display: inline-flex; align-items: center; gap: 6px; }
+.dg-legenda .meta-key::before { content: ''; width: 1.5px; height: 14px; background: repeating-linear-gradient(to bottom, var(--text-mute) 0 3px, transparent 3px 5px); }
+
+/* Por onde começar */
+.prio-list { list-style: none; counter-reset: prio; margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+.prio-list li { counter-increment: prio; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; }
+.prio-list li::before { content: counter(prio); width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--acid); display: flex; align-items: center; justify-content: center; font-family: 'Fraunces', serif; font-size: 14px; font-weight: 500; }
+.prio-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.prio-nome { font-weight: 600; font-size: 14px; color: var(--text); }
+.prio-meta { font-size: 12px; color: var(--text-mute); margin-top: 3px; }
+.prio-dica { font-size: 12.5px; color: var(--text-soft); margin-top: 5px; line-height: 1.5; }
+.diag-nota { font-size: 12px; color: var(--text-mute); margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--border); line-height: 1.55; }
+.diag-nota a { color: var(--cobalt); font-weight: 600; }
+.diag-nota a:hover { text-decoration: underline; }
+[data-theme="dark"] .diag-nota a { color: var(--acid); }
+.diag-insight { margin-top: 14px; padding: 12px 14px; background: var(--surface-soft); border-left: 3px solid var(--cobalt); border-radius: 0 8px 8px 0; font-size: 13px; color: var(--text-soft); line-height: 1.5; }
+.diag-insight b { color: var(--text); }
+
+/* Evolução: linha do geral + halteres por área */
+.evo-chart { position: relative; margin-top: 16px; }
+.evo-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.evo-chart .grid { stroke: var(--border); stroke-width: 1; }
+.evo-chart .tick { fill: var(--text-mute); font-size: 11px; font-variant-numeric: tabular-nums; font-family: inherit; }
+.evo-chart .meta { stroke: var(--text-mute); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.evo-chart .serie { fill: none; stroke: var(--tms-accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.evo-chart .ponto { fill: var(--tms-accent); stroke: var(--surface); stroke-width: 2; }
+.evo-chart .ponto.on { stroke: var(--text); }
+.evo-chart .valor { fill: var(--text); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; font-family: inherit; }
+.evo-chart .cross { stroke: var(--text-mute); stroke-width: 1; opacity: 0; }
+.evo-chart .cross.on { opacity: 1; }
+.evo-chart .hit { fill: transparent; cursor: pointer; outline: none; }
+.evo-chart .hit:focus-visible { stroke: var(--cobalt); stroke-width: 2; }
+.evo-tip { position: absolute; left: 0; top: 0; pointer-events: none; background: var(--ink); color: var(--paper); padding: 8px 12px; border-radius: 8px; font-size: 12px; line-height: 1.4; box-shadow: var(--sh-2); transform: translate(-50%, calc(-100% - 14px)); white-space: nowrap; opacity: 0; transition: opacity .12s; z-index: 5; }
+.evo-tip.on { opacity: 1; }
+.evo-tip b { display: block; font-size: 15px; font-weight: 700; }
+.evo-tip span { display: block; opacity: 0.8; }
+[data-theme="dark"] .evo-tip { background: #4A2443; border: 1px solid var(--border); }
+.evo-vazio { margin-top: 14px; padding: 16px 18px; background: var(--surface-soft); border-radius: 10px; font-size: 13px; color: var(--text-soft); line-height: 1.55; }
+.evo-sub { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: var(--text-mute); margin-top: 24px; }
+.db-wrap { padding: 0 7px; min-width: 120px; }
+.db { position: relative; height: 18px; }
+.db::before { content: ''; position: absolute; left: -7px; right: -7px; top: 50%; height: 1px; background: var(--border); }
+.db .seg { position: absolute; top: calc(50% - 1px); height: 2px; background: var(--tms-accent); opacity: 0.6; }
+.db .p { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; box-sizing: border-box; }
+.db .p.ini { background: var(--surface); border: 2px solid var(--tms-accent); }
+.db .p.fim { background: var(--tms-accent); box-shadow: 0 0 0 2px var(--surface); }
+.delta { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.delta i { font-style: normal; font-size: 10px; }
+.delta.up i { color: var(--tms-good); }
+.delta.down i { color: var(--tms-crit); }
+.delta.flat, .delta.nd { color: var(--text-mute); font-weight: 500; }
+.db-key { display: inline-flex; align-items: center; gap: 6px; }
+.db-key .p { position: static; display: inline-block; width: 10px; height: 10px; margin: 0; border-radius: 50%; box-sizing: border-box; }
+.db-key .p.ini { background: var(--surface); border: 2px solid var(--tms-accent); }
+.db-key .p.fim { background: var(--tms-accent); }
+
+/* Diagnósticos registrados */
+.dg-table tr.sel td { background: var(--row-hover); }
+.dg-table tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--cobalt); }
+.dg-acts { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.dg-acts button { background: transparent; border: 1px solid var(--border); color: var(--text-soft); padding: 6px 11px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit; letter-spacing: 0.04em; border-radius: 6px; transition: border-color .2s var(--ease), color .2s var(--ease); }
+.dg-acts button:hover { border-color: var(--cobalt); color: var(--cobalt); }
+.dg-acts button.del { color: var(--tms-crit); }
+.dg-acts button.del:hover { border-color: var(--tms-crit); color: var(--tms-crit); }
+.dg-acts button[aria-pressed="true"] { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+
 /* ---- Telas menores ---------------------------------------------------- */
+@media (max-width: 1100px) {
+  .diag-grid { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 900px) {
   .sim-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px 18px; padding: 18px 20px; }
   .sim-row > div:first-child { grid-column: 1 / -1; }
@@ -107,6 +211,30 @@
   .tool-row input.search { min-width: 0; flex-basis: 100%; }
   .tool-row select { flex: 1 1 140px; min-width: 0; }
   .tool-row .add { flex: 1 1 100%; }
+  .cat-tabs button { padding: 11px 10px; font-size: 13px; }
+  .diag-head h2 { font-size: 26px; }
+  .diag-acts, .diag-acts .pick, .diag-acts select { width: 100%; max-width: none; }
+  .diag-acts .btn-add { flex: 1 1 100%; }
+  .diag-card { padding: 18px 16px; }
+  .diag-intro { padding: 24px 18px; }
+  /* Tabelas viram cartões: os números saem das colunas e vão pra linha de resumo. */
+  .dg-table thead { display: none; }
+  .dg-table, .dg-table tbody, .dg-table tfoot { display: block; }
+  .dg-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 13px 0; border-bottom: 1px solid var(--border); }
+  .dg-table tbody tr:last-child { border-bottom: none; }
+  .dg-table td { display: block; padding: 0; border: none; }
+  .dg-table td:first-child { min-width: 0; }
+  .dg-table tr:hover td, .dg-table tr.sel td { background: transparent; }
+  .dg-table tr.sel td:first-child { box-shadow: none; }
+  .dg-table tr.sel { box-shadow: inset 3px 0 0 var(--cobalt); padding-left: 10px; }
+  .dg-table td.c-num { display: none; }
+  .dg-table td.c-wide { grid-column: 1 / -1; }
+  .dg-table td.c-side { justify-self: end; align-self: start; }
+  .dg-table tfoot tr { border-top: 1px solid var(--border); border-bottom: none; }
+  .dg-table tfoot td { border-top: none; }
+  .dg-mob { display: block; }
+  .meter-cell { min-width: 0; }
+  .dg-acts { justify-content: flex-start; }
 }
 @media (max-width: 520px) {
   .criterios { grid-template-columns: 1fr 1fr; }
@@ -114,7 +242,6 @@
   .sim-row .col { text-align: left; }
   .sim-row .materia { font-size: 20px; }
   .sim-row > .actions { grid-column: 1 / -1; justify-content: flex-start; }
-  .mfield.row3 { grid-template-columns: 1fr 1fr; }
 }
 </style></head><body>
 <div class="app">
@@ -140,352 +267,148 @@
 <main class="main">
 <div class="topbar">
   <div class="crumb">Home <i>›</i> Simulados</div>
-  <div class="topbar-right"><button class="theme-toggle" type="button" aria-label="Alternar tema"><span class="ico">☾</span><span class="lbl">Escuro</span></button><span class="pill" id="totalPill">0 simulados</span></div>
+  <div class="topbar-right"><button class="theme-toggle" type="button" aria-label="Alternar tema"><span class="ico">☾</span><span class="lbl">Escuro</span></button><span class="pill" id="totalPill">0 registros</span></div>
 </div>
 
 <div>
   <div class="kicker">Treine como se fosse a prova</div>
   <h1 class="page-title">Seus <i>simulados</i>.</h1>
-  <p class="page-lede">Registre cada simulado com matéria, plano de estudos, conteúdo, número de questões, acertos e tempo. O site classifica seu desempenho automaticamente.</p>
+  <p class="page-lede">Registre simulados e provas de treino — de um conteúdo, de uma matéria ou de todos os conteúdos — e use o simulado diagnóstico para medir seu ponto de partida por área. O site calcula o aproveitamento sozinho.</p>
 </div>
 
-<div class="stats-row">
-  <div class="stat-card"><div class="lbl">Total</div><div class="val" id="sTotal" style="color:var(--cobalt)">0</div><div class="sub">simulados feitos</div></div>
-  <div class="stat-card"><div class="lbl">Média de acerto</div><div class="val" id="sMedia">—</div><div class="sub" id="sMediaSub">sem dados ainda</div></div>
-  <div class="stat-card"><div class="lbl">Total de questões</div><div class="val" id="sQ" style="color:var(--ink2)">0</div><div class="sub" id="sQSub">nenhuma respondida</div></div>
-  <div class="stat-card dark"><div class="lbl">Melhor desempenho</div><div class="val" id="sBest" style="font-size:22px">—</div><div class="sub" id="sBestSub">—</div></div>
+<div class="cat-tabs" role="tablist" aria-label="Categorias de simulado">
+  <button type="button" role="tab" id="tabTreino" aria-controls="painelTreino" aria-selected="true" class="active" data-aba="treino">Simulados e provas <span class="n" id="nTreino">0</span></button>
+  <button type="button" role="tab" id="tabDiag" aria-controls="painelDiag" aria-selected="false" tabindex="-1" data-aba="diag">Simulado diagnóstico <span class="n" id="nDiag">0</span></button>
 </div>
 
-<div class="criterios">
-  <div class="crit refazer"><div class="range">≤ 74%</div><div class="label">Refazer</div></div>
-  <div class="crit bom"><div class="range">75%</div><div class="label">Bom</div></div>
-  <div class="crit muito-bom"><div class="range">76–84%</div><div class="label">Muito bom</div></div>
-  <div class="crit excelente"><div class="range">85–94%</div><div class="label">Excelente</div></div>
-  <div class="crit sensacional"><div class="range">95–100%</div><div class="label">Sensacional</div></div>
-</div>
+<section id="painelTreino" role="tabpanel" aria-labelledby="tabTreino">
+  <div class="stats-row">
+    <div class="stat-card"><div class="lbl">Total</div><div class="val" id="sTotal" style="color:var(--cobalt)">0</div><div class="sub" id="sTotalSub">simulados e provas</div></div>
+    <div class="stat-card"><div class="lbl">Média de acerto</div><div class="val" id="sMedia">—</div><div class="sub" id="sMediaSub">sem dados ainda</div></div>
+    <div class="stat-card"><div class="lbl">Total de questões</div><div class="val" id="sQ" style="color:var(--ink2)">0</div><div class="sub" id="sQSub">nenhuma respondida</div></div>
+    <div class="stat-card dark"><div class="lbl">Melhor desempenho</div><div class="val" id="sBest" style="font-size:22px">—</div><div class="sub" id="sBestSub">—</div></div>
+  </div>
 
-<div class="tool-row">
-  <input type="text" class="search" id="searchInput" placeholder="Buscar por matéria, plano ou conteúdo…"/>
-  <select id="filterPlano">
-    <option value="">Todos os planos</option>
-  </select>
-  <select id="filterClass">
-    <option value="">Todas classificações</option>
-    <option value="refazer">Refazer</option>
-    <option value="bom">Bom</option>
-    <option value="muito-bom">Muito bom</option>
-    <option value="excelente">Excelente</option>
-    <option value="sensacional">Sensacional</option>
-  </select>
-  <button class="add" onclick="abrirModal()">+ Adicionar simulado</button>
-</div>
+  <div class="criterios">
+    <div class="crit refazer"><div class="range">≤ 74%</div><div class="label">Refazer</div></div>
+    <div class="crit bom"><div class="range">75%</div><div class="label">Bom</div></div>
+    <div class="crit muito-bom"><div class="range">76–84%</div><div class="label">Muito bom</div></div>
+    <div class="crit excelente"><div class="range">85–94%</div><div class="label">Excelente</div></div>
+    <div class="crit sensacional"><div class="range">95–100%</div><div class="label">Sensacional</div></div>
+  </div>
 
-<div id="lista"></div>
+  <div class="tool-row">
+    <input type="text" class="search" id="searchInput" placeholder="Buscar por matéria, plano ou conteúdo…" aria-label="Buscar simulados e provas"/>
+    <select id="filterTipo" aria-label="Filtrar por tipo">
+      <option value="">Simulados e provas</option>
+      <option value="simulado">Só simulados</option>
+      <option value="prova">Só provas</option>
+    </select>
+    <select id="filterPlano" aria-label="Filtrar por plano">
+      <option value="">Todos os planos</option>
+    </select>
+    <select id="filterClass" aria-label="Filtrar por classificação">
+      <option value="">Todas classificações</option>
+      <option value="refazer">Refazer</option>
+      <option value="bom">Bom</option>
+      <option value="muito-bom">Muito bom</option>
+      <option value="excelente">Excelente</option>
+      <option value="sensacional">Sensacional</option>
+    </select>
+    <button type="button" class="add" id="btnAddTreino">+ Adicionar simulado ou prova</button>
+  </div>
+
+  <div id="lista"></div>
+</section>
+
+<section id="painelDiag" role="tabpanel" aria-labelledby="tabDiag" hidden>
+  <div id="diagConteudo"></div>
+</section>
 
 </main></div>
 
-<!-- Modal -->
-<div class="modal-backdrop" id="modal" onclick="if(event.target===this) fecharModal()">
-  <div class="modal-box">
-    <button class="mbtn-close" onclick="fecharModal()">×</button>
-    <h2 id="mTitulo">Adicionar <i>simulado</i></h2>
-    <div class="modal-sub">Preencha os dados do simulado. O percentual e a classificação são calculados automaticamente.</div>
-    <form id="sForm" onsubmit="event.preventDefault(); salvar()">
-      <input type="hidden" id="sId"/>
-      <div class="mfield">
-        <label>Matéria *</label>
-        <input type="text" id="sMateria" required placeholder="ex: Clínica Médica, Cirurgia, Pediatria…"/>
-      </div>
-      <div class="mfield row2">
-        <div>
-          <label>Plano de estudos</label>
-          <select id="sPlano" onchange="popularConteudos(this.value)">
-            <option value="">— sem plano —</option>
-          </select>
-        </div>
-        <div>
-          <label>Conteúdo do plano</label>
-          <select id="sConteudo" disabled>
-            <option value="">— escolha um plano primeiro —</option>
-          </select>
-        </div>
-      </div>
-      <div class="mfield row2">
-        <div>
-          <label>Quantidade de questões *</label>
-          <input type="number" id="sQuestoes" required min="1" step="1" placeholder="ex: 60"/>
-        </div>
-        <div>
-          <label>Acertos *</label>
-          <input type="number" id="sAcertos" required min="0" step="1" placeholder="ex: 48"/>
-        </div>
-      </div>
-      <div class="mfield row2">
-        <div>
-          <label>Tempo gasto *</label>
-          <input type="time" id="sTempo" required step="60"/>
-        </div>
-        <div>
-          <label>Data</label>
-          <input type="date" id="sData"/>
-        </div>
-      </div>
-      <div class="live-preview" id="preview">Preencha questões e acertos para ver o resultado.</div>
-      <div class="mactions">
-        <button type="button" class="mbtn-cancel" onclick="fecharModal()">Cancelar</button>
-        <button type="submit" class="mbtn-save">Salvar</button>
-      </div>
-    </form>
-  </div>
-</div>
-
 <script>
-const SIM_KEY = 'trackermed.simulados.v2';
+// Dados, contas e o modal de registro ficam em simulados.js (TrackerMedSimulados),
+// compartilhado com o Planejamento. Aqui só mora a tela.
+const S = window.TrackerMedSimulados;
+const esc = S.esc, plu = S.plural;
 
 // Remove dados antigos de simulados (versões anteriores / mocks).
 ['trackermed.simulados', 'trackermed.simulados.v1'].forEach(k => localStorage.removeItem(k));
 
-function loadSims() { try { return JSON.parse(localStorage.getItem(SIM_KEY) || '[]'); } catch { return []; } }
-function saveSims(s) { localStorage.setItem(SIM_KEY, JSON.stringify(s)); }
-function uid() { return 'sm-'+Date.now()+'-'+Math.random().toString(36).slice(2,6); }
-function esc(s) { return String(s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+let aba = 'treino';       // 'treino' | 'diag'
+let diagSel = null;       // id do diagnóstico em análise (padrão: o mais recente)
+let evoPontos = null;     // série desenhada no gráfico de evolução (pra redesenhar no resize)
 
-// ---- Planos de estudo e seus conteúdos ------------------------------------
-// Cada simulado pode ser vinculado a um plano (trackermed.planos.v1) e a um
-// conteúdo cadastrado nele. Os conteúdos vêm das disciplinas do plano — das
-// chaves vivas se ele está em foco, senão do snapshot arquivado
-// (trackermed.semestres.v1) — mais as matérias listadas no próprio plano.
-const PLANOS_KEY = 'trackermed.planos.v1';
-const FOCO_KEY   = 'trackermed.semestreAtivo.v1';
-const SNAP_KEY   = 'trackermed.semestres.v1';
-const DISC_KEY   = 'trackermed.disciplinas.v1';
-const PLANO_ICON = { semestre:'🎓', residencia:'🏥', enamed:'📋', objetivo:'📌' };
+// ---- Abas -----------------------------------------------------------------
+function setAba(qual, mexerNoHash) {
+  aba = qual === 'diag' ? 'diag' : 'treino';
+  document.querySelectorAll('.cat-tabs button').forEach(b => {
+    const on = b.dataset.aba === aba;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    b.tabIndex = on ? 0 : -1;
+  });
+  document.getElementById('painelTreino').hidden = aba !== 'treino';
+  document.getElementById('painelDiag').hidden = aba !== 'diag';
+  if (mexerNoHash !== false) {
+    try { history.replaceState(null, '', aba === 'diag' ? '#diagnostico' : location.pathname + location.search); } catch (e) {}
+  }
+  if (aba === 'diag') desenharEvolucao();   // o gráfico precisa da largura real do painel
+}
+document.querySelector('.cat-tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-aba]');
+  if (b) setAba(b.dataset.aba);
+});
+document.querySelector('.cat-tabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  e.preventDefault();
+  setAba(aba === 'treino' ? 'diag' : 'treino');
+  document.querySelector('.cat-tabs button.active').focus();
+});
 
-function loadPlanos() { try { return JSON.parse(localStorage.getItem(PLANOS_KEY) || '[]'); } catch { return []; } }
-function focoPlanoId() { try { return localStorage.getItem(FOCO_KEY) || null; } catch { return null; } }
-function discDoPlano(planoId) {
-  try {
-    if (planoId === focoPlanoId()) return JSON.parse(localStorage.getItem(DISC_KEY) || '[]');
-    const snap = JSON.parse(localStorage.getItem(SNAP_KEY) || '{}')[planoId];
-    return snap ? JSON.parse(snap.disciplinas || '[]') : [];
-  } catch { return []; }
-}
-function conteudosDoPlano(planoId) {
-  const grupos = [];
-  discDoPlano(planoId).forEach(d => {
-    const itens = (d.conteudos || []).filter(c => c && c.nome).map(c => ({ id: c.id || 'c:' + c.nome, nome: c.nome }));
-    if (itens.length) grupos.push({ grupo: d.nome || 'Disciplina', itens });
-  });
-  const p = loadPlanos().find(x => x.id === planoId);
-  const mats = ((p && p.materias) || []).filter(Boolean).map(m => ({ id: 'mat:' + m, nome: m }));
-  if (mats.length) grupos.push({ grupo: 'Matérias do plano', itens: mats });
-  return grupos;
-}
-function popularPlanoSelect(selId, selNome) {
-  const sel = document.getElementById('sPlano');
-  const planos = loadPlanos();
-  let html = '<option value="">— sem plano —</option>' + planos.map(p =>
-    `<option value="${esc(p.id)}" data-nome="${esc(p.nome)}">${PLANO_ICON[p.tipo] || '📘'} ${esc(p.nome)}</option>`).join('');
-  if (selId && !planos.some(p => p.id === selId)) {
-    html += `<option value="${esc(selId)}" data-nome="${esc(selNome || '')}">⚠️ ${esc(selNome || 'Plano removido')}</option>`;
-  }
-  sel.innerHTML = html;
-  sel.value = selId || '';
-}
-function popularConteudos(planoId, selId, selNome) {
-  const sel = document.getElementById('sConteudo');
-  if (!planoId) {
-    sel.innerHTML = '<option value="">— escolha um plano primeiro —</option>';
-    sel.disabled = true;
-    return;
-  }
-  const grupos = conteudosDoPlano(planoId);
-  let html = grupos.length
-    ? '<option value="">— sem conteúdo específico —</option>'
-    : '<option value="">nenhum conteúdo cadastrado neste plano</option>';
-  grupos.forEach(g => {
-    html += `<optgroup label="${esc(g.grupo)}">` + g.itens.map(c =>
-      `<option value="${esc(c.id)}" data-nome="${esc(c.nome)}">${esc(c.nome)}</option>`).join('') + '</optgroup>';
-  });
-  if (selId && !grupos.some(g => g.itens.some(c => c.id === selId))) {
-    html += `<optgroup label="Removido do plano"><option value="${esc(selId)}" data-nome="${esc(selNome || '')}">⚠️ ${esc(selNome || 'Conteúdo removido')}</option></optgroup>`;
-  }
-  sel.innerHTML = html;
-  sel.disabled = false;
-  sel.value = selId || '';
-}
+// ---- Aba "Simulados e provas" ------------------------------------------------
 function popularFiltroPlano() {
   const sel = document.getElementById('filterPlano');
   const atual = sel.value;
-  sel.innerHTML = '<option value="">Todos os planos</option>' + loadPlanos().map(p =>
-    `<option value="${esc(p.id)}">${PLANO_ICON[p.tipo] || '📘'} ${esc(p.nome)}</option>`).join('') +
+  sel.innerHTML = '<option value="">Todos os planos</option>' + S.planos().map(p =>
+    `<option value="${esc(p.id)}">${S.PLANO_ICON[p.tipo] || '📘'} ${esc(p.nome)}</option>`).join('') +
     '<option value="sem-plano">Sem plano</option>';
   sel.value = atual;
   if (sel.selectedIndex < 0) sel.value = '';
 }
 
-function classificar(pct) {
-  if (pct <= 74) return { key: 'refazer', label: 'Refazer' };
-  if (pct <= 75) return { key: 'bom', label: 'Bom' };
-  if (pct <= 84) return { key: 'muito-bom', label: 'Muito bom' };
-  if (pct <= 94) return { key: 'excelente', label: 'Excelente' };
-  return { key: 'sensacional', label: 'Sensacional' };
-}
-
-function fmtTempo(t) {
-  if (!t) return '—';
-  const [h, m] = t.split(':').map(Number);
-  if (h && m) return `${h}h ${String(m).padStart(2,'0')}min`;
-  if (h) return `${h}h`;
-  return `${m}min`;
-}
-
-function fmtData(iso) {
-  if (!iso) return '';
-  const d = new Date(iso + 'T00:00:00');
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
-}
-// Data de hoje (YYYY-MM-DD) no fuso de Cuiabá (America/Cuiaba), ver theme.js.
-function todayISO() {
-  if (window.TrackerMedTime) return window.TrackerMedTime.todayKey();
-  const d = new Date();
-  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-}
-
-function atualizarPreview() {
-  const q = parseInt(document.getElementById('sQuestoes').value);
-  const a = parseInt(document.getElementById('sAcertos').value);
-  const preview = document.getElementById('preview');
-  if (!q || isNaN(a)) {
-    preview.className = 'live-preview';
-    preview.textContent = 'Preencha questões e acertos para ver o resultado.';
-    return;
-  }
-  if (a > q) {
-    preview.className = 'live-preview';
-    preview.innerHTML = '<span style="color:var(--rose)">Acertos não pode ser maior que o total de questões.</span>';
-    return;
-  }
-  const pct = Math.round((a / q) * 100);
-  const c = classificar(pct);
-  preview.className = 'live-preview on';
-  preview.innerHTML = `Aproveitamento <b>${pct}%</b> <span class="tag-class ${c.key}">${c.label}</span>`;
-}
-
-function abrirModal(id) {
-  document.getElementById('sForm').reset();
-  document.getElementById('sId').value = '';
-  document.getElementById('sData').value = todayISO();
-  if (id) {
-    const s = loadSims().find(x => x.id === id);
-    if (s) {
-      document.getElementById('mTitulo').innerHTML = 'Editar <i>simulado</i>';
-      document.getElementById('sId').value = s.id;
-      document.getElementById('sMateria').value = s.materia;
-      document.getElementById('sQuestoes').value = s.questoes;
-      document.getElementById('sAcertos').value = s.acertos;
-      document.getElementById('sTempo').value = s.tempo;
-      document.getElementById('sData').value = s.data || todayISO();
-      popularPlanoSelect(s.planoId, s.planoNome);
-      popularConteudos(s.planoId, s.conteudoId, s.conteudoNome);
-    }
-  } else {
-    document.getElementById('mTitulo').innerHTML = 'Adicionar <i>simulado</i>';
-    // Pré-seleciona o plano em foco pra facilitar o vínculo.
-    const foco = focoPlanoId();
-    const temFoco = foco && loadPlanos().some(p => p.id === foco);
-    popularPlanoSelect(temFoco ? foco : '');
-    popularConteudos(temFoco ? foco : '');
-  }
-  atualizarPreview();
-  document.getElementById('modal').classList.add('open');
-}
-function fecharModal() { document.getElementById('modal').classList.remove('open'); }
-
-function salvar() {
-  const id = document.getElementById('sId').value;
-  const materia = document.getElementById('sMateria').value.trim();
-  const questoes = parseInt(document.getElementById('sQuestoes').value);
-  const acertos = parseInt(document.getElementById('sAcertos').value);
-  const tempo = document.getElementById('sTempo').value;
-  const data = document.getElementById('sData').value;
-  if (!materia || !questoes || isNaN(acertos) || !tempo) return;
-  if (acertos > questoes) { alert('Acertos não pode ser maior que o total de questões.'); return; }
-  const planoSel = document.getElementById('sPlano');
-  const planoId = planoSel.value || null;
-  const planoOpt = planoSel.selectedOptions[0];
-  const planoNome = planoId && planoOpt ? (planoOpt.dataset.nome || '') : '';
-  const contSel = document.getElementById('sConteudo');
-  const conteudoId = (planoId && contSel.value) ? contSel.value : null;
-  const contOpt = contSel.selectedOptions[0];
-  const conteudoNome = conteudoId && contOpt ? (contOpt.dataset.nome || contOpt.textContent) : '';
-  const dados = { materia, questoes, acertos, tempo, data, planoId, planoNome, conteudoId, conteudoNome };
-  const sims = loadSims();
-  if (id) {
-    const i = sims.findIndex(x => x.id === id);
-    if (i >= 0) sims[i] = { ...sims[i], ...dados };
-  } else {
-    sims.unshift({ id: uid(), ...dados, ts: Date.now() });
-  }
-  saveSims(sims);
-  fecharModal();
-  render();
-}
-
-function apagar(id) {
-  if (!confirm('Apagar esse simulado?')) return;
-  saveSims(loadSims().filter(s => s.id !== id));
-  render();
-}
-
-function render() {
-  const sims = loadSims();
-  const search = document.getElementById('searchInput').value.toLowerCase().trim();
+function renderTreino(todos) {
+  const sims = todos.filter(s => S.tipoDe(s) !== 'diagnostico');
+  const search = S.norm(document.getElementById('searchInput').value);
   const fc = document.getElementById('filterClass').value;
   const fp = document.getElementById('filterPlano').value;
+  const ft = document.getElementById('filterTipo').value;
   popularFiltroPlano();
 
-  // Nomes atuais de plano/conteúdo por id, com fallback pros nomes gravados.
-  const planosById = {};
-  loadPlanos().forEach(p => { planosById[p.id] = p; });
-  const contNomesCache = {};
-  const nomeConteudoAtual = s => {
-    if (!s.conteudoId) return '';
-    if (!(s.planoId in contNomesCache)) {
-      const map = {};
-      conteudosDoPlano(s.planoId).forEach(g => g.itens.forEach(c => { map[c.id] = c.nome; }));
-      contNomesCache[s.planoId] = map;
-    }
-    return contNomesCache[s.planoId][s.conteudoId] || s.conteudoNome || '';
-  };
-  const nomePlanoAtual = s => {
-    if (!s.planoId) return '';
-    const p = planosById[s.planoId];
-    return p ? p.nome : (s.planoNome || 'Plano removido');
-  };
-
-  // Stats
+  // Números do topo: só simulados e provas (o diagnóstico tem a aba dele).
   const total = sims.length;
+  const nProvas = sims.filter(s => S.tipoDe(s) === 'prova').length;
   document.getElementById('sTotal').textContent = total;
-  document.getElementById('totalPill').textContent = `${total} simulado${total!==1?'s':''}`;
-  const totalQ = sims.reduce((s, x) => s + x.questoes, 0);
-  const totalA = sims.reduce((s, x) => s + x.acertos, 0);
+  document.getElementById('sTotalSub').textContent = total
+    ? `${total - nProvas} ${plu(total - nProvas, 'simulado', 'simulados')} · ${nProvas} ${plu(nProvas, 'prova', 'provas')}`
+    : 'simulados e provas';
+  const totalQ = sims.reduce((s, x) => s + S.resumo(x).q, 0);
+  const totalA = sims.reduce((s, x) => s + S.resumo(x).a, 0);
   document.getElementById('sQ').textContent = totalQ;
-  document.getElementById('sQSub').textContent = totalQ ? `${totalA} acertos` : 'nenhuma respondida';
-  if (total > 0) {
+  document.getElementById('sQSub').textContent = totalQ ? `${totalA} acertos · ${totalQ - totalA} erros` : 'nenhuma respondida';
+  const comQ = sims.filter(s => S.resumo(s).q > 0);
+  if (comQ.length > 0) {
     const media = Math.round((totalA / totalQ) * 100);
     document.getElementById('sMedia').textContent = media + '%';
     document.getElementById('sMedia').style.color = 'var(--cobalt)';
-    document.getElementById('sMediaSub').textContent = classificar(media).label.toLowerCase();
-    const best = sims.reduce((b, x) => {
-      const p = x.acertos / x.questoes;
+    document.getElementById('sMediaSub').textContent = S.classificar(media).label.toLowerCase();
+    const best = comQ.reduce((b, x) => {
+      const r = S.resumo(x), p = r.a / r.q;
       return (!b || p > b.p) ? { p, x } : b;
     }, null);
-    if (best) {
-      const bp = Math.round(best.p * 100);
-      document.getElementById('sBest').textContent = `${bp}%`;
-      document.getElementById('sBestSub').textContent = best.x.materia;
-    }
+    document.getElementById('sBest').textContent = `${Math.round(best.p * 100)}%`;
+    document.getElementById('sBestSub').textContent = best.x.materia || '—';
   } else {
     document.getElementById('sMedia').textContent = '—';
     document.getElementById('sMedia').style.color = '';
@@ -494,55 +417,381 @@ function render() {
     document.getElementById('sBestSub').textContent = '—';
   }
 
-  let lista = sims.slice();
+  let lista = S.ordenar(sims);
   if (search) lista = lista.filter(s =>
-    `${s.materia} ${nomePlanoAtual(s)} ${nomeConteudoAtual(s)}`.toLowerCase().includes(search));
-  if (fc) lista = lista.filter(s => classificar(Math.round(s.acertos/s.questoes*100)).key === fc);
+    S.norm(`${s.materia} ${S.nomePlano(s)} ${S.nomeConteudo(s)} ${S.TIPOS[S.tipoDe(s)].label}`).includes(search));
+  if (ft) lista = lista.filter(s => S.tipoDe(s) === ft);
+  if (fc) lista = lista.filter(s => { const r = S.resumo(s); return r.pct != null && S.classificar(r.pct).key === fc; });
   if (fp === 'sem-plano') lista = lista.filter(s => !s.planoId);
   else if (fp) lista = lista.filter(s => s.planoId === fp);
 
   const listaEl = document.getElementById('lista');
   if (lista.length === 0) {
-    if (total === 0) {
-      listaEl.innerHTML = `<div class="empty-state"><h3>Nenhum simulado registrado ainda.</h3><p>Clica em <b>+ Adicionar simulado</b> ali em cima pra começar.</p></div>`;
-    } else {
-      listaEl.innerHTML = `<div class="empty-state"><h3>Nada aqui.</h3><p>Nenhum simulado bate com os filtros atuais.</p></div>`;
-    }
+    listaEl.innerHTML = total === 0
+      ? `<div class="empty-state"><h3>Nenhum simulado ou prova registrado ainda.</h3><p>Clica em <b>+ Adicionar simulado ou prova</b> ali em cima pra começar.</p></div>`
+      : `<div class="empty-state"><h3>Nada aqui.</h3><p>Nenhum registro bate com os filtros atuais.</p></div>`;
     return;
   }
 
   listaEl.innerHTML = lista.map(s => {
-    const pct = Math.round((s.acertos / s.questoes) * 100);
-    const c = classificar(pct);
-    const planoNm = nomePlanoAtual(s);
-    const contNm = nomeConteudoAtual(s);
-    const p = planosById[s.planoId];
+    const r = S.resumo(s);
+    const pct = r.pct == null ? 0 : r.pct;
+    const c = S.classificar(pct);
+    const planoNm = S.nomePlano(s);
+    const contNm = S.nomeConteudo(s);
+    const todosCont = s.conteudoId === S.TODOS;
     const vinculo = (planoNm || contNm) ? `<div class="vinculo">
-        ${planoNm ? `<span class="chip">${PLANO_ICON[p && p.tipo] || '📘'} ${esc(planoNm)}</span>` : ''}
-        ${contNm ? `<span class="chip">📖 ${esc(contNm)}</span>` : ''}
+        ${planoNm ? `<span class="chip">${S.iconePlano(s)} ${esc(planoNm)}</span>` : ''}
+        ${contNm ? `<span class="chip">${todosCont ? '📚' : '📖'} ${esc(contNm)}</span>` : ''}
       </div>` : '';
+    const data = S.fmtData(S.dataDe(s));
     return `<div class="sim-row ${c.key}">
       <div>
+        <div class="linha-tipo">${S.chipTipo(S.tipoDe(s))}</div>
         <div class="materia">${esc(s.materia)}</div>
-        <div class="meta">${s.acertos}/${s.questoes} acertos · ${fmtTempo(s.tempo)}${s.data ? ' · '+fmtData(s.data) : ''}</div>
+        <div class="meta">${r.a}/${r.q} acertos · ${r.e} ${plu(r.e, 'erro', 'erros')}${data ? ' · ' + esc(data) : ''}</div>
         ${vinculo}
       </div>
       <div class="col"><div class="k">Aproveitamento</div><div class="v">${pct}%</div></div>
-      <div class="col"><div class="k">Tempo</div><div class="v" style="font-size:18px">${fmtTempo(s.tempo)}</div></div>
+      <div class="col"><div class="k">Tempo</div><div class="v" style="font-size:18px">${esc(S.fmtTempo(s.tempo))}</div></div>
       <div><span class="tag-class ${c.key}">${c.label}</span></div>
       <div class="actions" style="display:flex;gap:6px">
-        <button onclick="abrirModal('${s.id}')">Editar</button>
-        <button class="del" onclick="apagar('${s.id}')">Apagar</button>
+        <button type="button" data-act="editar" data-id="${esc(s.id)}">Editar</button>
+        <button type="button" class="del" data-act="apagar" data-id="${esc(s.id)}">Apagar</button>
       </div>
     </div>`;
   }).join('');
 }
 
-['sQuestoes','sAcertos'].forEach(id => document.getElementById(id).addEventListener('input', atualizarPreview));
-document.getElementById('searchInput').addEventListener('input', render);
-document.getElementById('filterClass').addEventListener('change', render);
-document.getElementById('filterPlano').addEventListener('change', render);
-popularFiltroPlano();
+// ---- Aba "Simulado diagnóstico" ------------------------------------------------
+function deltaHTML(d, sufixo) {
+  if (d == null) return '<span class="delta nd">—</span>';
+  if (d === 0) return `<span class="delta flat"><i aria-hidden="true">●</i>igual${sufixo ? ' ' + sufixo : ''}</span>`;
+  return `<span class="delta ${d > 0 ? 'up' : 'down'}"><i aria-hidden="true">${d > 0 ? '▲' : '▼'}</i>${d > 0 ? '+' : '−'}${Math.abs(d)} pp${sufixo ? ' ' + sufixo : ''}</span>`;
+}
+
+function renderDiag() {
+  const host = document.getElementById('diagConteudo');
+  const diags = S.diagnosticos();              // do mais antigo ao mais novo
+  evoPontos = null;
+  if (!diags.length) {
+    diagSel = null;
+    host.innerHTML = `<div class="diag-intro">
+      <h3>Seu ponto de partida, área por área.</h3>
+      <p>O simulado diagnóstico não é treino: é a fotografia do que você sabe hoje. Ele mostra onde estão suas maiores dificuldades antes de você decidir no que investir tempo.</p>
+      <ol>
+        <li>Faça um simulado ou uma prova que cubra <b>todas as áreas</b>.</li>
+        <li>Informe, para cada área, o <b>total de questões</b> e os <b>acertos</b> — erros e aproveitamento são calculados sozinhos.</li>
+        <li>Veja o desempenho geral e por área, as fragilidades em ordem de prioridade e, a cada novo diagnóstico, a sua evolução.</li>
+      </ol>
+      <button type="button" class="btn-add" data-act="novo-diag">+ Registrar simulado diagnóstico</button>
+    </div>`;
+    return;
+  }
+  if (!diagSel || !diags.some(d => d.id === diagSel)) diagSel = diags[diags.length - 1].id;
+  const idx = diags.findIndex(d => d.id === diagSel);
+  const rec = diags[idx];
+  const an = S.analisar(rec);
+  const evo = S.evolucao();
+  const base = evo.pontos[0];
+  const ehBase = base && base.id === rec.id;
+  const dBase = (!ehBase && base && an.pct != null) ? an.pct - base.pct : null;
+
+  // Cabeçalho + seletor
+  const seletor = diags.length > 1 ? `<label class="pick"><span>Analisando</span>
+      <select id="diagPick">${diags.slice().reverse().map(d =>
+        `<option value="${esc(d.id)}"${d.id === rec.id ? ' selected' : ''}>${esc(S.fmtData(S.dataDe(d), { ano: true }))} · ${esc(d.materia || 'Diagnóstico')}</option>`).join('')}</select></label>` : '';
+  let html = `<div class="diag-head">
+    <div>
+      <h2>Simulado <i>diagnóstico</i></h2>
+      <p>${esc(rec.materia || 'Diagnóstico')} · ${esc(S.fmtData(S.dataDe(rec), { ano: true }))}${S.nomePlano(rec) ? ' · ' + S.iconePlano(rec) + ' ' + esc(S.nomePlano(rec)) : ''}${rec.tempo ? ' · ' + esc(S.fmtTempo(rec.tempo)) : ''}</p>
+    </div>
+    <div class="diag-acts">${seletor}<button type="button" class="btn-add" data-act="novo-diag">+ Novo diagnóstico</button></div>
+  </div>`;
+
+  // Números gerais
+  const nv = S.NIVEIS[an.nivel];
+  html += `<div class="stats-row diag-stats">
+    <div class="stat-card dark"><div class="lbl">Aproveitamento geral</div><div class="val">${an.pct == null ? '—' : an.pct + '%'}</div>
+      <div class="sub">${nv ? esc(nv.label.toLowerCase()) + ' · ' + esc(nv.faixa) : '—'}${dBase != null ? ' · ' + (dBase > 0 ? '+' : dBase < 0 ? '−' : '±') + Math.abs(dBase) + ' pp desde o 1º' : ''}</div></div>
+    <div class="stat-card"><div class="lbl">Questões</div><div class="val" style="color:var(--ink2)">${an.q}</div><div class="sub">em ${an.areas.length} ${plu(an.areas.length, 'área', 'áreas')}</div></div>
+    <div class="stat-card"><div class="lbl">Acertos</div><div class="val" style="color:var(--tms-good)">${an.a}</div><div class="sub">${an.q ? Math.round(an.a / an.q * 100) + '% das questões' : '—'}</div></div>
+    <div class="stat-card"><div class="lbl">Erros</div><div class="val" style="color:var(--tms-crit)">${an.e}</div><div class="sub">${an.q ? (100 - Math.round(an.a / an.q * 100)) + '% das questões' : '—'}</div></div>
+  </div>`;
+
+  // Desempenho por área (da mais frágil para a mais forte)
+  const linhas = an.ranking.map(ar => `<tr>
+      <td class="c-wide"><div class="dg-nome">${esc(ar.nome)}${ar.amostraPequena ? `<small>amostra pequena (${ar.q} ${plu(ar.q, 'questão', 'questões')})</small>` : ''}
+        <span class="dg-mob">${ar.q} ${plu(ar.q, 'questão', 'questões')} · ${ar.a} ${plu(ar.a, 'acerto', 'acertos')} · ${ar.e} ${plu(ar.e, 'erro', 'erros')}</span></div></td>
+      <td class="num c-num">${ar.q}</td>
+      <td class="num c-num">${ar.a}</td>
+      <td class="num c-num">${ar.e}</td>
+      <td class="c-wide"><div class="meter-cell"><div class="meter ${ar.nivel}" style="--meta:${S.META}%" title="${esc(ar.nome)}: ${ar.pct}% (${ar.a} de ${ar.q})"><i style="width:${ar.pct}%"></i></div><b>${ar.pct}%</b></div></td>
+      <td class="c-wide">${S.chipNivel(ar.nivel)}</td>
+    </tr>`).join('');
+  const legenda = Object.keys(S.NIVEIS).map(k => `<span>${S.chipNivel(k)} <span>${esc(S.NIVEIS[k].faixa)}</span></span>`).join('');
+  html += `<div class="diag-grid"><section class="diag-card">
+    <h3>Desempenho <i>por área</i></h3>
+    <div class="sub">Da área mais frágil para a mais forte. Erros e percentual vêm do total de questões e dos acertos que você informou.</div>
+    ${an.areas.length ? `<table class="dg-table">
+      <thead><tr><th>Área</th><th class="num">Questões</th><th class="num">Acertos</th><th class="num">Erros</th><th>Aproveitamento</th><th>Situação</th></tr></thead>
+      <tbody>${linhas}</tbody>
+      <tfoot><tr><td class="c-wide">Geral<span class="dg-mob">${an.q} questões · ${an.a} acertos · ${an.e} erros</span></td><td class="num c-num">${an.q}</td><td class="num c-num">${an.a}</td><td class="num c-num">${an.e}</td><td class="c-wide"><div class="meter-cell"><div class="meter ${an.nivel}" style="--meta:${S.META}%"><i style="width:${an.pct}%"></i></div><b>${an.pct}%</b></div></td><td class="c-wide">${S.chipNivel(an.nivel)}</td></tr></tfoot>
+    </table>
+    <div class="dg-legenda"><span class="meta-key">meta de ${S.META}%</span>${legenda}</div>`
+      : '<div class="evo-vazio">Este diagnóstico foi salvo sem o detalhe por área. Use <b>Editar</b> para informar as áreas.</div>'}
+  </section>`;
+
+  // Por onde começar
+  const alvo = an.fracas.slice(0, 3);
+  let prio;
+  if (alvo.length) {
+    prio = `<ol class="prio-list">${alvo.map(ar => `<li><div>
+        <div class="prio-top"><span class="prio-nome">${esc(ar.nome)}</span>${S.chipNivel(ar.nivel)}</div>
+        <div class="prio-meta">${ar.pct}% de aproveitamento · ${ar.e} ${plu(ar.e, 'erro', 'erros')} em ${ar.q} ${plu(ar.q, 'questão', 'questões')}${an.e ? ` · ${ar.parteErros}% dos seus erros` : ''}</div>
+        <div class="prio-dica">${esc(S.NIVEIS[ar.nivel].dica)}${ar.amostraPequena ? ' <b>Poucas questões nesta área: confirme com um bloco maior antes de concluir.</b>' : ''}</div>
+      </div></li>`).join('')}</ol>`;
+    if (an.fracas.length > alvo.length) prio += `<div class="prio-meta" style="margin-top:12px">Também abaixo de ${S.META}%: ${an.fracas.slice(3).map(ar => `${esc(ar.nome)} (${ar.pct}%)`).join(', ')}.</div>`;
+  } else if (an.pior) {
+    prio = `<div class="diag-insight">Nenhuma área abaixo de ${S.META}%. A menor é <b>${esc(an.pior.nome)} (${an.pior.pct}%)</b> — mantenha tudo vivo com questões mistas e revisão espaçada.</div>`;
+  } else {
+    prio = '<div class="evo-vazio">Sem áreas para ordenar.</div>';
+  }
+  // Onde os erros se concentram: as áreas que, somadas, passam de metade deles.
+  let insight = '';
+  if (an.e > 0 && an.areas.length >= 3) {
+    const porErro = an.areas.slice().sort((x, y) => y.e - x.e);
+    let acc = 0; const top = [];
+    for (const ar of porErro) { if (acc * 2 >= an.e || top.length >= 2) break; acc += ar.e; top.push(ar); }
+    if (top.length && top.length < an.areas.length) {
+      insight = `<div class="diag-insight"><b>${Math.round(acc / an.e * 100)}% dos seus erros</b> estão em ${top.length === 1 ? 'uma área' : 'duas áreas'}: ${top.map(ar => `<b>${esc(ar.nome)}</b>`).join(' e ')}. É onde cada hora de estudo rende mais questões.</div>`;
+    }
+  }
+  html += `<section class="diag-card">
+    <h3>Por onde <i>começar</i></h3>
+    <div class="sub">As áreas abaixo da meta de ${S.META}%, da mais frágil para a menos frágil.</div>
+    ${prio}${insight}
+    <div class="diag-nota">Leve isso para a rotina: aumente a prioridade dessas matérias em <a href="disciplinas.html">Disciplinas</a> e gere a sugestão da semana no <a href="plannerstudy.html">Planejamento</a>. As faixas (crítico, reforçar, consolidar, ponto forte) são referências do site para ordenar o estudo, não um critério oficial.</div>
+  </section></div>`;
+
+  // Evolução
+  html += `<section class="diag-card">
+    <h3>Evolução <i>ao longo do tempo</i></h3>
+    <div class="sub">Compare o diagnóstico inicial com os seguintes. Repita o diagnóstico com as mesmas áreas de tempos em tempos para a comparação valer.</div>`;
+  if (evo.pontos.length < 2) {
+    html += `<div class="evo-vazio">Por enquanto há um diagnóstico só — ele é a sua linha de base (<b>${an.pct == null ? '—' : an.pct + '%'}</b>). Quando registrar o próximo, aqui aparecem a curva do aproveitamento geral e o quanto cada área subiu ou caiu.</div>`;
+  } else {
+    evoPontos = evo.pontos;
+    const ult = evo.pontos[evo.pontos.length - 1];
+    const dGeral = ult.pct - base.pct;
+    const areasEvo = evo.areas.slice().sort((x, y) =>
+      (x.delta == null ? 1 : 0) - (y.delta == null ? 1 : 0) || (x.delta || 0) - (y.delta || 0) || x.nome.localeCompare(y.nome, 'pt-BR'));
+    const dbRow = g => {
+      const a = g.primeiro.pct, b = g.ultimo.pct;
+      const varios = g.pontos.length > 1;
+      const de = Math.min(a, b), ate = Math.max(a, b);
+      const grafico = `<div class="db-wrap"><div class="db" role="img" aria-label="${esc(g.nome)}: ${varios ? `de ${a}% para ${b}%` : `${b}%`}">
+          ${varios ? `<span class="seg" style="left:${de}%;width:${ate - de}%"></span><span class="p ini" style="left:${a}%"></span>` : ''}
+          <span class="p fim" style="left:${b}%"></span></div></div>`;
+      return `<tr>
+        <td class="c-wide"><div class="dg-nome">${esc(g.nome)}<span class="dg-mob">${varios ? `${a}% em ${esc(S.fmtData(g.primeiro.data, { ano: true }))} → ${b}% em ${esc(S.fmtData(g.ultimo.data, { ano: true }))}` : `medida uma vez: ${b}% em ${esc(S.fmtData(g.ultimo.data, { ano: true }))}`}</span></div></td>
+        <td class="num c-num">${varios ? a + '%' : '—'}</td>
+        <td class="num c-num">${b}%</td>
+        <td class="c-side">${varios ? deltaHTML(g.delta) : '<span class="delta nd">1 medida</span>'}</td>
+        <td class="c-wide">${grafico}</td>
+      </tr>`;
+    };
+    html += `<div class="diag-insight">Aproveitamento geral: <b>${base.pct}%</b> em ${esc(S.fmtData(base.data, { ano: true }))} → <b>${ult.pct}%</b> em ${esc(S.fmtData(ult.data, { ano: true }))} ${deltaHTML(dGeral)}</div>
+      <div class="evo-sub">Aproveitamento geral a cada diagnóstico</div>
+      <div class="evo-chart" id="evoChart"></div>
+      <div class="evo-sub">Por área · primeiro registro × mais recente</div>
+      <table class="dg-table">
+        <thead><tr><th>Área</th><th class="num">Primeiro</th><th class="num">Mais recente</th><th>Variação</th><th style="width:36%">De 0 a 100%</th></tr></thead>
+        <tbody>${areasEvo.map(dbRow).join('')}</tbody>
+      </table>
+      <div class="dg-legenda"><span class="db-key"><span class="p ini"></span>primeiro diagnóstico em que a área apareceu</span><span class="db-key"><span class="p fim"></span>mais recente</span><span>pp = pontos percentuais</span></div>`;
+  }
+  html += '</section>';
+
+  // Diagnósticos registrados (é também a tabela por trás do gráfico de evolução)
+  const regs = diags.slice().reverse().map(d => {
+    const a = S.analisar(d);
+    const i = diags.indexOf(d);
+    const ant = i > 0 ? S.analisar(diags[i - 1]) : null;
+    const sel = d.id === rec.id;
+    return `<tr class="${sel ? 'sel' : ''}">
+      <td class="c-wide"><div class="dg-nome">${esc(d.materia || 'Diagnóstico')}${i === 0 && diags.length > 1 ? ' <span class="tms-chip">linha de base</span>' : ''}
+        <small>${esc(S.fmtData(S.dataDe(d), { ano: true }))} · ${a.areas.length} ${plu(a.areas.length, 'área', 'áreas')}${d.tempo ? ' · ' + esc(S.fmtTempo(d.tempo)) : ''}</small>
+        <span class="dg-mob">${a.q} questões · ${a.a} acertos · ${a.e} erros</span></div></td>
+      <td class="num c-num">${a.q}</td>
+      <td class="num c-num">${a.a}</td>
+      <td class="num c-num">${a.e}</td>
+      <td class="num c-side"><b>${a.pct == null ? '—' : a.pct + '%'}</b></td>
+      <td class="c-wide">${ant && a.pct != null && ant.pct != null ? deltaHTML(a.pct - ant.pct, 'vs. anterior') : '<span class="delta nd">—</span>'}</td>
+      <td class="c-wide"><div class="dg-acts">
+        <button type="button" data-act="ver-diag" data-id="${esc(d.id)}" aria-pressed="${sel}">${sel ? 'Em análise' : 'Analisar'}</button>
+        <button type="button" data-act="editar" data-id="${esc(d.id)}">Editar</button>
+        <button type="button" class="del" data-act="apagar" data-id="${esc(d.id)}">Apagar</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+  html += `<section class="diag-card">
+    <h3>Diagnósticos <i>registrados</i></h3>
+    <div class="sub">Do mais recente para o mais antigo. O mais antigo é a sua linha de base.</div>
+    <table class="dg-table">
+      <thead><tr><th>Diagnóstico</th><th class="num">Questões</th><th class="num">Acertos</th><th class="num">Erros</th><th class="num">Geral</th><th>Variação</th><th></th></tr></thead>
+      <tbody>${regs}</tbody>
+    </table>
+  </section>`;
+
+  host.innerHTML = html;
+  const pick = document.getElementById('diagPick');
+  if (pick) pick.addEventListener('change', () => { diagSel = pick.value; renderDiag(); });
+  desenharEvolucao();
+}
+
+// ---- Gráfico: aproveitamento geral a cada diagnóstico ---------------------------
+// Uma série só (sem legenda), eixo de 0 a 100%, linha de 2px, pontos com anel
+// na cor do fundo, rótulo só no primeiro e no último ponto, linha tracejada da
+// meta e leitura completa no hover/foco. A tabela "Diagnósticos registrados",
+// logo abaixo, traz os mesmos números.
+function svgEl(tag, attrs, texto) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  if (texto != null) el.textContent = texto;
+  return el;
+}
+function desenharEvolucao() {
+  const host = document.getElementById('evoChart');
+  if (!host || !evoPontos || evoPontos.length < 2) return;
+  const W = Math.round(host.clientWidth);
+  if (W < 120) return;                       // painel escondido: desenha quando a aba abrir
+  host._larg = W;
+  host.innerHTML = '';
+  const pts = evoPontos, n = pts.length;
+  const H = 250, m = { t: 26, r: 70, b: 36, l: 42 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b, folga = Math.min(26, pw / (n * 2));
+  const x = i => m.l + folga + (pw - folga * 2) * (n === 1 ? 0.5 : i / (n - 1));
+  const y = v => m.t + ph * (1 - v / 100);
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img',
+    'aria-label': `Aproveitamento geral em ${n} diagnósticos: de ${pts[0].pct}% para ${pts[n - 1].pct}%.` });
+
+  [0, 25, 50, 75, 100].forEach(v => {
+    svg.appendChild(svgEl('line', { class: 'grid', x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) }));
+    svg.appendChild(svgEl('text', { class: 'tick', x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end' }, v + '%'));
+  });
+  // Meta: tracejada, na largura toda, terminando no nome e no número.
+  svg.appendChild(svgEl('line', { class: 'meta', x1: m.l, x2: W - m.r, y1: y(S.META), y2: y(S.META) }));
+  svg.appendChild(svgEl('text', { class: 'tick', x: W - m.r + 8, y: y(S.META) + 4 }, `meta ${S.META}%`));
+
+  const cross = svgEl('line', { class: 'cross', x1: 0, x2: 0, y1: m.t, y2: m.t + ph });
+  svg.appendChild(cross);
+  svg.appendChild(svgEl('path', { class: 'serie', d: pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.pct).toFixed(1)}`).join(' ') }));
+
+  // Datas no eixo: pula rótulos se não couberem, mas sempre mostra as pontas.
+  const passo = Math.max(1, Math.ceil((n * 62) / Math.max(1, pw)));
+  const pontos = pts.map((p, i) => {
+    const c = svgEl('circle', { class: 'ponto', cx: x(i), cy: y(p.pct), r: 5 });
+    svg.appendChild(c);
+    if (i === 0 || i === n - 1) {
+      // O rótulo fica acima do ponto, exceto se bater no topo ou cair em cima da linha da meta.
+      const naMeta = p.pct + 5 < S.META && p.pct + 14 > S.META;
+      const acima = p.pct <= 90 && !naMeta;
+      svg.appendChild(svgEl('text', { class: 'valor', x: x(i), y: y(p.pct) + (acima ? -12 : 22), 'text-anchor': 'middle' }, p.pct + '%'));
+    }
+    if (i === 0 || i === n - 1 || (i % passo === 0 && n - 1 - i >= passo)) {
+      svg.appendChild(svgEl('text', { class: 'tick', x: x(i), y: H - 12, 'text-anchor': 'middle' }, S.fmtDataNum(p.data) || `${i + 1}º`));
+    }
+    return c;
+  });
+
+  const tip = document.createElement('div');
+  tip.className = 'evo-tip';
+  tip.setAttribute('role', 'status');
+  let ativo = -1;
+  const mostrar = i => {
+    if (i === ativo) return;
+    ativo = i;
+    pontos.forEach((c, k) => c.classList.toggle('on', k === i));
+    if (i < 0) { cross.classList.remove('on'); tip.classList.remove('on'); return; }
+    const p = pts[i];
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.classList.add('on');
+    tip.textContent = '';
+    const b = document.createElement('b'); b.textContent = p.pct + '%';
+    const s1 = document.createElement('span'); s1.textContent = p.nome;
+    const s2 = document.createElement('span'); s2.textContent = `${S.fmtData(p.data, { ano: true })} · ${p.a}/${p.q} acertos`;
+    tip.append(b, s1, s2);
+    const esc_ = W / (svg.getBoundingClientRect().width || W);
+    const tx = Math.min(Math.max(x(i) / esc_, 70), host.clientWidth - 70);
+    tip.style.left = tx + 'px';
+    tip.style.top = (y(p.pct) / esc_) + 'px';
+    tip.classList.add('on');
+  };
+  // O alvo é a coluna inteira do ponto, não o ponto: basta chegar perto.
+  svg.addEventListener('pointermove', e => {
+    const r = svg.getBoundingClientRect();
+    const px = (e.clientX - r.left) * (W / r.width);
+    let melhor = 0;
+    pts.forEach((p, i) => { if (Math.abs(x(i) - px) < Math.abs(x(melhor) - px)) melhor = i; });
+    mostrar(melhor);
+  });
+  svg.addEventListener('pointerleave', () => { if (!svg.contains(document.activeElement)) mostrar(-1); });
+  pts.forEach((p, i) => {
+    const hit = svgEl('circle', { class: 'hit', cx: x(i), cy: y(p.pct), r: 14, tabindex: 0, role: 'img',
+      'aria-label': `${p.nome}, ${S.fmtData(p.data, { ano: true })}: ${p.pct}% (${p.a} de ${p.q} acertos)` });
+    hit.addEventListener('focus', () => mostrar(i));
+    hit.addEventListener('blur', () => mostrar(-1));
+    svg.appendChild(hit);
+  });
+
+  host.appendChild(svg);
+  host.appendChild(tip);
+}
+// Redesenha quando a largura do cartão muda (rotação do celular, menu, zoom).
+if ('ResizeObserver' in window) {
+  let rafEvo = 0;
+  new ResizeObserver(() => {
+    cancelAnimationFrame(rafEvo);
+    rafEvo = requestAnimationFrame(() => {
+      const host = document.getElementById('evoChart');
+      if (host && host.clientWidth && Math.round(host.clientWidth) !== host._larg) desenharEvolucao();
+    });
+  }).observe(document.getElementById('painelDiag'));
+}
+
+// ---- Render geral + ações -----------------------------------------------------
+function render() {
+  const todos = S.load();
+  const nDiag = todos.filter(s => S.tipoDe(s) === 'diagnostico').length;
+  const nTreino = todos.length - nDiag;
+  document.getElementById('nTreino').textContent = nTreino;
+  document.getElementById('nDiag').textContent = nDiag;
+  document.getElementById('totalPill').textContent = `${todos.length} ${plu(todos.length, 'registro', 'registros')}`;
+  renderTreino(todos);
+  renderDiag();
+}
+
+document.querySelector('main').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  const id = b.dataset.id;
+  if (b.dataset.act === 'editar') S.abrir({ id });
+  else if (b.dataset.act === 'apagar') S.apagar(id);
+  else if (b.dataset.act === 'novo-diag') S.abrir({ tipo: 'diagnostico', aoSalvar: s => { diagSel = s.id; setAba('diag'); render(); } });
+  else if (b.dataset.act === 'ver-diag') { diagSel = id; renderDiag(); document.querySelector('.diag-head').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+});
+document.getElementById('btnAddTreino').addEventListener('click', () =>
+  S.abrir({ tipo: document.getElementById('filterTipo').value === 'prova' ? 'prova' : 'simulado' }));
+
+document.getElementById('searchInput').addEventListener('input', () => renderTreino(S.load()));
+['filterClass', 'filterPlano', 'filterTipo'].forEach(id =>
+  document.getElementById(id).addEventListener('change', () => renderTreino(S.load())));
+S.onChange(render);
+
+// simulados.html#diagnostico abre direto na aba do diagnóstico (link do Planejamento).
+function abaDoHash() { return /^#diag/i.test(location.hash) ? 'diag' : 'treino'; }
+window.addEventListener('hashchange', () => setAba(abaDoHash(), false));
 render();
+setAba(abaDoHash(), false);
 </script>
 </body></html>
