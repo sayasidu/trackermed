@@ -17,14 +17,13 @@ const CORE = [
   'graficos.html',
   'planos.html',
   'simulados.html',
-  'cortex-simulados.html',
   'app.css',
   'theme.js',
   // As páginas do painel pedem estes dois com ?v=N (quebra de cache). Mantê-los
   // aqui garante o offline logo após uma atualização — ao subir o N nas páginas,
   // subir aqui também.
-  'app.css?v=11',
-  'theme.js?v=11',
+  'app.css?v=12',
+  'theme.js?v=12',
   // Motor de simulados/provas/diagnóstico e o painel "Simulados e provas"
   // (simulados.html, plannerstudy.html e historico.html). Pedido com ?v=N pelas
   // páginas — ao mexer nele, subir o N nas três e aqui.
