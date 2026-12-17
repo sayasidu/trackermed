@@ -4,7 +4,7 @@
  * pro cache sem conexão; fontes do Google ficam em cache de runtime após o
  * primeiro uso. Ao publicar mudanças, subir a versão abaixo troca o cache.
  */
-const VERSION = 'trackermed-v14';
+const VERSION = 'trackermed-v15';
 const CORE = [
   './',
   'index.html',
@@ -25,10 +25,11 @@ const CORE = [
   // subir aqui também.
   'app.css?v=11',
   'theme.js?v=11',
-  // Motor de simulados/provas/diagnóstico (simulados.html e plannerstudy.html).
-  // Pedido com ?v=N pelas páginas — ao mexer nele, subir o N lá e aqui.
+  // Motor de simulados/provas/diagnóstico e o painel "Simulados e provas"
+  // (simulados.html, plannerstudy.html e historico.html). Pedido com ?v=N pelas
+  // páginas — ao mexer nele, subir o N nas três e aqui.
   'simulados.js',
-  'simulados.js?v=1',
+  'simulados.js?v=2',
   'pwa.js',
   'sync.js',
   'favicon.png',
@@ -38,9 +39,15 @@ const CORE = [
   'apple-touch-icon.png'
 ];
 
+// O pré-cache busca cada arquivo direto do servidor ({ cache: 'reload' }), sem
+// passar pelo cache HTTP do navegador: senão uma página aberta minutos antes da
+// publicação entraria aqui na versão antiga, pedindo arquivos (?v=N anterior)
+// que já saíram da lista — e o site ficaria quebrado sem conexão.
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())
+    caches.open(VERSION)
+      .then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
 });
 
