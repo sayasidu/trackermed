@@ -6,7 +6,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
 <script src="theme.js?v=12"></script>
-<script src="simulados.js?v=2"></script>
+<script src="simulados.js?v=3"></script>
 <style>
 .hoje-head { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; margin-bottom: 20px; }
 .hoje-head .stat-card { background: #fff; border: 1px solid #E0E0E0; padding: 18px 20px; min-width: 140px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
@@ -323,6 +323,29 @@ html[data-theme="dark"] .sit-chip { background: rgba(250,240,238,.10); color: va
 #simBox .help a:hover, .sim-ver:hover { text-decoration: underline; }
 .sim-ver { font-size: 12px; }
 html[data-theme="dark"] #simBox .help a, html[data-theme="dark"] .sim-ver { color: var(--acid); }
+/* Simulados, provas e testes no dia selecionado: o agendado (borda tracejada,
+   "📅 agendado") e o resultado lançado ("✓ realizado"), na lista do dia. */
+.blk-item.sim { border-left: 3px dashed #7C5CFC; background: rgba(124,92,252,.07); }
+.blk-item.sim.atr { border-left-color: #D9780A; background: rgba(217,120,10,.08); }
+.blk-item.sim.res { border-left-style: solid; border-left-color: #0E9F6E; background: rgba(14,159,110,.08); }
+.blk-item.sim .mins { color: #7C5CFC; }
+.blk-item.sim.res .mins { color: #0E9F6E; font-style: normal; }
+.blk-item .sim-pill { display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: #7C5CFC; color: #fff; padding: 2px 6px; margin-right: 6px; border-radius: 2px; vertical-align: 1px; }
+.blk-item.sim.atr .sim-pill { background: #D9780A; }
+.blk-item.sim.res .sim-pill { background: #0E9F6E; }
+.blk-item.sim .check-btn { border-color: #7C5CFC; color: #7C5CFC; font-weight: 700; }
+.blk-item.sim .check-btn:hover { background: #7C5CFC; color: #fff; }
+.blk-item.sim.res .check-btn { border-color: #0E9F6E; color: #0E9F6E; }
+.blk-item.sim.res .check-btn:hover { background: #0E9F6E; color: #fff; }
+.blk-item.sim .motivo a { color: var(--cobalt); font-weight: 600; }
+.sem-dia .dot.sim { background: #7C5CFC; }
+html[data-theme="dark"] .blk-item.sim { border-left-color: #A48BFF; background: rgba(164,139,255,.12); }
+html[data-theme="dark"] .blk-item.sim.atr { border-left-color: #F4A72F; background: rgba(244,167,47,.12); }
+html[data-theme="dark"] .blk-item.sim.res { border-left-color: #1FC28A; background: rgba(31,194,138,.12); }
+html[data-theme="dark"] .blk-item.sim .mins, html[data-theme="dark"] .blk-item.sim .check-btn { color: #A48BFF; border-color: #A48BFF; }
+html[data-theme="dark"] .blk-item.sim.res .mins, html[data-theme="dark"] .blk-item.sim.res .check-btn { color: #1FC28A; border-color: #1FC28A; }
+html[data-theme="dark"] .sem-dia .dot.sim { background: #A48BFF; }
+html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
 @media (max-width: 640px) {
   /* Lista do dia no celular: horário numa linha própria; nome, tempo e botões na seguinte. */
   .blk-item { grid-template-columns: 1fr auto auto auto; gap: 6px 10px; padding: 10px 12px; }
@@ -397,7 +420,7 @@ html[data-theme="dark"] #simBox .help a, html[data-theme="dark"] .sim-ver { colo
       <button class="extra-btn" onclick="abrirRegistro({ data: selectedDay })" title="Registrar um estudo já feito — hoje ou em outra data">+ Registrar estudo</button>
     </div>
   </div>
-  <div id="planList" class="blk-list" style="margin-top:14px"></div>
+  <div id="planList" class="blk-list" style="margin-top:14px" data-tms-host></div>
 </div>
 
 <div class="section-box" id="tarefasBox">
@@ -432,11 +455,12 @@ html[data-theme="dark"] #simBox .help a, html[data-theme="dark"] .sim-ver { colo
   <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
     <div>
       <h2 id="simTitulo">Simulados <i>e provas</i></h2>
-      <div class="help">Os simulados e as provas que você fez como treino, com o aproveitamento de cada um. É o mesmo histórico do <a href="plannerstudy.html#simPanel">Planejamento</a> e da página Simulados: registrou em um lugar, aparece nos outros — não precisa cadastrar duas vezes. O registro novo já vem com a data do dia selecionado na semana.</div>
+      <div class="help">Os simulados, provas e testes que você <b>agendou</b> (📅 com data marcada, ainda sem resultado) e os que já <b>realizou</b> (✓ com o aproveitamento). Agendado não entra nas estatísticas: ao fazer, toque em <b>✓ Concluir</b> e lance o desempenho — o histórico do planejamento fica guardado. É o mesmo histórico do <a href="plannerstudy.html#simPanel">Planejamento</a> e da página Simulados: registrou ou agendou em um lugar, aparece nos outros. O botão usa o dia selecionado na semana (dia futuro = agendamento).</div>
     </div>
     <div class="sec-acts">
       <a class="sim-ver" href="simulados.html">página completa ›</a>
-      <button type="button" class="extra-btn" onclick="registrarSimuladoHist()" title="Registrar um simulado ou uma prova que você fez como treino">+ Registrar simulado ou prova</button>
+      <button type="button" class="extra-btn secondary" onclick="agendarSimuladoHist()" title="Planejar um simulado, uma prova ou um teste para uma data futura">📅 Agendar</button>
+      <button type="button" class="extra-btn" onclick="registrarSimuladoHist()" title="Registrar o resultado de um simulado, prova ou teste que você já fez">+ Registrar resultado</button>
     </div>
   </div>
   <div id="simPainel" style="margin-top:14px"></div>
@@ -1813,17 +1837,96 @@ function registrarSimuladoDeRevisao(questoes, acertos, minutos) {
 function registrarSimuladoHist() {
   const S = window.TrackerMedSimulados;
   if (!S) { location.href = 'simulados.html'; return; }   // simulados.js não carregou (cache antigo)
-  // Segue o dia selecionado na faixa da semana. Simulado é coisa já feita:
-  // com um dia futuro selecionado, o registro nasce com a data de hoje.
+  // Segue o dia selecionado na faixa da semana. Resultado é coisa já feita: um
+  // dia futuro selecionado vira AGENDAMENTO para aquele dia (nunca um resultado
+  // contado hoje); a janela deixa trocar entre "Já fiz" e "Vou fazer".
   const hojeK = todayKey();
-  S.abrir({ tipo: 'simulado', data: (selectedDay && selectedDay < hojeK) ? selectedDay : hojeK });
+  if (selectedDay && selectedDay > hojeK) S.abrir({ modo: 'agendar', tipo: 'simulado', data: selectedDay });
+  else S.abrir({ modo: 'registrar', tipo: 'simulado', data: (selectedDay && selectedDay < hojeK) ? selectedDay : hojeK });
+}
+// Agenda para o dia selecionado se ele for futuro; com hoje (ou um dia que já
+// passou) selecionado, a janela sugere amanhã — dá pra trocar para hoje nela.
+function agendarSimuladoHist() {
+  const S = window.TrackerMedSimulados;
+  if (!S) { location.href = 'simulados.html'; return; }
+  const hojeK = todayKey();
+  S.abrir({ modo: 'agendar', tipo: 'simulado', data: (selectedDay && selectedDay > hojeK) ? selectedDay : undefined });
+}
+// Simulados do dia selecionado: os AGENDADOS para ele (data planejada) e os
+// REALIZADOS nele (data em que foi feito). Cancelados ficam só no painel. O
+// filtro de plano vale para quem tem plano; os sem plano aparecem sempre.
+function simuladosDoDia(dataKey) {
+  const S = window.TrackerMedSimulados;
+  if (!S || !S.statusDe) return [];
+  return S.load().filter(s => {
+    // Questões feitas numa revisão já aparecem na própria revisão do dia.
+    if (s.fromRevisao) return false;
+    if (histFiltro !== 'todos' && s.planoId && s.planoId !== histFiltro) return false;
+    const st = S.statusDe(s);
+    if (st === 'agendado') return S.dataPlanejada(s) === dataKey;
+    if (st === 'realizado') return S.dataDe(s) === dataKey;
+    return false;
+  });
+}
+// Uma linha da lista do dia para um simulado/prova/teste. Agendado: ○ conclui
+// (abre o lançamento do resultado) e ✎ edita o agendamento. Realizado: mostra o
+// aproveitamento e ✎ corrige o resultado.
+function renderSimDiaItem(s) {
+  const S = window.TrackerMedSimulados;
+  const tipo = S.tipoDe(s), T = S.TIPOS[tipo];
+  const id = escHtml(s.id).replace(/&#39;/g, '');
+  const nome = `${T.icon} ${escHtml(s.materia || 'Sem nome')}`;
+  const plano = S.nomePlano(s);
+  const cont = tipo !== 'diagnostico' ? S.nomeConteudo(s) : '';
+  const extras = [];
+  if (plano) extras.push(`${S.iconePlano(s)} ${escHtml(plano)}`);
+  if (cont) extras.push(`${s.conteudoId === S.TODOS ? '📚' : '📖'} ${escHtml(cont)}`);
+  if (S.statusDe(s) === 'agendado') {
+    const ag = s.agenda || {};
+    const hora = S.horaDe(s);
+    const atr = S.atrasado(s);
+    const info = [`${escHtml(T.nome)} agendad${T.a}${atr ? ` · <b>atrasad${T.a}</b> — ainda sem resultado` : ''}`];
+    if (Number(ag.questoes) > 0) info.push(`${Number(ag.questoes)} ${plural(Number(ag.questoes), 'questão prevista', 'questões previstas')}`);
+    const nr = S.nReagendamentos(s);
+    if (nr) info.push(`reagendad${T.a} ${nr}×`);
+    const prev = ag.tempo ? S.fmtTempo(ag.tempo) : '';
+    return `<div class="blk-item sim ag${atr ? ' atr' : ''}">
+      <div class="horario">${hora ? escHtml(hora) : '<span class="sem-hora">sem horário</span>'}</div>
+      <div><div class="nome"><span class="sim-pill">📅 ${atr ? 'atrasado' : 'agendado'}</span>${nome}</div><div class="motivo">${info.concat(extras).join(' · ')}</div></div>
+      <div class="mins"><span class="mins-wrap">${prev ? escHtml(prev) : '—'}<button class="edit-btn" data-sid="${id}" data-act="dia-edit" onclick="abrirSimDoDia('${id}')" title="Editar o agendamento (data, horário, detalhes) ou cancelar">✎</button></span></div>
+      <div></div>
+      <button class="check-btn" data-sid="${id}" data-act="dia-concluir" onclick="abrirSimDoDia('${id}', true)" title="Concluir: registrar o resultado (questões e acertos)" aria-label="Concluir ${escHtml(T.nome)} ${escHtml(s.materia || '')}">○</button>
+    </div>`;
+  }
+  const r = S.resumo(s);
+  const info = [`${escHtml(T.nome)} realizad${T.a}`, `${r.a}/${r.q} acertos`];
+  if (s.tempo && S.fmtTempo(s.tempo) !== '—') info.push('⏱ ' + escHtml(S.fmtTempo(s.tempo)));
+  if (s.agenda && s.agenda.data && s.agenda.data !== s.data) info.push(`📅 planejad${T.a} p/ ${escHtml(S.fmtData(s.agenda.data))}`);
+  else if (s.agenda) info.push('📅 feito na data agendada');
+  return `<div class="blk-item sim res">
+    <div class="horario">✓</div>
+    <div><div class="nome"><span class="sim-pill">✓ realizado</span>${nome}</div><div class="motivo">${info.concat(extras).join(' · ')}</div></div>
+    <div class="mins">${r.pct == null ? '—' : r.pct + '%'}</div>
+    <div></div>
+    <button class="check-btn" data-sid="${id}" data-act="dia-edit" onclick="abrirSimDoDia('${id}')" title="Ver ou corrigir o resultado" aria-label="Editar o resultado de ${escHtml(s.materia || '')}">✎</button>
+  </div>`;
+}
+function abrirSimDoDia(id, concluir) {
+  const S = window.TrackerMedSimulados;
+  if (!S) return;
+  if (!S.get(id)) { render(); return; }
+  S.abrir(concluir ? { id, concluir: true } : { id });
 }
 function montarSimulados() {
   const el = document.getElementById('simPainel');
   const S = window.TrackerMedSimulados;
   if (!el) return;
   if (!S || !S.painel) { el.innerHTML = '<a class="sim-ver" href="simulados.html">Abrir a página de Simulados →</a>'; return; }
-  S.painel(el, { layout: 'largo', max: 6 });
+  S.painel(el, { layout: 'largo', max: 6, maxAgenda: 4 });
+  // Agendou, concluiu, cancelou ou apagou (aqui, em outra aba ou pela nuvem):
+  // a lista do dia e os pontinhos da semana acompanham — mesmo com o
+  // cronômetro rodando, porque foi ação da própria Sarinha.
+  if (S.onChange) S.onChange(() => { render(); });
 }
 
 function toggleFeito(wk, blocoId) {
@@ -2398,7 +2501,12 @@ function render() {
   const excedenteSub = (planMin > 0 && feitosMin > planMin) ? ` · +${fmtHrange(feitosMin - planMin)} além da meta` : '';
   document.getElementById('subHoje').textContent = `${estudoHojeItems.filter(it=>it.b.feito).length} de ${estudoHojeItems.length} ${plural(estudoHojeItems.length, 'sessão', 'sessões')}${revSub}${excedenteSub}`;
   document.getElementById('totPlan').innerHTML = fmtH(planMin/60);
-  document.getElementById('subPlan').textContent = todayItems.length ? `${estudoHojeItems.filter(it=>!it.b.feito).length} pendentes${revHojeItems.length>0?` · ${revHojeItems.filter(it=>!it.b.feito).length} revisões`:''}` : 'nada agendado';
+  const SIMH = window.TrackerMedSimulados;
+  const simAgHoje = SIMH && SIMH.statusDe ? simuladosDoDia(yyyy).filter(s => SIMH.statusDe(s) === 'agendado') : [];
+  const simSub = simAgHoje.length ? `📅 ${SIMH.rotuloAgendados(simAgHoje)}` : '';
+  document.getElementById('subPlan').textContent = todayItems.length
+    ? `${estudoHojeItems.filter(it=>!it.b.feito).length} pendentes${revHojeItems.length>0?` · ${revHojeItems.filter(it=>!it.b.feito).length} revisões`:''}${simSub ? ' · ' + simSub : ''}`
+    : (simSub || 'nada agendado');
 
   // Banner meme: cumpriu ou superou meta diária
   const memeEl = document.getElementById('metaMeme');
@@ -2440,7 +2548,9 @@ function render() {
   // foco são interativos; os demais aparecem em modo leitura (com a origem).
   const plEl = document.getElementById('planList');
   const sess = loadSess();
-  if (todayItems.length === 0 && aulasHoje.length === 0) {
+  // Simulados, provas e testes agendados para o dia ou feitos nele.
+  const simsDia = simuladosDoDia(yyyy);
+  if (todayItems.length === 0 && aulasHoje.length === 0 && simsDia.length === 0) {
     plEl.innerHTML = `<div class="empty-state">Nada ${ehHoje ? 'planejado pra hoje' : 'registrado nesse dia'}. <br><a href="#" onclick="event.preventDefault(); abrirRegistro({ data: selectedDay })">Registrar um estudo</a>, <a href="#" onclick="event.preventDefault(); abrirManual({ data: selectedDay })">reservar uma sessão</a> ou <a href="plannerstudy.html">ir ao planejamento →</a></div>`;
   } else {
     const itens = [];
@@ -2453,8 +2563,15 @@ function render() {
         <div></div><div></div>
       </div>`);
     });
-    // blocos de estudo e revisões agendadas (de todos os planos)
-    todayItems.forEach(it => itens.push(renderTodayItem(it, plansCount)));
+    // blocos de estudo, revisões agendadas (de todos os planos) e simulados do
+    // dia, na ordem do horário (simulado sem horário vai pro fim).
+    const linhasDia = todayItems.map((it, i) => ({ t: parseTime(it.b.ini || '00:00'), i, html: renderTodayItem(it, plansCount) }));
+    const S = window.TrackerMedSimulados;
+    simsDia.forEach((s, i) => {
+      const h = S.statusDe(s) === 'agendado' ? S.horaDe(s) : '';
+      linhasDia.push({ t: h ? parseTime(h) : 99, i: 1000 + i, html: renderSimDiaItem(s) });
+    });
+    linhasDia.sort((a, b) => a.t - b.t || a.i - b.i).forEach(l => itens.push(l.html));
     plEl.innerHTML = itens.join('');
   }
 
@@ -2531,6 +2648,14 @@ function renderSemanaStrip(coll) {
   const items = coll.items.filter(it => histFiltro === 'todos' || it.planoId === histFiltro);
   const byDate = {};
   items.forEach(it => { (byDate[it.date] = byDate[it.date] || []).push(it); });
+  // Simulados, provas e testes agendados (ainda sem resultado), por dia planejado.
+  const simAgPorDia = {};
+  const SIMS = window.TrackerMedSimulados;
+  if (SIMS && SIMS.agendados) SIMS.agendados().forEach(s => {
+    if (histFiltro !== 'todos' && s.planoId && s.planoId !== histFiltro) return;
+    const d = SIMS.dataPlanejada(s);
+    (simAgPorDia[d] = simAgPorDia[d] || []).push(s);
+  });
   let html = `<button type="button" class="sem-nav" onclick="semanaNav(-1)" title="Semana anterior">‹</button>`;
   for (let i = 0; i < 7; i++) {
     const d = addDays(monday, i);
@@ -2541,10 +2666,12 @@ function renderSemanaStrip(coll) {
     const done = est.reduce((s, it) => s + getStudiedMin(it.b), 0);
     const pend = est.filter(it => !it.b.feito && getPlannedMin(it.b) > getStudiedMin(it.b)).length;
     const revs = dia.filter(it => it.isRev && !it.b.feito).length;
+    const simsAg = simAgPorDia[k] || [];
     const pct = plan > 0 ? Math.min(100, Math.round(done / plan * 100)) : (done > 0 ? 100 : 0);
     const cls = ['sem-dia', k === selectedDay ? 'sel' : '', k === hojeK ? 'hoje' : '', k < hojeK ? 'passado' : ''].join(' ').trim();
     const dots = (pend && k < hojeK ? '<span class="dot pend" title="sessão pendente"></span>' : '')
       + (revs ? '<span class="dot rev" title="revisão agendada"></span>' : '')
+      + (simsAg.length ? `<span class="dot sim" title="${escHtml(SIMS.rotuloAgendados(simsAg))}"></span>` : '')
       + (plan > 0 && done >= plan ? '<span class="dot ok" title="meta do dia cumprida"></span>' : '');
     html += `<button type="button" class="${cls}" onclick="selecionarDia('${k}')" title="${k === hojeK ? 'Hoje' : fmtDiaCurto(k)}">
       <span class="sd-dia">${DIAS_LBL[d.getDay()]}${k === hojeK ? ' · hoje' : ''}</span>

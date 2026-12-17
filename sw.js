@@ -4,7 +4,7 @@
  * pro cache sem conexão; fontes do Google ficam em cache de runtime após o
  * primeiro uso. Ao publicar mudanças, subir a versão abaixo troca o cache.
  */
-const VERSION = 'trackermed-v15';
+const VERSION = 'trackermed-v16';
 const CORE = [
   './',
   'index.html',
@@ -28,7 +28,7 @@ const CORE = [
   // (simulados.html, plannerstudy.html e historico.html). Pedido com ?v=N pelas
   // páginas — ao mexer nele, subir o N nas três e aqui.
   'simulados.js',
-  'simulados.js?v=2',
+  'simulados.js?v=3',
   'pwa.js',
   'sync.js',
   'favicon.png',

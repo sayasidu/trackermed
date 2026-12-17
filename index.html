@@ -671,7 +671,9 @@ a.hm-sess:hover { transform: translateX(2px); border-color: var(--cobalt); box-s
 
     // Desempenho: agregados de todo o histórico (simulados e erros já são
     // registros únicos, compartilhados entre os planos)
-    const sims = loadJSON(SIM_KEY, []);
+    // Só resultados: simulado/prova/teste apenas agendado (ou cancelado) ainda
+    // não tem questões feitas — ver "agendamento" em simulados.js.
+    const sims = loadJSON(SIM_KEY, []).filter(s => s && s.status !== 'agendado' && s.status !== 'cancelado');
     const erros = loadJSON(ERR_KEY, []);
 
     document.getElementById('pHorasVal').innerHTML = durHTML(totalMin);

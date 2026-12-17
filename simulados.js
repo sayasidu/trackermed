@@ -13,11 +13,27 @@
  * de mudança" mais abaixo.
  *
  * Shape de um registro. Os campos novos são opcionais — registros antigos, sem
- * `tipo`, valem como 'simulado':
- *   { id, tipo: 'simulado' | 'prova' | 'diagnostico', materia, questoes,
- *     acertos, tempo: 'HH:MM' | '', data: 'YYYY-MM-DD', planoId, planoNome,
- *     conteudoId, conteudoNome, ts,
- *     areas?: [{ nome, questoes, acertos }] }      // só no diagnóstico
+ * `tipo`, valem como 'simulado', e sem `status`, como realizados:
+ *   { id, tipo: 'simulado' | 'prova' | 'teste' | 'diagnostico', materia,
+ *     questoes, acertos, tempo: 'HH:MM' | '', data: 'YYYY-MM-DD', planoId,
+ *     planoNome, conteudoId, conteudoNome, ts,
+ *     areas?: [{ nome, questoes, acertos }],       // só no diagnóstico
+ *     status?: 'agendado' | 'realizado' | 'cancelado',
+ *     realizadoEm?: ts,                             // quando o resultado foi lançado
+ *     agenda?: {                                    // só em quem nasceu agendado
+ *       criadoEm: ts, data: 'YYYY-MM-DD' (data planejada; a última, se mudou),
+ *       dataOriginal: 'YYYY-MM-DD', hora: 'HH:MM' | '',
+ *       questoes: n | null, tempo: 'HH:MM' | '',    // previstos (opcionais)
+ *       eventos: [{ em: ts, acao: 'agendado' | 'reagendado' | 'cancelado' |
+ *                   'reaberto' | 'concluido', de?, para?, data? }] } }
+ *
+ * Agendamento: um simulado, prova, teste ou diagnóstico pode ser marcado para
+ * uma data futura. Enquanto está 'agendado' (ou 'cancelado') ele NÃO é um
+ * resultado: questoes/acertos ficam em 0, `data` é a data planejada, e nenhuma
+ * conta (painel, página Simulados, Home, Dashboard, diagnóstico) o inclui — use
+ * `realizado(s)` / `realizados()`. Ao concluir, o MESMO registro (mesmo id) vira
+ * 'realizado' com o desempenho e a data em que foi feito; o bloco `agenda`
+ * continua lá, com o log do planejamento (agendado, reagendado, concluído).
  *
  * `conteudoId === '__todos__'` é a opção "Todos os conteúdos" (simulado ou
  * prova que cobre várias disciplinas). No diagnóstico, `questoes`/`acertos`
@@ -41,10 +57,19 @@
   // Com menos questões que isso o percentual de uma área oscila demais.
   const AMOSTRA_MIN = 10;
 
+  // `nome` é a forma minúscula usada nas frases; `a` é o artigo (o simulado,
+  // a prova, o teste, o diagnóstico).
   const TIPOS = {
-    simulado:    { label: 'Simulado',    icon: '📝' },
-    prova:       { label: 'Prova',       icon: '🎓' },
-    diagnostico: { label: 'Diagnóstico', icon: '🩺' }
+    simulado:    { label: 'Simulado',    icon: '📝', nome: 'simulado',    nomes: 'simulados',    a: 'o' },
+    prova:       { label: 'Prova',       icon: '🎓', nome: 'prova',       nomes: 'provas',       a: 'a' },
+    teste:       { label: 'Teste',       icon: '✏️', nome: 'teste',       nomes: 'testes',       a: 'o' },
+    diagnostico: { label: 'Diagnóstico', icon: '🩺', nome: 'diagnóstico', nomes: 'diagnósticos', a: 'o' }
+  };
+  // Situação de um registro. Sem `status` = realizado (registros antigos).
+  const STATUS = {
+    agendado:  { label: 'Agendado',  icon: '📅' },
+    realizado: { label: 'Realizado', icon: '✓' },
+    cancelado: { label: 'Cancelado', icon: '✕' }
   };
   const PLANO_ICON = { semestre: '🎓', residencia: '🏥', enamed: '📋', objetivo: '📌' };
 
@@ -89,9 +114,19 @@
     const d = new Date();
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
   }
+  // Dia (YYYY-MM-DD) de um timestamp — também no fuso de Cuiabá, para casar
+  // com hoje() (um registro feito às 23h30 de lá não vira "amanhã" num aparelho
+  // em outro fuso).
   function isoDeTs(ts) {
     const d = new Date(Number(ts) || 0);
     if (isNaN(d.getTime()) || !ts) return '';
+    const T = window.TrackerMedTime;
+    if (T && typeof T.parts === 'function') {
+      try {
+        const p = T.parts(d);
+        if (p && p.year && p.month && p.day) return p.year + '-' + pad2(p.month) + '-' + pad2(p.day);
+      } catch (e) {}
+    }
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
   }
   const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -116,6 +151,47 @@
     if (h && m) return `${h}h ${pad2(m)}min`;
     if (h) return `${h}h`;
     return `${m}min`;
+  }
+  // Datas como dias de calendário (meio-dia UTC): somar e subtrair dias não
+  // escorrega com horário de verão nem com o fuso do aparelho.
+  const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+  const isoValido = iso => ISO_RE.test(iso || '');
+  function utcDe(iso) {
+    const m = ISO_RE.exec(iso || '');
+    return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12) : NaN;
+  }
+  function somarDias(iso, n) {
+    const t = utcDe(iso);
+    if (isNaN(t)) return '';
+    const d = new Date(t + n * 86400000);
+    return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+  }
+  // Dias de `de` até `ate` (positivo = `ate` no futuro).
+  function diasEntre(de, ate) {
+    const a = utcDe(de), b = utcDe(ate);
+    return (isNaN(a) || isNaN(b)) ? null : Math.round((b - a) / 86400000);
+  }
+  const DIAS_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  // '2026-12-19' → 'sáb, 19 dez'
+  function fmtDataSemana(iso, opts) {
+    const t = utcDe(iso);
+    if (isNaN(t)) return '';
+    return DIAS_SEM[new Date(t).getUTCDay()] + ', ' + fmtData(iso, opts);
+  }
+  // Distância de hoje em palavras: 'hoje', 'amanhã', 'em 3 dias', 'ontem', 'há 2 dias'.
+  function fmtRelativo(iso) {
+    const n = diasEntre(hoje(), iso);
+    if (n == null) return '';
+    if (n === 0) return 'hoje';
+    if (n === 1) return 'amanhã';
+    if (n === -1) return 'ontem';
+    return n > 0 ? `em ${n} dias` : `há ${-n} dias`;
+  }
+  // 'HH:MM' válido (00:00–23:59) ou ''.
+  function horaValida(h) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(h || '').trim());
+    if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return '';
+    return pad2(Number(m[1])) + ':' + m[2];
   }
 
   // ---- dados --------------------------------------------------------------
@@ -148,8 +224,69 @@
     list.splice(Math.min(removido.indice, list.length), 0, removido.registro);
     save(list);
   }
+  // Troca um registro pela versão guardada (o "Desfazer" de concluir/cancelar).
+  function substituir(rec) {
+    if (!rec || !rec.id) return;
+    const list = load();
+    const i = list.findIndex(s => s.id === rec.id);
+    if (i >= 0) list[i] = rec; else list.unshift(rec);
+    save(list);
+  }
   const tipoDe = s => (s && TIPOS[s.tipo]) ? s.tipo : 'simulado';
   const dataDe = s => (s && s.data) || isoDeTs(s && s.ts);
+
+  // ---- agendamento ----------------------------------------------------------
+  // Só o que foi realizado é resultado: é o que entra em média, questões,
+  // classificação, diagnóstico, Home e Dashboard.
+  const statusDe = s => (s && (s.status === 'agendado' || s.status === 'cancelado')) ? s.status : 'realizado';
+  const realizado = s => statusDe(s) === 'realizado';
+  const realizados = list => (list || load()).filter(realizado);
+  // Data planejada (a atual) e horário de um agendamento.
+  const dataPlanejada = s => (s && s.agenda && isoValido(s.agenda.data)) ? s.agenda.data : dataDe(s);
+  const horaDe = s => (s && s.agenda && horaValida(s.agenda.hora)) || '';
+  // Agendado com a data já passada e sem resultado lançado.
+  const atrasado = s => statusDe(s) === 'agendado' && dataPlanejada(s) < hoje();
+  // Agendados do mais próximo ao mais distante (os atrasados primeiro).
+  function ordenarAgenda(list) {
+    return list.slice().sort((x, y) =>
+      String(dataPlanejada(x)).localeCompare(String(dataPlanejada(y))) ||
+      String(horaDe(x) || '99').localeCompare(String(horaDe(y) || '99')) ||
+      (Number(x.ts) || 0) - (Number(y.ts) || 0));
+  }
+  const agendados = list => ordenarAgenda((list || load()).filter(s => statusDe(s) === 'agendado'));
+  const cancelados = list => ordenarAgenda((list || load()).filter(s => statusDe(s) === 'cancelado')).reverse();
+  // Agendados de um dia (data planejada) — para o Histórico e o Planejamento.
+  const agendadosDoDia = (iso, list) => agendados(list).filter(s => dataPlanejada(s) === iso);
+  // '1 prova agendada', '2 simulados agendados', '3 agendamentos' (tipos mistos).
+  function rotuloAgendados(list) {
+    const n = (list || []).length;
+    if (!n) return '';
+    const tipos = new Set(list.map(tipoDe));
+    if (tipos.size > 1) return `${n} ${plural(n, 'agendamento', 'agendamentos')}`;
+    const t = TIPOS[[...tipos][0]];
+    return n === 1 ? `1 ${t.nome} agendad${t.a}` : `${n} ${t.nomes} agendad${t.a}s`;
+  }
+  // Vezes que a data mudou depois de marcada.
+  const nReagendamentos = s => ((s && s.agenda && Array.isArray(s.agenda.eventos)) ? s.agenda.eventos : []).filter(ev => ev && ev.acao === 'reagendado').length;
+  function evento(acao, extra) { return Object.assign({ em: Date.now(), acao }, extra || {}); }
+  function comEvento(agenda, ev) {
+    const a = Object.assign({}, agenda || {});
+    a.eventos = (Array.isArray(a.eventos) ? a.eventos.slice() : []).concat([ev]);
+    return a;
+  }
+  // Cancela um agendamento sem apagar: ele fica guardado (com o log) e pode
+  // ser reagendado. Oferece "Desfazer".
+  function cancelar(id) {
+    const list = load();
+    const i = list.findIndex(s => s.id === id);
+    if (i < 0 || statusDe(list[i]) !== 'agendado') return false;
+    const antes = list[i];
+    list[i] = Object.assign({}, antes, { status: 'cancelado', agenda: comEvento(antes.agenda, evento('cancelado')) });
+    if (!save(list)) { toast('Não foi possível salvar — o armazenamento do navegador está cheio ou bloqueado.'); return false; }
+    const t = TIPOS[tipoDe(antes)];
+    toast(`Agendamento cancelado — ${t.a} ${t.nome} continua guardad${t.a} em "cancelados".`, { acao: { rotulo: 'Desfazer', fn: () => substituir(antes) } });
+    return true;
+  }
 
   // Números seguros de um registro (acertos nunca passa do total).
   function resumo(s) {
@@ -247,9 +384,10 @@
       melhor: ranking[ranking.length - 1] || null
     };
   }
-  // Diagnósticos do mais antigo para o mais novo.
+  // Diagnósticos realizados, do mais antigo para o mais novo (um diagnóstico só
+  // agendado ainda não tem áreas nem resultado).
   function diagnosticos() {
-    return load().filter(s => tipoDe(s) === 'diagnostico').sort((x, y) =>
+    return realizados().filter(s => tipoDe(s) === 'diagnostico').sort((x, y) =>
       String(dataDe(x)).localeCompare(String(dataDe(y))) || (Number(x.ts) || 0) - (Number(y.ts) || 0));
   }
   // Série do aproveitamento geral e, por área (casada pelo nome), do primeiro
@@ -277,6 +415,18 @@
   function chipTipo(tipo) {
     const t = TIPOS[tipo] || TIPOS.simulado;
     return `<span class="tms-chip ${esc(tipo)}">${t.icon} ${esc(t.label)}</span>`;
+  }
+  // Situação de um registro na agenda: Agendado · Hoje · Atrasado · Cancelado ·
+  // Realizado. Atrasado e Hoje são calculados (data planejada × hoje).
+  function chipStatus(s) {
+    const st = statusDe(s);
+    if (st === 'agendado') {
+      if (atrasado(s)) return '<span class="tms-st atrasado"><i aria-hidden="true">!</i>Atrasado</span>';
+      if (dataPlanejada(s) === hoje()) return '<span class="tms-st hoje"><i aria-hidden="true">📅</i>Hoje</span>';
+      return '<span class="tms-st agendado"><i aria-hidden="true">📅</i>Agendado</span>';
+    }
+    if (st === 'cancelado') return '<span class="tms-st cancelado"><i aria-hidden="true">✕</i>Cancelado</span>';
+    return '<span class="tms-st realizado"><i aria-hidden="true">✓</i>Realizado</span>';
   }
   function chipNivel(nivel) {
     const n = NIVEIS[nivel];
@@ -308,13 +458,16 @@
 .tms-x:hover { color: var(--text); background: var(--surface-soft); }
 .tms-field { margin-bottom: 14px; min-width: 0; }
 .tms-field > label, .tms-lbl { display: block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: var(--text-mute); margin-bottom: 6px; }
-.tms-box input[type="text"], .tms-box input[type="number"], .tms-box input[type="date"], .tms-box select { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); color: var(--text); font: inherit; font-size: 14px; transition: border-color .2s, box-shadow .2s; }
+.tms-box input[type="text"], .tms-box input[type="number"], .tms-box input[type="date"], .tms-box input[type="time"], .tms-box select { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); color: var(--text); font: inherit; font-size: 14px; transition: border-color .2s, box-shadow .2s; }
 .tms-box input:focus, .tms-box select:focus { outline: none; border-color: var(--cobalt); box-shadow: var(--ring, 0 0 0 3px rgba(194,37,92,.3)); }
 .tms-box button:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
 .tms-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .tms-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
 .tms-hint { font-size: 12px; color: var(--text-mute); margin-top: 6px; line-height: 1.45; }
-.tms-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tms-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tms-seg.tms-modo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tms-modo button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px; line-height: 1.25; }
+.tms-modo button small { font-size: 11px; font-weight: 500; opacity: .85; }
 .tms-seg button { padding: 10px 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); color: var(--text-soft); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color .15s, background-color .15s, color .15s; }
 .tms-seg button:hover:not(:disabled):not(.active) { border-color: var(--cobalt); color: var(--cobalt); }
 .tms-seg button.active { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
@@ -353,9 +506,35 @@
 .tms-tag.sensacional { background: var(--acid); color: var(--ink); }
 .tms-erro { display: none; margin-top: 10px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--tms-crit); background: var(--surface-soft); color: var(--text); font-size: 13px; }
 .tms-erro.on { display: block; }
+.tms-erro button { display: inline-block; margin: 8px 0 0; border: 1px solid var(--cobalt); background: transparent; color: var(--cobalt); font: inherit; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.tms-erro button:hover { background: var(--cobalt); color: #fff; }
+.tms-ag-campos { margin-top: 2px; }
+.tms-ag-aviso { margin: 0 0 14px; padding: 12px 14px; border: 1px dashed var(--cobalt); border-radius: 8px; background: var(--surface-soft); font-size: 13px; color: var(--text-soft); line-height: 1.5; }
+.tms-ag-aviso b { color: var(--text); font-weight: 600; }
+.tms-hist { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); }
+.tms-hist .tms-lbl { margin-bottom: 8px; }
+.tms-hist ol { list-style: none; margin: 0; padding: 0 0 0 4px; display: flex; flex-direction: column; gap: 6px; }
+.tms-hist li { position: relative; padding-left: 18px; font-size: 12.5px; color: var(--text-soft); line-height: 1.45; }
+.tms-hist li::before { content: ""; position: absolute; left: 0; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--cobalt); }
+.tms-hist li.cancelado::before { background: var(--text-mute); }
+.tms-hist li.concluido::before { background: var(--tms-good); }
+.tms-hist li:not(:last-child)::after { content: ""; position: absolute; left: 3.5px; top: 15px; bottom: -8px; width: 1px; background: var(--border); }
+.tms-hist li b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.tms-st { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; white-space: nowrap; border: 1px dashed var(--cobalt); color: var(--cobalt); background: transparent; }
+.tms-st i { font-style: normal; font-size: 10px; line-height: 1; }
+.tms-st.hoje { border-style: solid; background: var(--cobalt); color: #fff; }
+.tms-st.atrasado { border: 1px solid var(--tms-warn); color: var(--tms-warn); }
+.tms-st.atrasado i { display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; border-radius: 50%; background: var(--tms-warn); color: var(--tms-on); font-weight: 800; font-size: 9px; }
+.tms-st.cancelado { border: 1px solid var(--border); color: var(--text-mute); }
+.tms-st.realizado { border: 1px solid var(--tms-good); color: var(--tms-good); }
+[data-theme="dark"] .tms-st.agendado { border-color: var(--acid); color: var(--acid); }
+[data-theme="dark"] .tms-st.hoje { background: var(--acid); border-color: var(--acid); color: var(--ink); }
 .tms-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
 .tms-cancel { background: transparent; border: 1px solid var(--border); color: var(--text); padding: 10px 18px; font: inherit; font-size: 13px; border-radius: 8px; cursor: pointer; }
 .tms-cancel:hover { border-color: var(--text); }
+.tms-cancel-ag { margin-right: auto; background: transparent; border: 0; color: var(--tms-crit); padding: 10px 4px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.tms-cancel-ag:hover { text-decoration-thickness: 2px; }
+.tms-cancel-ag[hidden] { display: none; }
 .tms-save { background-image: var(--grad-brand, linear-gradient(120deg, #C2255C, #7C5CFC)); color: #fff; border: 0; padding: 10px 22px; font: inherit; font-size: 13px; font-weight: 600; border-radius: 8px; cursor: pointer; box-shadow: var(--sh-glow, none); transition: transform .2s, box-shadow .2s; }
 .tms-save:hover { transform: translateY(-2px); }
 @media (max-width: 600px) {
@@ -364,7 +543,9 @@
   .tms-box h2 { font-size: 22px; }
   .tms-row2 { grid-template-columns: 1fr; gap: 0; }
   .tms-row3 { gap: 8px; }
+  .tms-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tms-seg button { font-size: 12px; padding: 10px 2px; }
+  .tms-modo button small { font-size: 10.5px; }
   .tms-area-head { display: none; }
   .tms-area { grid-template-columns: repeat(3, minmax(0, 1fr)) 52px; gap: 6px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; }
   .tms-area .tms-nome { grid-column: 1 / 4; }
@@ -374,7 +555,9 @@
   .tms-area-total { grid-template-columns: minmax(0, 1fr) auto auto auto auto; gap: 10px; }
   .tms-area-total span:last-child { display: none; }
   .tms-actions { position: sticky; bottom: -18px; background: var(--surface); margin: 18px -18px -18px; padding: 12px 18px 16px; }
+  .tms-actions { flex-wrap: wrap; }
   .tms-actions button { flex: 1; }
+  .tms-actions .tms-cancel-ag { flex: 1 1 100%; order: 3; padding: 4px; }
 }
 .tms-painel { min-width: 0; }
 .tms-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
@@ -414,6 +597,38 @@
 .tms-p-link { font-size: 12px; font-weight: 600; color: var(--cobalt); text-decoration: none; }
 .tms-p-link:hover { text-decoration: underline; }
 .tms-painel button:focus-visible, .tms-painel a:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+.tms-sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; margin: 0 0 8px; }
+.tms-sec-t { margin: 0; font-family: inherit; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--text-soft); }
+.tms-sec-n { font-size: 11px; color: var(--text-mute); }
+.tms-ag { margin: 0 0 16px; }
+.tms-ag-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.tms-ag-item { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 4px 12px; padding: 10px 12px; border: 1px dashed var(--cobalt); border-radius: 10px; background: var(--surface); min-width: 0; }
+.tms-ag-item.hoje { border-style: solid; box-shadow: inset 3px 0 0 var(--cobalt); }
+.tms-ag-item.atrasado { border: 1px solid var(--tms-warn); box-shadow: inset 3px 0 0 var(--tms-warn); }
+.tms-ag-item.cancelado { border: 1px solid var(--border); background: var(--surface-soft); }
+.tms-ag-item.cancelado .tms-p-nome { text-decoration: line-through; color: var(--text-soft); }
+.tms-ag-dt { grid-row: 1 / 3; align-self: start; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 2px; border-radius: 8px; background: var(--surface-soft); text-align: center; line-height: 1.1; }
+.tms-ag-item.cancelado .tms-ag-dt { background: var(--surface); }
+.tms-ag-dt small { font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--text-mute); }
+.tms-ag-dt b { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; }
+.tms-ag-info { min-width: 0; }
+.tms-ag-top { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 5px; }
+.tms-ag-item .tms-p-sub { margin: 3px 0 0; }
+.tms-ag-item .tms-p-acts { grid-column: 1 / -1; margin-top: 6px; }
+.tms-ag-item .tms-p-acts button { white-space: nowrap; padding-left: 4px; padding-right: 4px; }
+.tms-p-acts button[data-act="concluir"] { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+.tms-p-acts button[data-act="concluir"]:hover { filter: brightness(1.1); }
+.tms-p-acts button[data-act="cancelar"]:hover { border-color: var(--text); color: var(--text); }
+.tms-p-acts button[data-act="reabrir"]:hover { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+.tms-ag-vazio { font-size: 12px; color: var(--text-mute); padding: 10px 12px; border: 1px dashed var(--border); border-radius: 10px; line-height: 1.45; }
+.tms-ag-vazio b { color: var(--text); font-weight: 600; }
+.tms-ag-pe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+.tms-ag-canc { margin-top: 8px; }
+.tms-p-item .tms-p-plan { color: var(--cobalt); }
+[data-theme="dark"] .tms-ag-item:not(.atrasado):not(.cancelado) { border-color: var(--acid); }
+[data-theme="dark"] .tms-ag-item.hoje { box-shadow: inset 3px 0 0 var(--acid); }
+[data-theme="dark"] .tms-p-acts button[data-act="concluir"] { background: var(--acid); border-color: var(--acid); color: var(--ink); }
+[data-theme="dark"] .tms-p-item .tms-p-plan { color: var(--acid); }
 [data-theme="dark"] .tms-p-diag .go, [data-theme="dark"] .tms-p-link, [data-theme="dark"] .tms-p-mais:hover { color: var(--acid); }
 [data-theme="dark"] .tms-p-mais:hover, [data-theme="dark"] .tms-painel button:focus-visible, [data-theme="dark"] .tms-painel a:focus-visible { border-color: var(--acid); outline-color: var(--acid); }
 @media (pointer: coarse) { .tms-p-acts button, .tms-p-mais { min-height: 36px; } }
@@ -433,6 +648,11 @@
   .tms-painel--largo .tms-p-sub span + span::before { content: " · "; }
   .tms-painel--largo .tms-p-acts { grid-area: acts; }
   .tms-painel--largo .tms-p-acts button { flex: none; padding: 7px 12px; border-radius: 6px; }
+  .tms-painel--largo .tms-ag-item { grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; column-gap: 16px; padding: 10px 16px 10px 12px; }
+  .tms-painel--largo .tms-ag-dt { grid-row: auto; align-self: stretch; }
+  .tms-painel--largo .tms-ag-item .tms-p-acts { grid-column: auto; margin-top: 0; }
+  .tms-painel--largo .tms-ag-item .tms-p-sub span { display: inline; }
+  .tms-painel--largo .tms-ag-item .tms-p-sub span + span::before { content: " · "; }
 }`;
   function ensureStyle() {
     if (document.getElementById('tmsStyle')) return;
@@ -443,7 +663,9 @@
   }
 
   // ---- modal de registro ----------------------------------------------------
-  const st = { id: null, rec: null, tipo: 'simulado', travado: false, foco: null, opts: {} };
+  // modo: 'registrar' (resultado de algo já feito) ou 'agendar' (planejar uma
+  // data). Concluir um agendamento = abrir o registro dele em 'registrar'.
+  const st = { id: null, rec: null, tipo: 'simulado', modo: 'registrar', podeTrocarModo: true, foco: null, opts: {} };
   let modal = null;
   const $ = id => document.getElementById(id);
 
@@ -455,6 +677,10 @@
     prova: {
       nome: 'Matéria ou nome da prova *', ph: 'ex: P1 de Cardiologia, Prova antiga de Pediatria…',
       dica: 'Prova da faculdade, de residência ou antiga, resolvida como treino.'
+    },
+    teste: {
+      nome: 'Matéria ou nome do teste *', ph: 'ex: Teste de ECG, Quiz de Farmacologia, Bateria de 20 questões…',
+      dica: 'Teste rápido, quiz ou bateria curta de questões, feito como treino.'
     },
     diagnostico: {
       nome: 'Nome do diagnóstico *', ph: 'ex: Diagnóstico inicial, Diagnóstico do 8º semestre…',
@@ -474,11 +700,20 @@
   <h2 id="tmsTitulo"></h2>
   <p class="tms-sub" id="tmsSub"></p>
   <form id="tmsForm" novalidate>
+    <div class="tms-field" id="tmsModoWrap">
+      <span class="tms-lbl" id="tmsModoLbl">Situação</span>
+      <div class="tms-seg tms-modo" id="tmsModo" role="radiogroup" aria-labelledby="tmsModoLbl">
+        <button type="button" role="radio" data-modo="registrar">✓ Já fiz<small id="tmsModoRegSub">registrar o resultado</small></button>
+        <button type="button" role="radio" data-modo="agendar">📅 Vou fazer<small id="tmsModoAgSub">agendar para uma data</small></button>
+      </div>
+    </div>
+    <div class="tms-hist" id="tmsHist" hidden></div>
     <div class="tms-field">
       <span class="tms-lbl" id="tmsTipoLbl">Tipo</span>
       <div class="tms-seg" id="tmsSeg" role="radiogroup" aria-labelledby="tmsTipoLbl">
         <button type="button" role="radio" data-tipo="simulado">${TIPOS.simulado.icon} Simulado</button>
         <button type="button" role="radio" data-tipo="prova">${TIPOS.prova.icon} Prova</button>
+        <button type="button" role="radio" data-tipo="teste">${TIPOS.teste.icon} Teste</button>
         <button type="button" role="radio" data-tipo="diagnostico">${TIPOS.diagnostico.icon} Diagnóstico</button>
       </div>
       <div class="tms-hint" id="tmsTipoDica"></div>
@@ -498,6 +733,23 @@
         <select id="tmsCont"></select>
       </div>
     </div>
+    <div class="tms-ag-campos" id="tmsAgCampos" hidden>
+      <div class="tms-row2">
+        <div class="tms-field"><label for="tmsAgData">Data planejada *</label><input type="date" id="tmsAgData"></div>
+        <div class="tms-field"><label for="tmsAgHora">Horário (opcional)</label><input type="time" id="tmsAgHora" step="300"></div>
+      </div>
+      <div class="tms-row2">
+        <div class="tms-field"><label for="tmsAgQ">Questões previstas (opcional)</label><input type="number" id="tmsAgQ" min="1" step="1" inputmode="numeric" placeholder="ex: 100"></div>
+        <div class="tms-field">
+          <span class="tms-lbl" id="tmsAgTempoLbl">Duração prevista (opcional)</span>
+          <div class="tms-tempo" role="group" aria-labelledby="tmsAgTempoLbl">
+            <input type="number" id="tmsAgH" min="0" max="23" step="1" inputmode="numeric" placeholder="0" aria-label="Horas previstas"><span>h</span>
+            <input type="number" id="tmsAgM" min="0" max="59" step="1" inputmode="numeric" placeholder="00" aria-label="Minutos previstos"><span>min</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="tmsResultado">
     <div id="tmsSimples">
       <div class="tms-row3">
         <div class="tms-field"><label for="tmsQ">Questões *</label><input type="number" id="tmsQ" min="1" step="1" inputmode="numeric" placeholder="ex: 60"></div>
@@ -524,12 +776,14 @@
           <input type="number" id="tmsM" min="0" max="59" step="1" inputmode="numeric" placeholder="00" aria-label="Minutos"><span>min</span>
         </div>
       </div>
-      <div class="tms-field"><label for="tmsData">Data</label><input type="date" id="tmsData"></div>
+      <div class="tms-field"><label for="tmsData" id="tmsDataLbl">Data</label><input type="date" id="tmsData"></div>
+    </div>
     </div>
     <div class="tms-preview" id="tmsPreview" aria-live="polite"></div>
     <div class="tms-erro" id="tmsErro" role="alert"></div>
     <div class="tms-actions">
-      <button type="button" class="tms-cancel" data-tms="fechar">Cancelar</button>
+      <button type="button" class="tms-cancel-ag" data-tms="cancelar-ag" id="tmsCancelarAg" hidden title="Tira da agenda sem apagar — dá pra reagendar depois">Cancelar agendamento</button>
+      <button type="button" class="tms-cancel" data-tms="fechar" id="tmsFechar">Cancelar</button>
       <button type="submit" class="tms-save" id="tmsSalvar">Salvar</button>
     </div>
   </form>
@@ -540,9 +794,25 @@
     modal.addEventListener('click', e => {
       // Fecha só se o clique começou e terminou no fundo (arrastar texto não fecha).
       if (e.target === modal && modal._alvoDown === modal) { fechar(); return; }
-      const b = e.target.closest('[data-tms], [data-tipo], [data-preset]');
+      const b = e.target.closest('[data-tms], [data-tipo], [data-preset], [data-modo]');
       if (!b || !modal.contains(b)) return;
-      if (b.dataset.tipo) { if (!b.disabled) setTipo(b.dataset.tipo); }
+      if (b.dataset.modo) setModo(b.dataset.modo);
+      else if (b.dataset.tipo) { if (!b.disabled) setTipo(b.dataset.tipo); }
+      else if (b.dataset.tms === 'cancelar-ag') {
+        // Cancela pela própria janela (o aviso traz o "Desfazer"). Cancela antes
+        // de fechar: as telas se redesenham primeiro e o foco volta para um
+        // botão que ainda existe.
+        const id = st.id;
+        if (id) cancelar(id);
+        fechar();
+      }
+      else if (b.dataset.tms === 'ir-agendar') {
+        // "Essa data ainda não chegou": leva a data digitada para o agendamento.
+        const d = $('tmsData').value;
+        if (isoValido(d) && d >= hoje()) $('tmsAgData').value = d;
+        setModo('agendar');
+        $('tmsAgData').focus();
+      }
       else if (b.dataset.preset) aplicarPreset(b.dataset.preset);
       else if (b.dataset.tms === 'fechar') fechar();
       else if (b.dataset.tms === 'add-area') { addArea({}, true); atualizar(); }
@@ -576,6 +846,10 @@
       sincronizar($('tmsQ'), $('tmsA'), $('tmsE'), id === 'tmsE' ? 'e' : id === 'tmsQ' ? 'q' : 'a');
       atualizar();
     }));
+    ['tmsData', 'tmsAgData', 'tmsAgHora', 'tmsAgQ', 'tmsAgH', 'tmsAgM'].forEach(id => {
+      $(id).addEventListener('input', atualizar);
+      $(id).addEventListener('change', atualizar);
+    });
     $('tmsAreas').addEventListener('input', e => {
       const row = e.target.closest('.tms-area');
       if (!row) return;
@@ -742,6 +1016,57 @@
   // ---- prévia ao vivo --------------------------------------------------------
   function atualizar() {
     mostrarErro('');
+    if (st.modo === 'agendar') { previewAgenda(); return; }
+    previewResultado();
+    // Resultado com data no futuro não existe: aponta o caminho do agendamento.
+    const d = $('tmsData').value;
+    if (dataFuturaBloqueada(d)) {
+      const box = $('tmsPreview');
+      box.className = 'tms-preview';
+      box.innerHTML = `<strong style="color:var(--text)">📅 ${esc(fmtDataSemana(d))} ainda não chegou.</strong> Resultado só se registra depois de feito — para planejar, ` +
+        (st.podeTrocarModo ? 'escolha <strong style="color:var(--text)">Vou fazer · agendar</strong> lá em cima.' : 'use <strong style="color:var(--text)">📅 Agendar</strong>.');
+    }
+  }
+  // Registrar resultado numa data futura: só é aceito se a data já era essa
+  // (registro antigo que tinha data adiantada — não trava a edição dele).
+  function dataFuturaBloqueada(d) {
+    if (!isoValido(d) || d <= hoje()) return false;
+    return !(st.rec && realizado(st.rec) && st.rec.data === d);
+  }
+  // Agendar para uma data que já passou: só se for a data que ele já tinha
+  // (editar outro detalhe de um agendamento atrasado não obriga a mudar a data).
+  function dataPassadaBloqueada(d) {
+    if (!isoValido(d) || d >= hoje()) return false;
+    return !(st.rec && statusDe(st.rec) === 'agendado' && dataPlanejada(st.rec) === d);
+  }
+  function tempoDeCampos(hEl, mEl) {
+    if (invalido(hEl) || invalido(mEl) || intDe(hEl) > 23 || intDe(mEl) > 59) return null;
+    const h = intDe(hEl) || 0, m = intDe(mEl) || 0;
+    return (h || m) ? pad2(h) + ':' + pad2(m) : '';
+  }
+  function previewAgenda() {
+    const box = $('tmsPreview');
+    const d = $('tmsAgData').value;
+    if (!isoValido(d)) { box.className = 'tms-preview'; box.textContent = 'Escolha a data em que pretende fazer — hoje ou uma data futura.'; return; }
+    if (d < hoje()) {
+      box.className = 'tms-preview';
+      box.innerHTML = dataPassadaBloqueada(d)
+        ? '<span style="color:var(--tms-crit)">Essa data já passou.</span> Para agendar, escolha hoje ou uma data futura — se você já fez, marque <strong style="color:var(--text)">Já fiz</strong> e registre o resultado.'
+        : `<strong style="color:var(--tms-warn)">Atrasado desde ${esc(fmtDataSemana(d))}.</strong> Escolha uma nova data — ou, se já fez, marque <strong style="color:var(--text)">Já fiz</strong> e registre o resultado.`;
+      return;
+    }
+    const hora = horaValida($('tmsAgHora').value);
+    const q = intDe($('tmsAgQ'));
+    const tempo = tempoDeCampos($('tmsAgH'), $('tmsAgM'));
+    const prev = [];
+    if (q > 0) prev.push(`${q} ${plural(q, 'questão prevista', 'questões previstas')}`);
+    if (tempo) prev.push(`duração prevista de ${fmtTempo(tempo)}`);
+    box.className = 'tms-preview on';
+    box.innerHTML = `📅 <b>${esc(fmtDataSemana(d))}</b> · ${esc(fmtRelativo(d))}${hora ? ' · às ' + esc(hora) : ''}<br>` +
+      (prev.length ? esc(prev.join(' · ')) + '. ' : '') +
+      'Fica na agenda e só entra nas estatísticas quando você registrar o resultado.';
+  }
+  function previewResultado() {
     const box = $('tmsPreview');
     if (st.tipo === 'diagnostico') {
       let q = 0, a = 0, n = 0, erroLinha = false;
@@ -771,10 +1096,18 @@
     box.className = 'tms-preview on';
     box.innerHTML = `Aproveitamento <b>${pct}%</b> <span class="tms-tag ${c.key}">${c.label}</span><br>${a} ${plural(a, 'acerto', 'acertos')} · ${q - a} ${plural(q - a, 'erro', 'erros')} em ${q} ${plural(q, 'questão', 'questões')}`;
   }
-  function mostrarErro(msg, el) {
+  function mostrarErro(msg, el, botao) {
     const box = $('tmsErro');
     if (!box) return;
     box.textContent = msg || '';
+    if (msg && botao) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.tms = botao.tms;
+      b.textContent = botao.rotulo;
+      box.appendChild(document.createElement('br'));
+      box.appendChild(b);
+    }
     box.classList.toggle('on', !!msg);
     if (msg && el && el.focus) el.focus();
   }
@@ -797,19 +1130,17 @@
     $('tmsDiag').hidden = !diag;
     $('tmsContWrap').style.display = diag ? 'none' : '';
     $('tmsVinculo').style.gridTemplateColumns = diag ? '1fr' : '';
-    const editando = !!st.id;
-    $('tmsTitulo').innerHTML = editando
-      ? `Editar <i>${diag ? 'diagnóstico' : tipo === 'prova' ? 'prova' : 'simulado'}</i>`
-      : (diag ? 'Simulado <i>diagnóstico</i>' : `Registrar <i>${tipo === 'prova' ? 'prova' : 'simulado'}</i>`);
-    $('tmsSub').textContent = diag
-      ? 'Seu ponto de partida por área do conhecimento. O percentual e os erros são calculados automaticamente.'
-      : 'O percentual, os erros e a classificação são calculados automaticamente.';
     // Nome sugerido para um diagnóstico novo (sem atropelar o que foi digitado).
     const nomeEl = $('tmsNome');
-    if (!editando) {
+    if (!st.id) {
       if (diag && (!nomeEl.value.trim() || nomeEl.dataset.auto === '1')) {
-        const n = diagnosticos().length;
-        nomeEl.value = n ? `Diagnóstico ${n + 1}` : 'Diagnóstico inicial';
+        // Conta também os agendados (e pula nomes já usados), pra dois
+        // diagnósticos planejados não nascerem com o mesmo nome.
+        const usados = new Set(load().filter(x => tipoDe(x) === 'diagnostico').map(x => norm(x.materia)));
+        let n = load().filter(x => tipoDe(x) === 'diagnostico' && statusDe(x) !== 'cancelado').length;
+        const nomeN = k => k ? `Diagnóstico ${k + 1}` : 'Diagnóstico inicial';
+        while (usados.has(norm(nomeN(n))) && n < 500) n++;
+        nomeEl.value = nomeN(n);
         nomeEl.dataset.auto = '1';
       } else if (!diag && nomeEl.dataset.auto === '1') {
         nomeEl.value = '';
@@ -818,9 +1149,105 @@
     }
     popularSugestoes();
     if (diag) montarPresets();
+    aplicarModo();
+  }
+
+  // Já fiz (registrar o resultado) × Vou fazer (agendar). Num agendamento
+  // aberto, "Já fiz" é o caminho para concluí-lo.
+  function setModo(modo) {
+    st.modo = modo === 'agendar' ? 'agendar' : 'registrar';
+    aplicarModo();
+  }
+  function aplicarModo() {
+    const ag = st.modo === 'agendar';
+    const stRec = st.rec ? statusDe(st.rec) : null;
+    modal.querySelectorAll('#tmsModo button').forEach(b => {
+      const on = b.dataset.modo === st.modo;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    $('tmsModoWrap').hidden = !st.podeTrocarModo;
+    $('tmsModoRegSub').textContent = stRec === 'agendado' || stRec === 'cancelado' ? 'concluir e registrar o resultado' : 'registrar o resultado';
+    $('tmsModoAgSub').textContent = stRec === 'agendado' ? 'manter na agenda' : stRec === 'cancelado' ? 'voltar para a agenda' : 'agendar para uma data';
+    $('tmsAgCampos').hidden = !ag;
+    $('tmsResultado').hidden = ag;
+    $('tmsDataLbl').textContent = (stRec === 'agendado' || stRec === 'cancelado') ? 'Data em que fez' : 'Data';
+
+    const t = TIPOS[st.tipo], nm = t.nome, diag = st.tipo === 'diagnostico';
+    let titulo, sub, botao = 'Salvar';
+    if (ag) {
+      if (stRec === 'agendado') {
+        titulo = 'Editar <i>agendamento</i>';
+        sub = 'Mude a data, o horário ou os detalhes — a mudança de data fica no histórico. Para lançar o desempenho, escolha “Já fiz”.';
+        botao = 'Salvar agendamento';
+      } else if (stRec === 'cancelado') {
+        titulo = `Reagendar <i>${esc(nm)}</i>`;
+        sub = `Escolha uma nova data: ${t.a === 'a' ? 'ela' : 'ele'} volta para a agenda, com o histórico preservado.`;
+        botao = 'Reagendar';
+      } else {
+        titulo = `Agendar <i>${esc(nm)}</i>`;
+        sub = 'Planeje para hoje ou uma data futura. Fica na agenda e só entra nas estatísticas quando você registrar o resultado.';
+        botao = 'Agendar';
+      }
+    } else if (stRec === 'agendado' || stRec === 'cancelado') {
+      titulo = `Concluir <i>${esc(nm)}</i>`;
+      sub = 'Registre o desempenho: a partir de agora ele conta nas estatísticas, e o histórico do agendamento continua guardado.';
+      botao = 'Concluir e salvar';
+    } else if (st.id) {
+      titulo = `Editar <i>${esc(nm)}</i>`;
+      sub = diag ? 'Seu ponto de partida por área do conhecimento. O percentual e os erros são calculados automaticamente.'
+        : 'O percentual, os erros e a classificação são calculados automaticamente.';
+    } else {
+      titulo = diag ? 'Simulado <i>diagnóstico</i>' : `Registrar <i>${esc(nm)}</i>`;
+      sub = diag ? 'Seu ponto de partida por área do conhecimento. O percentual e os erros são calculados automaticamente.'
+        : 'O percentual, os erros e a classificação são calculados automaticamente.';
+    }
+    $('tmsTitulo').innerHTML = titulo;
+    $('tmsSub').textContent = sub;
+    $('tmsSalvar').textContent = botao;
+    // Num agendamento aberto, dá pra cancelá-lo daqui; aí o botão de sair vira
+    // "Fechar", pra não confundir os dois "cancelar".
+    const podeCancelar = stRec === 'agendado';
+    $('tmsCancelarAg').hidden = !podeCancelar;
+    $('tmsFechar').textContent = podeCancelar ? 'Fechar' : 'Cancelar';
+    const hist = st.rec && st.rec.agenda ? htmlHistorico(st.rec) : '';
+    $('tmsHist').hidden = !hist;
+    $('tmsHist').innerHTML = hist;
     atualizar();
   }
 
+  // Linha do tempo do planejamento de um registro (agendado → reagendado →
+  // cancelado/reaberto → concluído). Registro antigo sem eventos: só a criação.
+  function htmlHistorico(rec) {
+    const ag = (rec && rec.agenda) || {};
+    let evs = Array.isArray(ag.eventos) ? ag.eventos.filter(Boolean) : [];
+    if (!evs.length) evs = [{ em: ag.criadoEm || rec.ts, acao: 'agendado', para: ag.dataOriginal || ag.data }];
+    const quando = ev => { const iso = isoDeTs(ev.em); return iso ? `<b>${esc(fmtData(iso))}</b> · ` : ''; };
+    const dia = iso => esc(fmtDataSemana(iso) || fmtData(iso) || '—');
+    const itens = evs.map(ev => {
+      switch (ev.acao) {
+        case 'agendado':   return `<li>${quando(ev)}agendado para ${dia(ev.para)}</li>`;
+        case 'reagendado': return `<li>${quando(ev)}reagendado: ${esc(fmtData(ev.de) || '—')} → ${dia(ev.para)}</li>`;
+        case 'cancelado':  return `<li class="cancelado">${quando(ev)}agendamento cancelado</li>`;
+        case 'reaberto':   return `<li>${quando(ev)}de volta à agenda, para ${dia(ev.para)}</li>`;
+        case 'concluido':  return `<li class="concluido">${quando(ev)}concluído — feito em ${dia(ev.data)}</li>`;
+        case 'corrigido':  return `<li class="concluido">${quando(ev)}data do resultado corrigida: ${esc(fmtData(ev.de) || '—')} → ${dia(ev.para)}</li>`;
+        default:           return '';
+      }
+    }).join('');
+    const prev = [];
+    if (ag.hora) prev.push('às ' + esc(ag.hora));
+    if (Number(ag.questoes) > 0) prev.push(`${Number(ag.questoes)} ${plural(Number(ag.questoes), 'questão prevista', 'questões previstas')}`);
+    if (ag.tempo) prev.push('duração prevista de ' + esc(fmtTempo(ag.tempo)));
+    return `<span class="tms-lbl">Histórico do agendamento</span><ol>${itens}</ol>` +
+      (prev.length ? `<div class="tms-hint">Planejado: ${prev.join(' · ')}.</div>` : '');
+  }
+
+  // Abre a janela. opts:
+  //   { tipo, data, modo: 'registrar' | 'agendar', conteudoId, aoSalvar }  → novo
+  //   { id }                  → edita (agendado/cancelado abre no agendamento)
+  //   { id, concluir: true }  → conclui um agendamento (lança o resultado)
+  // Sem `modo`, uma `data` futura abre direto no agendamento.
   function abrir(opts) {
     opts = opts || {};
     ensureModal();
@@ -829,49 +1256,93 @@
     st.rec = rec ? Object.assign({}, rec) : null;
     st.opts = opts;
     st.foco = document.activeElement;
+    // A moldura estável (painel ou lista da página) em volta do botão que abriu
+    // a janela — para onde o foco volta se o botão sumir no redesenho.
+    st.focoHost = (st.foco && st.foco.closest) ? st.foco.closest('[data-tms-host]') : null;
     $('tmsForm').reset();
     const nomeEl = $('tmsNome');
     nomeEl.dataset.auto = '';
     nomeEl.oninput = () => { nomeEl.dataset.auto = ''; };
     mostrarErro('');
+    const hj = hoje();
+    const optData = isoValido(opts.data) ? opts.data : '';
+
+    const stRec = rec ? statusDe(rec) : null;
+    if (rec) st.modo = (stRec === 'realizado' || opts.concluir) ? 'registrar' : 'agendar';
+    else st.modo = opts.modo === 'agendar' || opts.modo === 'registrar' ? opts.modo : (optData > hj ? 'agendar' : 'registrar');
+    // Um resultado já lançado não volta a ser agendamento (para desfazer uma
+    // conclusão há o "Desfazer" do aviso, ou Editar/Excluir).
+    st.podeTrocarModo = !rec || stRec !== 'realizado';
 
     const tipo = rec ? tipoDe(rec) : (TIPOS[opts.tipo] ? opts.tipo : 'simulado');
-    // Na edição, diagnóstico continua diagnóstico (a tabela por área não tem
-    // equivalente nos outros tipos); simulado e prova trocam livremente.
+    // Num resultado já lançado, diagnóstico continua diagnóstico (a tabela por
+    // área não tem equivalente nos outros tipos); os outros trocam livremente.
+    // Um agendamento ainda não tem números: troca para qualquer tipo.
     modal.querySelectorAll('#tmsSeg button').forEach(b => {
-      b.disabled = !!rec && ((tipo === 'diagnostico') !== (b.dataset.tipo === 'diagnostico'));
+      b.disabled = stRec === 'realizado' && ((tipo === 'diagnostico') !== (b.dataset.tipo === 'diagnostico'));
     });
+    $('tmsData').max = hj;
+    $('tmsAgData').min = hj;
 
     const foco = focoId();
     const temFoco = foco && planos().some(p => p.id === foco);
+    // Diagnóstico novo (ou concluído agora) já nasce com as áreas do anterior,
+    // pra comparação casar.
+    const areasBase = () => {
+      const ds = diagnosticos().filter(d => Array.isArray(d.areas) && d.areas.length);
+      return ds.length ? ds[ds.length - 1].areas.map(ar => ({ nome: ar.nome })) : null;
+    };
     if (rec) {
       nomeEl.value = rec.materia || '';
       popularPlano(rec.planoId, rec.planoNome);
       popularConteudos(rec.planoId, rec.conteudoId || '', rec.conteudoNome || '');
-      const r = resumo(rec);
-      if (r.q) { $('tmsQ').value = r.q; $('tmsA').value = r.a; $('tmsE').value = r.e; }
-      const [h, m] = String(rec.tempo || '').split(':').map(Number);
-      if (h) $('tmsH').value = h;
-      if (m) $('tmsM').value = m;
-      $('tmsData').value = rec.data || hoje();
-      montarAreas(tipo === 'diagnostico' ? (rec.areas || []) : null);
+      if (stRec === 'realizado') {
+        const r = resumo(rec);
+        if (r.q) { $('tmsQ').value = r.q; $('tmsA').value = r.a; $('tmsE').value = r.e; }
+        const [h, m] = String(rec.tempo || '').split(':').map(Number);
+        if (h) $('tmsH').value = h;
+        if (m) $('tmsM').value = m;
+        $('tmsData').value = rec.data || hj;
+        montarAreas(tipo === 'diagnostico' ? (rec.areas || []) : null);
+        $('tmsAgData').value = somarDias(hj, 1);
+      } else {
+        const ag = rec.agenda || {};
+        const dp = dataPlanejada(rec);
+        // Concluir: se a data planejada já chegou, é nela que foi feito (dá pra
+        // mudar); se está à frente (fez antes), é hoje.
+        $('tmsData').value = (isoValido(dp) && dp <= hj) ? dp : hj;
+        if (Number(ag.questoes) > 0) $('tmsQ').value = Number(ag.questoes);
+        montarAreas(areasBase());
+        // Reagendar um cancelado cuja data já passou: a data fica em branco
+        // (escolha consciente); um agendado atrasado mantém a dele.
+        $('tmsAgData').value = (stRec === 'cancelado' && dp < hj) ? '' : (dp || '');
+        $('tmsAgHora').value = horaValida(ag.hora);
+        if (Number(ag.questoes) > 0) $('tmsAgQ').value = Number(ag.questoes);
+        const [h, m] = String(ag.tempo || '').split(':').map(Number);
+        if (h) $('tmsAgH').value = h;
+        if (m) $('tmsAgM').value = m;
+      }
     } else {
       popularPlano(temFoco ? foco : '');
       popularConteudos(temFoco ? foco : '', opts.conteudoId || '');
-      // Registro novo nasce com a data de hoje — ou com a que a página pedir
-      // (o Histórico passa o dia selecionado na semana).
-      $('tmsData').value = /^\d{4}-\d{2}-\d{2}$/.test(opts.data || '') ? opts.data : hoje();
-      // Diagnóstico novo já nasce com as áreas do anterior, pra comparação casar.
-      const ds = diagnosticos().filter(d => Array.isArray(d.areas) && d.areas.length);
-      montarAreas(ds.length ? ds[ds.length - 1].areas.map(ar => ({ nome: ar.nome })) : null);
+      // Resultado novo nasce com a data de hoje — ou com a que a página pedir
+      // (o Histórico passa o dia selecionado na semana), nunca no futuro.
+      $('tmsData').value = (optData && optData <= hj) ? optData : hj;
+      // Agendamento novo: a data pedida, se não passou; senão, amanhã.
+      $('tmsAgData').value = (optData && optData >= hj) ? optData : somarDias(hj, 1);
+      montarAreas(areasBase());
     }
     setTipo(tipo);
     modal.classList.add('open');
     // Leva o foco ao nome — a não ser que a janela já tenha fechado ou que o
     // foco já esteja em algum campo dela (não rouba o que está sendo digitado).
+    // Ao concluir um agendamento, o foco vai direto às questões.
     setTimeout(() => {
       try {
         if (!aberto() || modal.contains(document.activeElement)) return;
+        const concluindo = st.modo === 'registrar' && stRec && stRec !== 'realizado';
+        const alvo = concluindo ? (st.tipo === 'diagnostico' ? null : ($('tmsQ').value ? $('tmsA') : $('tmsQ'))) : null;
+        if (alvo) { alvo.focus(); return; }
         nomeEl.focus();
         if (nomeEl.dataset.auto === '1') nomeEl.select();
       } catch (e) {}
@@ -886,73 +1357,155 @@
     st.foco = null;
     // O botão que abriu a janela pode ter sido redesenhado junto com a lista:
     // procura o equivalente (mesmo registro, mesma ação).
-    if (f && !document.contains(f) && f.dataset && f.dataset.sid) {
-      const velho = f;
-      f = [...document.querySelectorAll('button[data-sid]')].find(b => b.dataset.sid === velho.dataset.sid && b.dataset.act === velho.dataset.act) || null;
+    // Se ele mudou de lugar (concluído sai da agenda e vai para os realizados),
+    // qualquer botão do mesmo registro serve; senão, o primeiro botão do
+    // painel de onde a janela foi aberta.
+    if (f && !document.contains(f)) {
+      const velho = f, sid = velho.dataset ? velho.dataset.sid : '';
+      const doMesmo = sid ? [...document.querySelectorAll('button[data-sid]')].filter(b => b.dataset.sid === sid) : [];
+      f = doMesmo.find(b => b.dataset.act === velho.dataset.act) || doMesmo[0] || null;
+      if (!f && st.focoHost && document.contains(st.focoHost)) f = st.focoHost.querySelector('button, a[href]');
     }
+    st.focoHost = null;
     if (f && f.focus && document.contains(f)) { try { f.focus(); } catch (e) {} }
   }
   const aberto = () => !!(modal && modal.classList.contains('open'));
 
   function salvar() {
     const tipo = st.tipo;
+    const t = TIPOS[tipo];
     const nome = $('tmsNome').value.trim();
     if (!nome) return mostrarErro(tipo === 'diagnostico' ? 'Dê um nome para o diagnóstico.' : 'Informe a matéria ou o nome.', $('tmsNome'));
-
-    const hEl = $('tmsH'), mEl = $('tmsM');
-    if (invalido(hEl) || invalido(mEl) || intDe(hEl) > 23 || intDe(mEl) > 59) return mostrarErro('Tempo gasto: use horas de 0 a 23 e minutos de 0 a 59.', hEl);
-    const h = intDe(hEl) || 0, m = intDe(mEl) || 0;
-    const tempo = (h || m) ? pad2(h) + ':' + pad2(m) : '';
-    const data = $('tmsData').value || hoje();
 
     const planoSel = $('tmsPlano');
     const planoId = planoSel.value || null;
     const planoOpt = planoSel.selectedOptions[0];
     const planoNome = planoId && planoOpt ? (planoOpt.dataset.nome || '') : '';
-
-    let dados;
-    if (tipo === 'diagnostico') {
-      const r = lerAreas();
-      if (r.erro) return mostrarErro(r.erro, r.el);
-      dados = { tipo, materia: nome, questoes: r.q, acertos: r.a, areas: r.areas, tempo, data, planoId, planoNome, conteudoId: TODOS, conteudoNome: TODOS_NOME };
-    } else {
-      const qEl = $('tmsQ'), aEl = $('tmsA');
-      if (invalido(qEl) || invalido(aEl) || invalido($('tmsE'))) return mostrarErro('Use números inteiros em questões, acertos e erros.', qEl);
-      const q = intDe(qEl), a = intDe(aEl);
-      if (isNaN(q) || q < 1) return mostrarErro('Informe a quantidade de questões.', qEl);
-      if (isNaN(a)) return mostrarErro('Informe os acertos (ou os erros).', aEl);
-      if (a > q) return mostrarErro('Acertos não pode ser maior que o total de questões.', aEl);
+    let conteudoId = TODOS, conteudoNome = TODOS_NOME;
+    if (tipo !== 'diagnostico') {
       const contSel = $('tmsCont');
-      const conteudoId = contSel.value || null;
       const contOpt = contSel.selectedOptions[0];
-      const conteudoNome = conteudoId === TODOS ? TODOS_NOME : (conteudoId && contOpt ? (contOpt.dataset.nome || contOpt.textContent) : '');
-      dados = { tipo, materia: nome, questoes: q, acertos: a, tempo, data, planoId, planoNome, conteudoId, conteudoNome };
+      conteudoId = contSel.value || null;
+      conteudoNome = conteudoId === TODOS ? TODOS_NOME : (conteudoId && contOpt ? (contOpt.dataset.nome || contOpt.textContent) : '');
     }
 
     const list = load();
-    let salvo;
     const i = st.id ? list.findIndex(x => x.id === st.id) : -1;
+    // A versão guardada agora (pode ter mudado em outra aba desde que a janela
+    // abriu); se foi apagada lá, a que estava na janela.
+    const base = i >= 0 ? list[i] : (st.id && st.rec ? st.rec : null);
+    const stBase = base ? statusDe(base) : null;
+    // Concluído, cancelado ou reaberto em outra aba/aparelho com esta janela
+    // aberta: salvar por cima desfaria o que foi feito lá (um resultado voltaria
+    // a ser agendamento, por exemplo). Pede pra reabrir com a versão atual.
+    if (st.rec && base && stBase !== statusDe(st.rec)) {
+      const agora = { agendado: 'agendado', realizado: 'concluído', cancelado: 'cancelado' }[stBase];
+      return mostrarErro(`Esse registro foi ${agora} em outra aba ou aparelho enquanto esta janela estava aberta. Feche e abra de novo para ver a versão atual — nada foi salvo.`);
+    }
+    let dados, acao;
+
+    if (st.modo === 'agendar') {
+      const d = $('tmsAgData').value;
+      if (!isoValido(d)) return mostrarErro('Escolha a data em que pretende fazer.', $('tmsAgData'));
+      if (dataPassadaBloqueada(d)) return mostrarErro('Essa data já passou. Para agendar, escolha hoje ou uma data futura — se você já fez, marque “Já fiz” e registre o resultado.', $('tmsAgData'));
+      const horaRaw = $('tmsAgHora').value.trim();
+      const hora = horaValida(horaRaw);
+      if (horaRaw && !hora) return mostrarErro('Horário: use o formato 00:00.', $('tmsAgHora'));
+      const qEl = $('tmsAgQ');
+      if (invalido(qEl)) return mostrarErro('Questões previstas: use um número inteiro (ou deixe em branco).', qEl);
+      const q = intDe(qEl);
+      if (q === 0) return mostrarErro('Questões previstas: use 1 ou mais (ou deixe em branco).', qEl);
+      const tempoPrev = tempoDeCampos($('tmsAgH'), $('tmsAgM'));
+      if (tempoPrev === null) return mostrarErro('Duração prevista: use horas de 0 a 23 e minutos de 0 a 59.', $('tmsAgH'));
+
+      let agenda;
+      if (base && base.agenda) {
+        agenda = Object.assign({}, base.agenda);
+        const antes = isoValido(agenda.data) ? agenda.data : dataDe(base);
+        if (stBase === 'cancelado') { agenda = comEvento(agenda, evento('reaberto', { de: antes, para: d })); acao = 'reaberto'; }
+        else if (antes !== d) { agenda = comEvento(agenda, evento('reagendado', { de: antes, para: d })); acao = 'reagendado'; }
+        else acao = 'editado';
+      } else {
+        agenda = { criadoEm: Date.now(), dataOriginal: d, eventos: [evento('agendado', { para: d })] };
+        acao = 'agendado';
+      }
+      agenda.data = d;
+      agenda.hora = hora;
+      agenda.questoes = q > 0 ? q : null;
+      agenda.tempo = tempoPrev;
+      dados = { tipo, materia: nome, status: 'agendado', questoes: 0, acertos: 0, tempo: '', data: d, planoId, planoNome, conteudoId, conteudoNome, agenda };
+    } else {
+      const tempo = tempoDeCampos($('tmsH'), $('tmsM'));
+      if (tempo === null) return mostrarErro('Tempo gasto: use horas de 0 a 23 e minutos de 0 a 59.', $('tmsH'));
+      const data = $('tmsData').value || hoje();
+      if (!isoValido(data)) return mostrarErro('Data inválida.', $('tmsData'));
+      if (dataFuturaBloqueada(data)) {
+        return mostrarErro(`${fmtDataSemana(data)} ainda não chegou — resultado só se registra depois de feito.`, $('tmsData'),
+          st.podeTrocarModo ? { tms: 'ir-agendar', rotulo: '📅 Agendar para essa data' } : null);
+      }
+      if (tipo === 'diagnostico') {
+        const r = lerAreas();
+        if (r.erro) return mostrarErro(r.erro, r.el);
+        dados = { tipo, materia: nome, questoes: r.q, acertos: r.a, areas: r.areas, tempo, data, planoId, planoNome, conteudoId, conteudoNome };
+      } else {
+        const qEl = $('tmsQ'), aEl = $('tmsA');
+        if (invalido(qEl) || invalido(aEl) || invalido($('tmsE'))) return mostrarErro('Use números inteiros em questões, acertos e erros.', qEl);
+        const q = intDe(qEl), a = intDe(aEl);
+        if (isNaN(q) || q < 1) return mostrarErro('Informe a quantidade de questões.', qEl);
+        if (isNaN(a)) return mostrarErro('Informe os acertos (ou os erros).', aEl);
+        if (a > q) return mostrarErro('Acertos não pode ser maior que o total de questões.', aEl);
+        dados = { tipo, materia: nome, questoes: q, acertos: a, tempo, data, planoId, planoNome, conteudoId, conteudoNome };
+      }
+      if (base && stBase !== 'realizado') {
+        // Concluindo um agendamento: o mesmo registro vira resultado e o
+        // planejamento fica no log.
+        dados.status = 'realizado';
+        dados.realizadoEm = Date.now();
+        dados.agenda = comEvento(base.agenda || { data: dataDe(base) }, evento('concluido', { data }));
+        acao = 'concluido';
+      } else {
+        acao = base ? 'editado' : 'registrado';
+        // Resultado que veio da agenda com a data corrigida: o log registra.
+        if (base && base.agenda && isoValido(base.data) && base.data !== data) {
+          dados.agenda = comEvento(base.agenda, evento('corrigido', { de: base.data, para: data }));
+        }
+      }
+    }
+
+    let salvo;
+    const limpar = r => {
+      if (r.tipo !== 'diagnostico' || r.status === 'agendado') delete r.areas;
+      if (r.status === 'agendado') delete r.realizadoEm;
+      return r;
+    };
     if (i >= 0) {
-      salvo = Object.assign({}, list[i], dados);
-      if (tipo !== 'diagnostico') delete salvo.areas;
+      salvo = limpar(Object.assign({}, list[i], dados));
       list[i] = salvo;
-    } else if (st.id && st.rec) {
+    } else if (base) {
       // O registro em edição foi apagado em outra aba ou aparelho com esta
       // janela aberta. Ele volta com o mesmo id (e não como um registro novo):
       // se o "Desfazer" de lá também for usado, não ficam duas cópias.
-      salvo = Object.assign({}, st.rec, dados);
-      if (tipo !== 'diagnostico') delete salvo.areas;
+      salvo = limpar(Object.assign({}, base, dados));
       list.unshift(salvo);
     } else {
-      salvo = Object.assign({ id: uid() }, dados, { ts: Date.now() });
+      salvo = limpar(Object.assign({ id: uid() }, dados, { ts: Date.now() }));
       list.unshift(salvo);
     }
     if (!save(list)) return mostrarErro('Não foi possível salvar — o armazenamento do navegador está cheio ou bloqueado.');
-    const novo = !st.id;
+    const novo = !base;
     const aoSalvar = st.opts && st.opts.aoSalvar;
     fechar();
-    const rot = TIPOS[tipo].label;
-    toast(`${rot} ${novo ? 'registrad' : 'atualizad'}${tipo === 'prova' ? 'a' : 'o'} ✓`, { tipo: 'ok' });
+    const fem = t.a === 'a';
+    const o = fem ? 'a' : 'o';
+    if (acao === 'agendado') toast(`${t.label} agendad${o} para ${fmtDataSemana(salvo.data)} ✓`, { tipo: 'ok' });
+    else if (acao === 'reagendado') toast(`${t.label} reagendad${o} para ${fmtDataSemana(salvo.data)} ✓`, { tipo: 'ok' });
+    else if (acao === 'reaberto') toast(`${t.label} de volta à agenda, para ${fmtDataSemana(salvo.data)} ✓`, { tipo: 'ok' });
+    else if (acao === 'concluido') {
+      const antes = base;
+      toast(`${t.label} concluíd${o} ✓ — agora entra nas estatísticas.`, { tipo: 'ok', acao: { rotulo: 'Desfazer', fn: () => substituir(antes) } });
+    }
+    else if (salvo.status === 'agendado') toast('Agendamento atualizado ✓', { tipo: 'ok' });
+    else toast(`${t.label} ${novo ? 'registrad' : 'atualizad'}${o} ✓`, { tipo: 'ok' });
     if (typeof aoSalvar === 'function') { try { aoSalvar(salvo, novo); } catch (e) {} }
   }
 
@@ -963,10 +1516,13 @@
   function apagar(id) {
     const s = get(id);
     if (!s) return false;
-    const t = TIPOS[tipoDe(s)].label.toLowerCase();
-    if (!confirm(`Apagar ${tipoDe(s) === 'prova' ? 'a' : 'o'} ${t} "${s.materia || 'sem nome'}"?`)) return false;
+    const t = TIPOS[tipoDe(s)];
+    const sr = statusDe(s);
+    const qual = sr === 'agendado' ? ` agendad${t.a}` : sr === 'cancelado' ? ` cancelad${t.a}` : '';
+    const aviso = s.agenda ? '\n\nO histórico do agendamento vai junto.' : '';
+    if (!confirm(`Apagar ${t.a} ${t.nome}${qual} "${s.materia || 'sem nome'}"?${aviso}`)) return false;
     const removido = remover(id);
-    toast(`${TIPOS[tipoDe(s)].label} apagad${tipoDe(s) === 'prova' ? 'a' : 'o'}.`, { acao: { rotulo: 'Desfazer', fn: () => restaurar(removido) } });
+    toast(`${t.label} apagad${t.a}.`, { acao: { rotulo: 'Desfazer', fn: () => restaurar(removido) } });
     return true;
   }
 
@@ -1020,10 +1576,14 @@
 
   // ---- painel "Simulados e provas" --------------------------------------------
   // O mesmo componente no Planejamento (layout 'coluna') e no Histórico (layout
-  // 'largo'): resumo, último diagnóstico e os registros mais recentes, com
-  // Editar/Excluir. Não guarda nada próprio — lê e grava a chave de sempre —,
-  // por isso o que é registrado numa página já está na outra.
-  //   TrackerMedSimulados.painel(elementoOuId, { layout: 'coluna' | 'largo', max: 5 })
+  // 'largo'): resumo, último diagnóstico, os AGENDADOS (próximos, atrasados e,
+  // sob demanda, os cancelados) e os REALIZADOS mais recentes, cada um com as
+  // suas ações. Não guarda nada próprio — lê e grava a chave de sempre —, por
+  // isso o que é registrado ou agendado numa página já está na outra.
+  //   TrackerMedSimulados.painel(elementoOuId, { layout: 'coluna' | 'largo', max: 5, maxAgenda: 3 })
+  //   TrackerMedSimulados.agenda(elementoOuId, { maxAgenda: 4 })   // só a agenda
+  //     opções extras da agenda: tipos: ['diagnostico'] (filtra), titulo: '...',
+  //     seVazia: false (sem agendados nem cancelados, não desenha nada)
   const paineis = [];
   function itemPainel(s) {
     const r = resumo(s), tipo = tipoDe(s);
@@ -1034,6 +1594,14 @@
     if (quando) linha1.push(esc(quando));
     linha1.push(`${r.a}/${r.q} acertos`, `${r.e} ${plural(r.e, 'erro', 'erros')}`);
     const linha2 = [];
+    // Veio de um agendamento: mostra o que foi planejado.
+    if (s.agenda) {
+      const dp = isoValido(s.agenda.data) ? s.agenda.data : '';
+      const nr = nReagendamentos(s);
+      let txt = '📅 ' + (dp && dp !== dataDe(s) ? `planejado p/ ${esc(fmtData(dp))}` : 'feito na data agendada');
+      if (nr) txt += ` · reagendado ${nr}×`;
+      linha2.push(`<span class="tms-p-plan">${txt}</span>`);
+    }
     const plano = nomePlano(s);
     if (plano) linha2.push(`${iconePlano(s)} ${esc(plano)}`);
     if (tipo === 'diagnostico') {
@@ -1057,10 +1625,86 @@
   </div>
 </li>`;
   }
+  // Um agendamento (ou cancelamento) na agenda: data em destaque, situação,
+  // o que foi planejado e as ações — concluir (lançar o resultado), editar a
+  // data/detalhes, cancelar; nos cancelados, reagendar ou excluir.
+  function itemAgenda(s) {
+    const tipo = tipoDe(s), sr = statusDe(s);
+    const dp = dataPlanejada(s), hora = horaDe(s);
+    const ag = s.agenda || {};
+    const m = ISO_RE.exec(dp || '');
+    const tile = m
+      ? `<div class="tms-ag-dt" aria-hidden="true"><small>${esc(DIAS_SEM[new Date(utcDe(dp)).getUTCDay()])}</small><b>${Number(m[3])}</b><small>${esc(MESES[Number(m[2]) - 1])}</small></div>`
+      : '<div class="tms-ag-dt" aria-hidden="true"><b>?</b></div>';
+    const cls = sr === 'cancelado' ? 'cancelado' : atrasado(s) ? 'atrasado' : dp === hoje() ? 'hoje' : '';
+    const nome = s.materia || 'Sem nome';
+    const l1 = [esc(fmtDataSemana(dp) || 'sem data')];
+    if (hora) l1.push('às ' + esc(hora));
+    if (sr === 'agendado' && dp !== hoje()) l1.push(esc(fmtRelativo(dp)));
+    const l2 = [];
+    if (Number(ag.questoes) > 0) l2.push(`${Number(ag.questoes)} ${plural(Number(ag.questoes), 'questão', 'questões')}`);
+    if (ag.tempo) l2.push('⏱ ' + esc(fmtTempo(ag.tempo)));
+    const plano = nomePlano(s);
+    if (plano) l2.push(`${iconePlano(s)} ${esc(plano)}`);
+    const cont = tipo !== 'diagnostico' ? nomeConteudo(s) : '';
+    if (cont) l2.push(`${s.conteudoId === TODOS ? '📚' : '📖'} ${esc(cont)}`);
+    const nr = nReagendamentos(s);
+    if (nr) l2.push(`reagendado ${nr}×`);
+    const sid = esc(s.id), en = esc(nome);
+    const acts = sr === 'cancelado'
+      ? `<button type="button" data-sid="${sid}" data-act="reabrir" aria-label="Reagendar: ${en}">Reagendar</button>
+    <button type="button" data-sid="${sid}" data-act="del" aria-label="Excluir: ${en}">Excluir</button>`
+      : `<button type="button" data-sid="${sid}" data-act="concluir" aria-label="Concluir e registrar o resultado: ${en}" title="Já fez? Registre o desempenho">✓ Concluir</button>
+    <button type="button" data-sid="${sid}" data-act="edit" aria-label="Editar o agendamento: ${en}" title="Mudar a data, o horário ou os detalhes">Editar</button>
+    <button type="button" data-sid="${sid}" data-act="cancelar" aria-label="Cancelar o agendamento: ${en}" title="Tira da agenda sem apagar — dá pra reagendar">Cancelar</button>`;
+    return `<li class="tms-ag-item ${cls}">
+  ${tile}
+  <div class="tms-ag-info">
+    <div class="tms-ag-top">${chipTipo(tipo)}${chipStatus(s)}</div>
+    <div class="tms-p-nome">${en}</div>
+    <div class="tms-p-sub"><span>${l1.join(' · ')}</span>${l2.length ? `<span>${l2.join(' · ')}</span>` : ''}</div>
+  </div>
+  <div class="tms-p-acts">
+    ${acts}
+  </div>
+</li>`;
+  }
+  function htmlAgenda(p, todos) {
+    // `tipos`: só esses tipos (a aba do diagnóstico mostra só os diagnósticos).
+    const filtro = Array.isArray(p.opts.tipos) && p.opts.tipos.length ? (s => p.opts.tipos.indexOf(tipoDe(s)) >= 0) : null;
+    const base = filtro ? todos.filter(filtro) : todos;
+    const ags = agendados(base), cans = cancelados(base);
+    // `seVazia: false`: sem nada agendado nem cancelado, não desenha nada.
+    if (p.opts.seVazia === false && !ags.length && !cans.length) return '';
+    const titulo = p.opts.titulo || 'Agendados';
+    let html = `<section class="tms-ag" aria-label="${esc(p.opts.titulo || 'Simulados, provas e testes agendados')}">`;
+    const nAtr = ags.filter(atrasado).length;
+    const prox = ags.find(s => !atrasado(s));
+    const info = [];
+    if (ags.length) info.push(`${ags.length} ${plural(ags.length, 'agendado', 'agendados')}`);
+    if (nAtr) info.push(`${nAtr} ${plural(nAtr, 'atrasado', 'atrasados')}`);
+    else if (prox) info.push('próximo ' + (dataPlanejada(prox) === hoje() ? 'hoje' : fmtRelativo(dataPlanejada(prox))));
+    html += `<div class="tms-sec-h"><h4 class="tms-sec-t">📅 ${esc(titulo)}</h4>${info.length ? `<span class="tms-sec-n">${esc(info.join(' · '))}</span>` : ''}</div>`;
+    if (!ags.length) {
+      html += '<div class="tms-ag-vazio">Nada agendado. Use <b>📅 Agendar</b> para planejar os próximos simulados, provas e testes — eles só entram nas estatísticas quando você registrar o resultado.</div>';
+    } else {
+      const vis = ags.slice(0, p.limiteAg);
+      html += `<ul class="tms-ag-lista" aria-label="Agendados, do mais próximo ao mais distante">${vis.map(itemAgenda).join('')}</ul>`;
+    }
+    const resto = ags.length - Math.min(ags.length, p.limiteAg);
+    const pe = [];
+    if (resto > 0) pe.push(`<button type="button" class="tms-p-mais" data-p="mais-ag">Mostrar mais ${Math.min(resto, p.opts.maxAgenda)}</button>`);
+    if (cans.length) pe.push(`<button type="button" class="tms-p-mais" data-p="canc" aria-expanded="${p.verCanc ? 'true' : 'false'}">${p.verCanc ? 'Ocultar' : 'Ver'} ${plural(cans.length, 'cancelado', 'cancelados')} (${cans.length})</button>`);
+    if (pe.length) html += `<div class="tms-ag-pe">${pe.join('')}</div>`;
+    if (cans.length && p.verCanc) html += `<ul class="tms-ag-lista tms-ag-canc" aria-label="Agendamentos cancelados">${cans.map(itemAgenda).join('')}</ul>`;
+    return html + '</section>';
+  }
   function desenharPainel(p) {
     const el = p.el;
-    const todos = ordenar(load());
-    // O resumo conta só simulados e provas; o diagnóstico tem o cartão dele.
+    const lista = load();
+    const todos = ordenar(realizados(lista));
+    // O resumo conta só simulados, provas e testes REALIZADOS; o diagnóstico tem
+    // o cartão dele e os agendados ainda não são resultado.
     let n = 0, q = 0, a = 0;
     todos.forEach(s => { if (tipoDe(s) !== 'diagnostico') { const r = resumo(s); n++; q += r.q; a += r.a; } });
     // Se o foco estava dentro do painel (botão ou link), volta para o
@@ -1069,69 +1713,87 @@
     let foco = null;
     if (ativo && ativo !== el && el.contains(ativo) && ativo.classList) {
       const d = ativo.dataset || {};
-      const item = ativo.closest('.tms-p-item');
+      const item = ativo.closest('.tms-p-item, .tms-ag-item');
       foco = {
-        sid: d.sid || '', act: d.act || '', mais: d.p === 'mais',
+        sid: d.sid || '', act: d.act || '', p: d.p || '',
         link: ativo.classList.contains('tms-p-diag') ? '.tms-p-diag' : (ativo.classList.contains('tms-p-link') ? '.tms-p-link' : ''),
-        pos: item ? [...item.parentNode.children].indexOf(item) : -1
+        lista: item ? (item.classList.contains('tms-ag-item') ? '.tms-ag-item' : '.tms-p-item') : '',
+        pos: item ? [...el.querySelectorAll(item.classList.contains('tms-ag-item') ? '.tms-ag-item' : '.tms-p-item')].indexOf(item) : -1
       };
     }
 
-    let html = `<div class="tms-painel tms-painel--${p.opts.layout === 'largo' ? 'largo' : 'coluna'}"><div class="tms-p-topo">
-<div class="tms-p-resumo" role="group" aria-label="Resumo dos simulados e provas">
-  <div><b>${n}</b><span>${plural(n, 'registro', 'registros')}</span></div>
+    const largo = p.opts.layout === 'largo';
+    let html = `<div class="tms-painel tms-painel--${largo ? 'largo' : 'coluna'}">`;
+    if (p.opts.soAgenda) {
+      const ag = htmlAgenda(p, lista);
+      if (!ag) { el.innerHTML = ''; return; }
+      html += ag;
+    } else {
+      html += `<div class="tms-p-topo">
+<div class="tms-p-resumo" role="group" aria-label="Resumo dos simulados, provas e testes realizados">
+  <div><b>${n}</b><span>${plural(n, 'realizado', 'realizados')}</span></div>
   <div><b>${q ? Math.round(a / q * 100) + '%' : '—'}</b><span>média</span></div>
   <div><b>${q}</b><span>${plural(q, 'questão', 'questões')}</span></div>
 </div>`;
-    // Último diagnóstico: as fragilidades são o ponto de partida do estudo.
-    const diags = diagnosticos();
-    if (diags.length) {
-      const d = diags[diags.length - 1], an = analisar(d);
-      const fracas = an.fracas.slice(0, 2).map(ar => `${esc(ar.nome)} (${ar.pct}%)`).join(', ');
-      const quando = fmtData(dataDe(d));
-      html += `<a class="tms-p-diag" href="simulados.html#diagnostico">
+      // Último diagnóstico: as fragilidades são o ponto de partida do estudo.
+      const diags = diagnosticos();
+      if (diags.length) {
+        const d = diags[diags.length - 1], an = analisar(d);
+        const fracas = an.fracas.slice(0, 2).map(ar => `${esc(ar.nome)} (${ar.pct}%)`).join(', ');
+        const quando = fmtData(dataDe(d));
+        html += `<a class="tms-p-diag" href="simulados.html#diagnostico">
   <span class="k">🩺 Último diagnóstico${quando ? ' · ' + esc(quando) : ''}</span>
   <b>${an.pct == null ? '—' : an.pct + '%'}</b> de aproveitamento geral.
   ${fracas ? `Priorize: <b>${fracas}</b>.` : (an.areas.length ? `Nenhuma área abaixo de ${META}%.` : '')}
   <span class="go">Ver a análise por área →</span>
 </a>`;
-    } else {
-      html += `<a class="tms-p-diag" href="simulados.html#diagnostico">
+      } else {
+        html += `<a class="tms-p-diag" href="simulados.html#diagnostico">
   <span class="k">🩺 Simulado diagnóstico</span>
   Ainda não mediu seu ponto de partida por área.
   <span class="go">Fazer o primeiro diagnóstico →</span>
 </a>`;
-    }
-    html += '</div>';
-    if (!todos.length) {
-      html += '<div class="tms-p-vazio">Nenhum simulado ou prova registrado.<br>Clique em <b>+ Registrar</b> pra começar seu histórico.</div>';
-    } else {
-      const visiveis = todos.slice(0, p.limite);
-      const resto = todos.length - visiveis.length;
-      html += `<ul class="tms-p-lista" aria-label="Simulados e provas mais recentes">${visiveis.map(itemPainel).join('')}</ul><div class="tms-p-pe">` +
-        (resto > 0 ? `<button type="button" class="tms-p-mais" data-p="mais">Mostrar mais ${Math.min(resto, p.opts.max)}</button>` : '') +
-        '<a class="tms-p-link" href="simulados.html">Ver tudo em Simulados →</a></div>';
+      }
+      html += '</div>';
+      if (p.opts.agenda !== false) html += htmlAgenda(p, lista);
+      html += `<div class="tms-sec-h"><h4 class="tms-sec-t">✓ Realizados</h4>${todos.length ? `<span class="tms-sec-n">${todos.length} ${plural(todos.length, 'resultado', 'resultados')}</span>` : ''}</div>`;
+      if (!todos.length) {
+        html += '<div class="tms-p-vazio">Nenhum simulado, prova ou teste realizado ainda.<br>Clique em <b>+ Registrar</b> pra lançar um resultado.</div>';
+        if (lista.length) html += '<div class="tms-p-pe"><a class="tms-p-link" href="simulados.html">Ver tudo em Simulados →</a></div>';
+      } else {
+        const visiveis = todos.slice(0, p.limite);
+        const resto = todos.length - visiveis.length;
+        html += `<ul class="tms-p-lista" aria-label="Simulados, provas e testes realizados, dos mais recentes">${visiveis.map(itemPainel).join('')}</ul><div class="tms-p-pe">` +
+          (resto > 0 ? `<button type="button" class="tms-p-mais" data-p="mais">Mostrar mais ${Math.min(resto, p.opts.max)}</button>` : '') +
+          '<a class="tms-p-link" href="simulados.html">Ver tudo em Simulados →</a></div>';
+      }
     }
     el.innerHTML = html + '</div>';
 
     if (foco) {
       let alvo = null;
       if (foco.link) alvo = el.querySelector(foco.link);
-      else if (foco.mais) alvo = el.querySelector('.tms-p-mais');
+      else if (foco.p) alvo = el.querySelector(`[data-p="${foco.p}"]`);
       else if (foco.sid) alvo = [...el.querySelectorAll('button[data-sid]')].find(b => b.dataset.sid === foco.sid && b.dataset.act === foco.act) || null;
-      // O registro focado saiu da lista (foi apagado): o foco passa ao vizinho.
-      if (!alvo && foco.pos >= 0) {
-        const itens = el.querySelectorAll('.tms-p-item');
+      // O mesmo registro mudou de lista (concluído, cancelado) ou saiu dela
+      // (apagado): o foco vai para qualquer botão dele, senão ao vizinho.
+      if (!alvo && foco.sid) alvo = el.querySelector(`button[data-sid="${window.CSS && window.CSS.escape ? window.CSS.escape(foco.sid) : foco.sid}"]`);
+      if (!alvo && foco.pos >= 0 && foco.lista) {
+        const itens = el.querySelectorAll(foco.lista);
         const vizinho = itens[Math.min(foco.pos, itens.length - 1)];
         alvo = vizinho ? vizinho.querySelector('button') : null;
       }
-      if (!alvo) alvo = el.querySelector('.tms-p-link, .tms-p-diag');
+      if (!alvo) alvo = el.querySelector('.tms-p-link, .tms-p-diag, button');
       if (alvo) { try { alvo.focus({ preventScroll: true }); } catch (e) {} }
     }
   }
   function cliquePainel(p, e) {
     const b = e.target.closest ? e.target.closest('button[data-act], button[data-p]') : null;
     if (!b || !p.el.contains(b)) return;
+    const focar = sel => {
+      const alvo = p.el.querySelector(sel);
+      if (alvo) { try { alvo.focus(); } catch (err) {} }
+    };
     if (b.dataset.p === 'mais') {
       const antes = p.limite;
       p.limite += p.opts.max;
@@ -1142,11 +1804,30 @@
       if (btn) { try { btn.focus(); } catch (err) {} }
       return;
     }
+    if (b.dataset.p === 'mais-ag') {
+      const antes = p.limiteAg;
+      p.limiteAg += p.opts.maxAgenda;
+      desenharPainel(p);
+      const novo = p.el.querySelectorAll('.tms-ag-lista:not(.tms-ag-canc) .tms-ag-item')[antes];
+      const btn = novo && novo.querySelector('button');
+      if (btn) { try { btn.focus(); } catch (err) {} }
+      return;
+    }
+    if (b.dataset.p === 'canc') {
+      p.verCanc = !p.verCanc;
+      desenharPainel(p);
+      if (p.verCanc) focar('.tms-ag-canc .tms-ag-item button');
+      else focar('[data-p="canc"]');
+      return;
+    }
     const id = b.dataset.sid;
     // Registro apagado em outra aba ou aparelho com este painel ainda na tela.
     if (!get(id)) { desenharPainel(p); toast('Esse registro não existe mais — a lista foi atualizada.'); return; }
-    if (b.dataset.act === 'edit') abrir({ id });
-    else if (b.dataset.act === 'del') apagar(id);
+    const act = b.dataset.act;
+    if (act === 'edit' || act === 'reabrir') abrir({ id });
+    else if (act === 'concluir') abrir({ id, concluir: true });
+    else if (act === 'cancelar') cancelar(id);
+    else if (act === 'del') apagar(id);
   }
   function redesenharPaineis() {
     for (let i = paineis.length - 1; i >= 0; i--) {
@@ -1159,29 +1840,37 @@
     if (!el || !el.addEventListener) return null;
     let p = paineis.find(x => x.el === el);
     if (!p) {
-      p = { el, opts: {}, limite: 0 };
+      p = { el, opts: {}, limite: 0, limiteAg: 0, verCanc: false };
       paineis.push(p);
+      el.setAttribute('data-tms-host', '');
       el.addEventListener('click', e => cliquePainel(p, e));
     }
     const o = Object.assign({ layout: 'coluna', max: 5 }, opts || {});
     o.max = Math.max(1, Math.round(Number(o.max)) || 5);
+    o.maxAgenda = Math.max(1, Math.round(Number(o.maxAgenda)) || (o.layout === 'largo' ? 4 : 3));
     p.opts = o;
     p.limite = o.max;
+    p.limiteAg = o.maxAgenda;
     ensureStyle();
     onChange(redesenharPaineis);
     desenharPainel(p);
     return { redesenhar: () => desenharPainel(p) };
   }
+  // Só a agenda (agendados + cancelados), no formato largo — para quem já
+  // desenha a própria lista de resultados (a página Simulados).
+  const agenda = (alvo, opts) => painel(alvo, Object.assign({ layout: 'largo' }, opts || {}, { soAgenda: true }));
 
   if (document.head) ensureStyle();
   else document.addEventListener('DOMContentLoaded', ensureStyle);
 
   window.TrackerMedSimulados = {
-    KEY, TODOS, TODOS_NOME, META, AMOSTRA_MIN, TIPOS, NIVEIS, PLANO_ICON, AREAS_PADRAO,
+    KEY, TODOS, TODOS_NOME, META, AMOSTRA_MIN, TIPOS, STATUS, NIVEIS, PLANO_ICON, AREAS_PADRAO,
     load, save, get, remover, restaurar, apagar, ordenar, tipoDe, dataDe, resumo, classificar, nivelDe,
+    statusDe, realizado, realizados, agendados, cancelados, agendadosDoDia, rotuloAgendados, dataPlanejada, horaDe, atrasado,
+    nReagendamentos, cancelar,
     planos, focoId, conteudosDoPlano, materiasDoPlano, nomePlano, iconePlano, nomeConteudo,
     analisar, diagnosticos, evolucao,
-    abrir, fechar, aberto, onChange, painel,
-    chipTipo, chipNivel, esc, norm, hoje, fmtData, fmtDataNum, fmtTempo, plural
+    abrir, fechar, aberto, onChange, painel, agenda,
+    chipTipo, chipStatus, chipNivel, esc, norm, hoje, fmtData, fmtDataNum, fmtDataSemana, fmtRelativo, fmtTempo, plural, somarDias, diasEntre
   };
 })();

@@ -271,7 +271,7 @@ diagnóstico ou digitadas à mão. A aba mostra:
 é tratado como simulado):
 
 ```js
-{ id, tipo: 'simulado' | 'prova' | 'diagnostico', materia, questoes, acertos,
+{ id, tipo: 'simulado' | 'prova' | 'teste' | 'diagnostico', materia, questoes, acertos,
   tempo: 'HH:MM' | '', data: 'AAAA-MM-DD', planoId, planoNome,
   conteudoId, conteudoNome, ts,
   areas: [{ nome, questoes, acertos }] }   // só no diagnóstico; questoes e
@@ -282,7 +282,75 @@ Home e Dashboard somam todos os tipos (são questões feitas do mesmo jeito); as
 estatísticas da aba "Simulados e provas" e do painel (Planejamento e Histórico)
 contam só simulados e provas, e o diagnóstico tem os números dele na própria aba.
 
-Para mexer: `simulados.js` é carregado com `?v=2` em `simulados.html`,
+### Agendar simulados, provas e testes (planejar → concluir)
+
+Dá pra **planejar** um simulado, uma prova, um **teste** (tipo novo: quiz ou
+bateria curta de questões) ou um diagnóstico para hoje ou uma data futura, sem
+que ele conte como feito. A janela de registro tem, no topo, a escolha
+**✓ Já fiz · registrar o resultado** × **📅 Vou fazer · agendar**. No
+agendamento entram data planejada (obrigatória), horário, questões previstas e
+duração prevista (opcionais).
+
+- **Planejamento** (`plannerstudy.html`): o botão principal do painel é
+  **📅 Agendar simulado, prova ou teste**; os agendados aparecem no cabeçalho
+  do dia na grade da semana e no **Calendário geral** (borda tracejada lilás;
+  laranja quando atrasado). Clicar num deles abre o agendamento.
+- **Histórico** (`historico.html`): botões **📅 Agendar** e **+ Registrar
+  resultado** (com um dia futuro selecionado, "Registrar" vira agendamento
+  daquele dia). Na lista do dia selecionado entram os agendados pra ele
+  (`📅 agendado`, ○ conclui, ✎ edita) e os realizados nele (`✓ realizado`, com
+  o %); a faixa da semana ganha um ponto lilás nos dias com agendamento.
+- **Simulados** (`simulados.html`): a agenda fica no topo da aba "Simulados,
+  provas e testes"; o filtro de tipo ganhou "Só testes"; a aba do diagnóstico
+  tem **📅 Agendar diagnóstico** e, quando houver algum, o bloco
+  "📅 Diagnósticos agendados".
+
+**No painel (as três telas)** há duas seções separadas: **📅 Agendados** — do
+mais próximo ao mais distante, com a situação *Agendado*, *Hoje* ou *Atrasado*
+(data passou e não tem resultado) e as ações **✓ Concluir**, **Editar** e
+**Cancelar** — e **✓ Realizados**, os resultados de sempre. Cancelar não apaga:
+o registro vai para "Ver cancelados", de onde pode ser **reagendado** ou
+excluído. Abrindo um agendamento pela grade, pelo calendário ou pela lista do
+dia, a própria janela tem **Cancelar agendamento** (o botão de sair vira
+"Fechar"). Se o registro foi concluído ou cancelado em outra aba/aparelho com a
+janela aberta, salvar é recusado — nada é sobrescrito.
+
+**Concluir** abre a mesma janela já no "Já fiz", com o histórico do
+agendamento no topo e as questões previstas preenchidas; a data sugerida é a
+planejada (se já chegou) ou hoje (se fez antes). Ao salvar, o **mesmo
+registro** (mesmo id) vira resultado e passa a contar nas estatísticas — com
+"Desfazer" no aviso. Resultado com data no futuro é recusado, com o atalho
+"📅 Agendar para essa data".
+
+**O que conta nas estatísticas:** só o realizado. Agendados e cancelados ficam
+fora do resumo do painel, das estatísticas e da lista da página Simulados, do
+diagnóstico (análise e evolução), da Home e do Dashboard
+(`TrackerMedSimulados.realizado(s)`; Home e Dashboard, que leem a chave direto,
+filtram `status` `'agendado'`/`'cancelado'`).
+
+**Formato** — campos novos e opcionais no mesmo registro (sem `status` =
+realizado, então nada antigo muda):
+
+```js
+{ ..., tipo: 'simulado' | 'prova' | 'teste' | 'diagnostico',
+  status: 'agendado' | 'realizado' | 'cancelado',
+  data,            // agendado: a data planejada · realizado: quando foi feito
+  questoes, acertos,   // 0 enquanto agendado
+  realizadoEm,     // ts do lançamento do resultado (quando veio da agenda)
+  agenda: { criadoEm, data, dataOriginal, hora, questoes, tempo,   // previstos
+            eventos: [{ em, acao: 'agendado' | 'reagendado' | 'cancelado' |
+                        'reaberto' | 'concluido' | 'corrigido',
+                        de, para, data }] } }
+```
+
+API nova do motor: `realizado`, `realizados`, `statusDe`, `agendados`,
+`cancelados`, `agendadosDoDia`, `rotuloAgendados`, `dataPlanejada`, `horaDe`,
+`atrasado`, `nReagendamentos`, `cancelar(id)`,
+`agenda(el, { maxAgenda, tipos, titulo, seVazia })` (só o bloco da agenda) e
+as opções de `abrir`: `{ modo: 'agendar' | 'registrar' }` e
+`{ id, concluir: true }`.
+
+Para mexer: `simulados.js` é carregado com `?v=3` em `simulados.html`,
 `plannerstudy.html` e `historico.html` e está na lista `CORE` do `sw.js`. Mudou
 o arquivo → sobe o `?v=` nas três páginas e no `CORE`, e incrementa o `VERSION`
 do `sw.js`.
