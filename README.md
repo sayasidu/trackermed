@@ -193,6 +193,73 @@ Fluxo de uso, com o exemplo "ler o cap. 12 do Harrison (20 páginas)":
 Outras chaves: `historicoEstudos` (feed das sessões e revisões) agora
 sincroniza na nuvem, entra no backup e no "Recomeçar do zero".
 
+## Sessões de revisão — registrar e editar sem cronômetro
+
+Revisão feita fora do cronômetro também conta. Em **Revisões** (botão
+"✓ Registrar revisão feita", "✎ registrar sem cronômetro" na linha de cada
+revisão, ou o ○ de uma revisão pendente) e no **Histórico** (botão
+"✓ Registrar revisão" do dia, ✎ ou ○ num item de revisão) abre a mesma
+janela, que pede:
+
+- **data** em que a revisão foi feita (hoje, ontem, o dia agendado ou
+  qualquer data passada — nunca futura);
+- **tempo** em horas e minutos (atalhos de 15 min a 2h);
+- **o que revisou** (texto livre; começa com o conteúdo da revisão);
+- **atividades**: resolução de questões, leitura de resumos, revisão
+  teórica, flashcards, mapa mental/esquema, videoaula, caderno de erros ou
+  outra (com descrição). Com *questões*, pede quantas e quantas acertou.
+
+A mesma janela edita qualquer sessão já lançada — inclusive a que o
+cronômetro contou — e tem **Apagar sessão** (a revisão volta a ficar
+pendente; a avulsa some). Em modo "registrar", dá pra escolher uma revisão
+pendente (atrasadas e de hoje primeiro) ou criar uma **revisão avulsa**
+(matéria + conteúdo) na hora.
+
+Tudo mora no arquivo compartilhado `revisoes.js` (motor
+`TrackerMedRevisoes`, CSS com prefixo `trv-`), carregado com `?v=1` em
+`revisoes.html` e `historico.html` e listado no `CORE` do `sw.js` (mesma
+regra de `?v=` / `VERSION` dos simulados). Como os dados ficam ligados, sem
+duplicar:
+
+- **Um bloco por revisão.** O tempo de uma revisão vive num único bloco
+  `tipo: 'revisao'` de `trackermed.plan.v1` (é dele que Home, Dashboard,
+  Gráficos e o "Estudado hoje" somam as horas). O motor acha esse bloco por
+  `revBlocoId` → `blocoId` → `revHistId` → `parentId` + `revisaoOrdem`, só
+  entre blocos de revisão — nunca o bloco de estudo que originou a revisão.
+  Se não houver bloco (avulsa, revisão única), cria um (`registroRev: true`).
+  Editar troca `minutosFeitos`/`data` desse bloco e o muda de semana se a data
+  mudou; nunca cria um segundo.
+- **O feed acompanha o bloco.** A entrada em `historicoEstudos` guarda
+  `concluido`, `minutos` (= o total do bloco), `realizadaEm` (dia em que foi
+  feita), `sessaoConteudo` (o que revisou), `atividades` (lista de chaves) e
+  `atividadeOutra`, `questoes`/`acertos`/`percentual`, `revBlocoId`,
+  `editadoEm`, `registroManual` e `minutosEstimados` (a estimativa de antes,
+  pra voltar se a sessão for apagada).
+- **Um simulado por revisão.** As questões da revisão viram um único
+  registro em `trackermed.simulados.v2` (`revHistId`); editar atualiza esse
+  registro, tirar as questões o remove, e uma nova rodada do cronômetro soma
+  nele.
+- **Sincronia.** O motor dispara o evento `tmrevisoes` e as duas páginas
+  também escutam `storage` (outra aba) e `tmsync` (nuvem). Planos de
+  semestres fora de foco (`trackermed.semestres.v1`) também são lidos e
+  gravados.
+- **Revisões antigas.** Ao abrir as páginas, `reconciliar()` cria o bloco
+  que faltava pras revisões concluídas com tempo que nunca entraram nas
+  estatísticas (registro manual antigo), com id fixo `b-rev-<id>` — rodar de
+  novo não duplica.
+
+Mudanças de comportamento: o ○ de uma revisão sem tempo agora abre a janela
+(antes contava os 30 min estimados como estudados); apagar uma revisão nascida
+de um estudo não apaga mais o bloco do estudo; o ▶ de uma revisão nunca soma o
+tempo no bloco do estudo de origem; e o "Estudado hoje" e a faixa da semana do
+Histórico passam a somar as revisões feitas.
+
+API: `abrir({ revId } | { blocoId } | { novo: true, data, discId, minutos })`,
+`salvar(dados)`, `apagarSessao(revId)`, `sessaoDe(r)`, `resumoHTML(r)`,
+`resumo()` (totais: tempo total/semana/hoje, sessões, feitas, pendentes,
+atrasadas), `pendentes()`, `acharBloco(r)`, `removerBlocosDe(ids)` (antes de
+apagar entradas do feed), `reconciliar()`, `onChange(fn)`.
+
 ## Simulados, provas e simulado diagnóstico
 
 Tudo o que é "treino por questões" mora num lugar só — a chave
@@ -351,9 +418,9 @@ as opções de `abrir`: `{ modo: 'agendar' | 'registrar' }` e
 `{ id, concluir: true }`.
 
 Para mexer: `simulados.js` é carregado com `?v=3` em `simulados.html`,
-`plannerstudy.html` e `historico.html` e está na lista `CORE` do `sw.js`. Mudou
-o arquivo → sobe o `?v=` nas três páginas e no `CORE`, e incrementa o `VERSION`
-do `sw.js`.
+`plannerstudy.html`, `historico.html` e `revisoes.html` e está na lista `CORE`
+do `sw.js`. Mudou o arquivo → sobe o `?v=` nessas páginas e no `CORE`, e
+incrementa o `VERSION` do `sw.js`.
 
 Para pôr o painel em outra página: carregar `simulados.js?v=N` no `<head>`,
 criar um elemento vazio e chamar
