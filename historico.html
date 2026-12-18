@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="app.css?v=12">
 <script src="theme.js?v=12"></script>
 <script src="simulados.js?v=3"></script>
+<script src="revisoes.js?v=1"></script>
 <style>
 .hoje-head { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; margin-bottom: 20px; }
 .hoje-head .stat-card { background: #fff; border: 1px solid #E0E0E0; padding: 18px 20px; min-width: 140px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
@@ -412,11 +413,12 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
   <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
     <div>
       <h2 id="diaTitulo">Planejado <i>pra hoje</i></h2>
-      <div class="help">O que está reservado pro dia, o que já foi feito e o que falta. <b>+ Registrar estudo</b> grava em poucos passos (matéria, data e tempo — detalhes só se quiser); <b>+ Reservar sessão</b> só marca um horário; ▶ inicia o cronômetro. Em cada item: ✎ corrige, ⇄ reagenda, ○ encerra.</div>
+      <div class="help">O que está reservado pro dia, o que já foi feito e o que falta. <b>+ Registrar estudo</b> grava em poucos passos (matéria, data e tempo — detalhes só se quiser); <b>✓ Registrar revisão</b> lança uma revisão feita sem o cronômetro (data, horas e minutos, o que revisou e as atividades); <b>+ Reservar sessão</b> só marca um horário; ▶ inicia o cronômetro. Em cada item: ✎ corrige (nas revisões, inclusive o que o cronômetro contou), ⇄ reagenda, ○ encerra.</div>
     </div>
     <div class="sec-acts">
       <button class="extra-btn secondary" onclick="abrirManual({ data: selectedDay })" title="Reservar um horário de estudo, sem registrar tempo realizado">+ Reservar sessão</button>
       <button class="extra-btn secondary" onclick="abrirExtra()" title="Iniciar o cronômetro fora do planejamento">▶ Cronômetro</button>
+      <button class="extra-btn secondary" onclick="abrirRegistroRevisao()" title="Registrar uma revisão já feita, sem o cronômetro — data, tempo, o que revisou e atividades">✓ Registrar revisão</button>
       <button class="extra-btn" onclick="abrirRegistro({ data: selectedDay })" title="Registrar um estudo já feito — hoje ou em outra data">+ Registrar estudo</button>
     </div>
   </div>
@@ -1146,8 +1148,14 @@ function renderTodayItem(it, plansCount) {
   let motivoBase;
   if (isRev) {
     const ord = b.revisaoOrdem ? `${b.revisaoOrdem}/${b.revisaoTotal||'?'}` : '';
-    const status = b.feito ? (excedeu ? ` · concluído · <span class="super">superou em ${fmtHrange(studiedMin-mins)}</span>` : ' · concluído') : '';
-    motivoBase = `revisão programada${ord?` · ${ord}`:''}${b.revisaoOffset?` · ${escHtml(b.revisaoOffset)}`:''}${status} · vinda das <a href="revisoes.html" style="color:#FB8C00;font-weight:600">Revisões</a>`;
+    const status = b.feito ? (excedeu ? ` · concluído · <span class="super">superou em ${fmtHrange(studiedMin-mins)}</span>` : ' · concluído') : (studiedMin > 0 ? ` · ${fmtHrange(studiedMin)} feitos` : '');
+    motivoBase = `${b.revisaoOrdem ? 'revisão programada' : 'revisão'}${ord?` · ${ord}`:''}${b.revisaoOffset?` · ${escHtml(b.revisaoOffset)}`:''}${status} · <a href="revisoes.html" style="color:#FB8C00;font-weight:600">Revisões</a>`;
+    // O que foi revisado e as atividades da sessão (registradas pelo ✎ ou pelo cronômetro).
+    const RV = window.TrackerMedRevisoes;
+    if (RV && b.revHistId && (b.feito || studiedMin > 0)) {
+      const det = RV.resumoHTML(b.revHistId, { data: false, tempo: false });
+      if (det) motivoBase += ` · ${det}`;
+    }
   } else if (b.feito) {
     motivoBase = b.reagendadoPara ? 'sessão encerrada' : (excedeu ? `concluído · <span class="super">superou meta em ${fmtHrange(studiedMin - mins)}</span>` : 'concluído');
   } else if (parcial) {
@@ -1178,14 +1186,18 @@ function renderTodayItem(it, plansCount) {
   }
   if (interactive) {
     const bId = escHtml(b.id), wkA = escHtml(wk);
-    const editBtn = isRev ? '' : `<button class="edit-btn" onclick="abrirRegistro({ wk: '${wkA}', blocoId: '${bId}' })" title="Corrigir registro (tempo, data, atividade, quantidade)">✎</button>`;
+    const editBtn = isRev
+      ? `<button class="edit-btn" onclick="abrirSessaoRevisao('${bId}')" title="${(b.feito || studiedMin > 0) ? 'Corrigir a revisão: data, tempo, o que revisou e as atividades' : 'Registrar a revisão sem o cronômetro: data, tempo, o que revisou e as atividades'}">✎</button>`
+      : `<button class="edit-btn" onclick="abrirRegistro({ wk: '${wkA}', blocoId: '${bId}' })" title="Corrigir registro (tempo, data, atividade, quantidade)">✎</button>`;
     const reagBtn = (isRev || b.feito) ? '' : `<button class="edit-btn" onclick="abrirReagendar('${wkA}','${bId}')" title="Reagendar pra outro dia">⇄</button>`;
     // Sessão que ainda não começou (nada estudado) pode ser removida daqui mesmo.
     const delBtn = (b.feito || isRev || studiedMin > 0) ? '' : `<button class="edit-btn" onclick="apagarBloco('${wkA}','${bId}')" title="Remover essa sessão do planejamento">🗑</button>`;
     // ▶ vale pra disciplina cadastrada e pra matéria avulsa (só matNome).
     const discIdArg = b.discId ? `'${escHtml(b.discId)}'` : 'null';
-    const playBtn = (!isRev && (b.discId || b.matNome))
-      ? `<button class="play-btn" onclick="abrirPlayDuracao(${discIdArg}, ${discNomeAttr}, '${bId}')" title="Iniciar cronômetro">▶</button>`
+    // Revisão pendente também tem ▶: o tempo vai pra ela (mesmo fluxo do ▶ da página Revisões).
+    const revHistArg = (isRev && b.revHistId) ? `'${escHtml(b.revHistId)}'` : 'null';
+    const playBtn = ((!isRev || (!b.feito && b.revHistId)) && (b.discId || b.matNome))
+      ? `<button class="play-btn" onclick="abrirPlayDuracao(${discIdArg}, ${discNomeAttr}, '${bId}', ${revHistArg})" title="${isRev ? 'Iniciar o cronômetro desta revisão' : 'Iniciar cronômetro'}">▶</button>`
       : '<div></div>';
     return `<div class="blk-item ${cls}">
       <div class="horario">${horarioTxt}</div>
@@ -1522,13 +1534,21 @@ function timerFinish(auto) {
   // manualmente em historico.html — a mesma atividade não deve virar duas
   // sessões.
   let blocoIdAlvo = timerState.linkedBlocoId;
+  // Numa revisão, o tempo só vai pra um bloco de REVISÃO: se o vínculo aponta
+  // pro bloco do estudo de onde a revisão nasceu (dado antigo), ele é ignorado
+  // — senão a revisão inflaria (e mudaria de dia) o estudo original.
+  if (isRevisaoSession && blocoIdAlvo) {
+    const fb = findBloco(blocoIdAlvo);
+    if (!fb || !(fb.b.tipo === 'revisao' || fb.b.revisao)) blocoIdAlvo = null;
+  }
   if (isRevisaoSession && !blocoIdAlvo && sessaoRevHistId) {
     const planLookup = loadPlan();
     for (const wk of Object.keys(planLookup)) {
-      const found = (planLookup[wk] || []).find(b => b && b.revHistId === sessaoRevHistId);
+      const found = (planLookup[wk] || []).find(b => b && (b.tipo === 'revisao' || b.revisao) && b.revHistId === sessaoRevHistId);
       if (found) { blocoIdAlvo = found.id; break; }
     }
   }
+  let revBlocoMin = studied;   // total do bloco da revisão depois desta sessão
   if (blocoIdAlvo) {
     // Atualiza bloco existente: acumula tempo estudado e só marca feito quando atinge o planejado.
     // Para sessões de revisão, percorre todas as semanas (o bloco pode estar em outra weekKey)
@@ -1540,7 +1560,8 @@ function timerFinish(auto) {
           if (b.id !== blocoIdAlvo) return b;
           const plannedMin = b.minutos || Math.round((parseTime(b.fim)-parseTime(b.ini))*60) || studied;
           const studiedAcum = (b.minutosFeitos || 0) + studied;
-          return { ...b, feito: true, minutos: plannedMin, minutosFeitos: studiedAcum, data: todayKey() };
+          revBlocoMin = studiedAcum;
+          return { ...b, feito: true, minutos: plannedMin, minutosFeitos: studiedAcum, data: todayKey(), revHistId: b.revHistId || sessaoRevHistId };
         });
       });
     } else {
@@ -1609,10 +1630,16 @@ function timerFinish(auto) {
   if (isRevisaoSession) {
     // Marca a entrada de revisão existente como concluída e atualiza o tempo estudado.
     // O método (questões / flashcards / leitura) é capturado no modal logo a seguir.
+    // O feed fica com o mesmo total do bloco (que é o que as estatísticas
+    // somam) e com o dia em que a revisão foi feita; dá pra corrigir depois
+    // no ✎ (data, tempo, o que revisou, atividades).
+    const revBlocoId = blocoIdAlvo || novoRevBlocoId;
     const arr = loadHist().map(r => {
       if (!r || r.id !== sessaoRevHistId) return r;
       const minsAtuais = parseInt(r.minutos) || 0;
-      const patch = { ...r, concluido: true, minutos: Math.max(minsAtuais, studied), revisar: true, finalizadoEm: Date.now() };
+      const patch = { ...r, concluido: true, minutos: revBlocoMin, revisar: true, finalizadoEm: Date.now(), realizadaEm: todayKey() };
+      if (!r.concluido && minsAtuais > 0 && r.minutosEstimados == null) patch.minutosEstimados = minsAtuais;
+      if (revBlocoId) patch.revBlocoId = revBlocoId;
       if (novoRevBlocoId && !r.blocoId) patch.blocoId = novoRevBlocoId;
       return patch;
     });
@@ -1783,11 +1810,17 @@ function salvarMetodoRevQuestoes() {
   registrarSimuladoDeRevisao(q, a, metodoRevCtx.studied);
   fecharMetodoRev();
 }
+// O método escolhido também entra nas atividades da sessão (as mesmas que o
+// ✎ da revisão mostra e edita): questões, flashcards ou leitura de resumos.
+const METODO_ATIVIDADE = { questoes: 'questoes', flashcards: 'flashcards', leitura: 'resumo' };
 function registrarMetodoNoHist(metodo, extra) {
   if (!metodoRevCtx) return;
   const arr = loadHist().map(r => {
     if (!r || r.id !== metodoRevCtx.revHistId) return r;
-    return { ...r, concluido: true, metodoRevisao: metodo, ...(extra || {}) };
+    const atv = Array.isArray(r.atividades) ? r.atividades.slice() : [];
+    const k = METODO_ATIVIDADE[metodo];
+    if (k && atv.indexOf(k) < 0) atv.push(k);
+    return { ...r, concluido: true, metodoRevisao: metodo, atividades: atv, ...(extra || {}) };
   });
   saveHist(arr);
 }
@@ -1796,6 +1829,24 @@ function registrarMetodoNoHist(metodo, extra) {
 // avisa os painéis: o desta página e o do Planejamento se atualizam na hora.
 function registrarSimuladoDeRevisao(questoes, acertos, minutos) {
   if (!metodoRevCtx) return;
+  // Com o motor das revisões, a revisão tem UM registro de simulado: uma nova
+  // rodada do cronômetro na mesma revisão soma as questões nele, sem duplicar.
+  const RV = window.TrackerMedRevisoes;
+  const rev = RV ? RV.get(metodoRevCtx.revHistId) : null;
+  if (RV && rev) {
+    const antes = RV.simsDe(rev.id);
+    const q0 = antes.reduce((s, x) => s + (parseInt(x.questoes) || 0), 0);
+    const a0 = antes.reduce((s, x) => s + (parseInt(x.acertos) || 0), 0);
+    const q = q0 + questoes, a = a0 + acertos;
+    const sessao = RV.sessaoDe(rev);
+    const ok = RV.gravarSimulado(rev, q, a, Math.max(parseInt(minutos) || 0, sessao ? sessao.minutos : 0), todayKey());
+    if (antes.length) {
+      const pct = Math.round(a / q * 100), c = classificarRevisao(pct);
+      saveHist(loadHist().map(r => (r && r.id === rev.id) ? { ...r, questoes: q, acertos: a, percentual: pct, classificacao: c.key, classificacaoLabel: c.label } : r));
+    }
+    if (!ok) alert('A revisão foi concluída, mas o simulado dela não pôde ser salvo — o armazenamento do navegador está cheio ou bloqueado.');
+    return;
+  }
   const S = window.TrackerMedSimulados;
   let sims = [];
   if (S) sims = S.load();
@@ -1929,6 +1980,27 @@ function montarSimulados() {
   if (S.onChange) S.onChange(() => { render(); });
 }
 
+// ===== Sessões de revisão (motor compartilhado com a página Revisões) =====
+// Registrar sem o cronômetro e corrigir qualquer revisão — inclusive a contada
+// pelo cronômetro. O tempo fica num bloco só do planejamento, ligado à revisão
+// (revHistId), então aparece aqui, nas Revisões e nas estatísticas, sem duplicar.
+function abrirRegistroRevisao() {
+  const RV = window.TrackerMedRevisoes;
+  if (!RV) { alert('Atualize a página (recarregar) pra carregar o registro de revisões.'); return; }
+  const hojeK = todayKey();
+  RV.abrir({ novo: true, data: (selectedDay && selectedDay <= hojeK) ? selectedDay : hojeK });
+}
+function abrirSessaoRevisao(blocoId) {
+  const RV = window.TrackerMedRevisoes;
+  if (!RV) { alert('Atualize a página (recarregar) pra carregar o registro de revisões.'); return; }
+  const f = findBloco(blocoId);
+  const hojeK = todayKey();
+  const dia = f ? blocoDate(f.wk, f.b) : null;
+  const data = (dia && dia <= hojeK) ? dia : hojeK;
+  if (f && f.b.revHistId && RV.get(f.b.revHistId)) RV.abrir({ revId: f.b.revHistId, data });
+  else RV.abrir({ blocoId, data });
+}
+
 function toggleFeito(wk, blocoId) {
   const plan = loadPlan();
   const atual = (plan[wk]||[]).find(b => b.id === blocoId);
@@ -1940,6 +2012,12 @@ function toggleFeito(wk, blocoId) {
   // Reabrir (✓ → ○) e blocos de revisão seguem o caminho direto.
   if (!isRevAtual && !atual.feito && getStudiedMin(atual) <= 0) {
     abrirRegistro({ wk, blocoId, modo: 'concluir', minutos: getPlannedMin(atual) });
+    return;
+  }
+  // Revisão (○ → ✓) sem tempo nenhum: abre o registro da sessão, pra que o
+  // tempo reservado no calendário não seja contado como estudado.
+  if (isRevAtual && !atual.feito && getStudiedMin(atual) <= 0 && window.TrackerMedRevisoes) {
+    abrirSessaoRevisao(blocoId);
     return;
   }
   let alvo = null;
@@ -2323,8 +2401,8 @@ function setPausa(m) {
     b.classList.toggle('active', parseInt(b.dataset.pausa) === m);
   });
 }
-function abrirPlayDuracao(discId, discNome, blocoId) {
-  durCtx = { modo: 'play', discId, discNome, blocoId, sections: 1, pauseMins: 5 };
+function abrirPlayDuracao(discId, discNome, blocoId, revHistId) {
+  durCtx = { modo: 'play', discId, discNome, blocoId, sections: 1, pauseMins: 5, revHistId: revHistId || null };
   document.getElementById('durTitulo').innerHTML = 'Iniciar <i>cronômetro</i>';
   document.getElementById('durSub').textContent = `Quanto tempo pra "${discNome}"?`;
   document.getElementById('durCustom').value = '';
@@ -2362,10 +2440,10 @@ function abrirEditarDuracao(wk, blocoId, discNome, minsAtual) {
 }
 function fecharDur() { document.getElementById('durModal').classList.remove('open'); durCtx = null; }
 function iniciarPlayCom(mins) {
-  const { discId, discNome, blocoId, sections, pauseMins } = durCtx;
+  const { discId, discNome, blocoId, sections, pauseMins, revHistId } = durCtx;
   const cont = durHier.ler();
   fecharDur();
-  timerOpen(discId, discNome, mins, blocoId, { sections, pauseMins, conteudo: cont.conteudo, conteudoId: cont.conteudoId, topicoId: cont.topicoId });
+  timerOpen(discId, discNome, mins, blocoId, { sections, pauseMins, conteudo: cont.conteudo, conteudoId: cont.conteudoId, topicoId: cont.topicoId, revisar: !!revHistId, revHistId });
 }
 function escolherDur(mins) {
   if (!durCtx) return;
@@ -2387,10 +2465,10 @@ function escolherDurCustom() {
 }
 function escolherDurLivre() {
   if (!durCtx || durCtx.modo !== 'play') return;
-  const { discId, discNome, blocoId } = durCtx;
+  const { discId, discNome, blocoId, revHistId } = durCtx;
   const cont = durHier.ler();
   fecharDur();
-  timerOpenFree(discId, discNome, blocoId, { conteudo: cont.conteudo, conteudoId: cont.conteudoId, topicoId: cont.topicoId });
+  timerOpenFree(discId, discNome, blocoId, { conteudo: cont.conteudo, conteudoId: cont.conteudoId, topicoId: cont.topicoId, revisar: !!revHistId, revHistId });
 }
 function aplicarEdicaoDuracao(mins) {
   const { wk, blocoId } = durCtx;
@@ -2494,10 +2572,13 @@ function render() {
   // contam como horas de estudo, mas entram na contagem de itens.
   const estudoHojeItems = todayItems.filter(it => !it.isRev);
   const revHojeItems = todayItems.filter(it => it.isRev);
-  const feitosMin = estudoHojeItems.reduce((s,it)=>s+getStudiedMin(it.b),0);
+  // Tempo estudado inclui o das revisões (é estudo feito); o planejado segue
+  // sendo o das sessões de estudo.
+  const feitosMin = todayItems.reduce((s,it)=>s+getStudiedMin(it.b),0);
+  const revFeitosMin = revHojeItems.reduce((s,it)=>s+getStudiedMin(it.b),0);
   const planMin = estudoHojeItems.reduce((s,it)=>s+getPlannedMin(it.b),0);
   document.getElementById('totHoje').innerHTML = fmtH(feitosMin/60);
-  const revSub = revHojeItems.length > 0 ? ` · ${revHojeItems.filter(it=>it.b.feito).length}/${revHojeItems.length} revisões` : '';
+  const revSub = revHojeItems.length > 0 ? ` · ${revHojeItems.filter(it=>it.b.feito).length}/${revHojeItems.length} revisões${revFeitosMin > 0 ? ` (${fmtHrange(revFeitosMin)})` : ''}` : '';
   const excedenteSub = (planMin > 0 && feitosMin > planMin) ? ` · +${fmtHrange(feitosMin - planMin)} além da meta` : '';
   document.getElementById('subHoje').textContent = `${estudoHojeItems.filter(it=>it.b.feito).length} de ${estudoHojeItems.length} ${plural(estudoHojeItems.length, 'sessão', 'sessões')}${revSub}${excedenteSub}`;
   document.getElementById('totPlan').innerHTML = fmtH(planMin/60);
@@ -2663,7 +2744,7 @@ function renderSemanaStrip(coll) {
     const dia = byDate[k] || [];
     const est = dia.filter(it => !it.isRev);
     const plan = est.reduce((s, it) => s + getPlannedMin(it.b), 0);
-    const done = est.reduce((s, it) => s + getStudiedMin(it.b), 0);
+    const done = dia.reduce((s, it) => s + getStudiedMin(it.b), 0);   // estudo + revisões
     const pend = est.filter(it => !it.b.feito && getPlannedMin(it.b) > getStudiedMin(it.b)).length;
     const revs = dia.filter(it => it.isRev && !it.b.feito).length;
     const simsAg = simAgPorDia[k] || [];
@@ -3456,6 +3537,9 @@ function mMontarMateriais(selId) {
   sel.innerHTML = '<option value="">— nenhuma —</option>' + lista.map(m => `<option value="${escHtml(m.id)}"${m.id === selId ? ' selected' : ''}>${MAT.etapaIcon(m)} ${escHtml(m.nome)} — ${escHtml(MAT.etapaLabel(m))}${(m.discId && m.discId !== discId && m.discNome) ? ' · ' + escHtml(m.discNome) : ''}</option>`).join('');
 }
 
+// Revisões feitas antes com tempo informado, mas sem sessão no planejamento,
+// passam a contar no tempo total (uma vez só, sem duplicar).
+try { if (window.TrackerMedRevisoes) window.TrackerMedRevisoes.reconciliar(); } catch (e) { console.error(e); }
 render();
 try { montarSimulados(); } catch (e) { console.error(e); }
 setInterval(() => { if (!timerState.running) render(); }, 60000);
@@ -3478,6 +3562,10 @@ window.addEventListener('storage', e => {
     if (!timerState.running) render();
   }
 });
+
+// Revisão registrada ou corrigida nesta aba (formulário de sessão): redesenha
+// na hora — foi ação da própria Sarinha, mesmo com o cronômetro rodando.
+window.addEventListener('tmrevisoes', () => render());
 
 // Atende pedidos de "iniciar revisão" vindos da página de Revisões.
 (function consumirPedidoRevisao() {

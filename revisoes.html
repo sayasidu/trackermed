@@ -6,10 +6,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
 <script src="theme.js?v=12"></script>
+<script src="simulados.js?v=3"></script>
+<script src="revisoes.js?v=1"></script>
 <style>
 .rev-list { display: flex; flex-direction: column; gap: 8px; }
 .rev-row { background: var(--card); border: 1px solid var(--line); padding: 18px 22px; display: grid; grid-template-columns: 1fr auto auto auto auto auto; gap: 20px; align-items: center; border-radius: 0 8px 8px 0; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
 @media (max-width: 560px) { .rev-row { gap: 10px; padding: 16px; column-gap: 8px; } .rev-count { min-width: 52px; } }
+/* No celular, o texto da revisão ocupa a linha toda e os controles descem pra
+   linha de baixo — com seis colunas lado a lado a linha estourava a tela. */
+@media (max-width: 560px) { .rev-row { grid-template-columns: auto auto minmax(0, 1fr) auto auto; row-gap: 12px; } .rev-row > :first-child { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; } }
 .rev-row .rev-play { background: var(--cobalt); background-image: var(--grad-brand); color: #fff; border: none; width: 36px; height: 36px; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; font-family: inherit; border-radius: 8px; box-shadow: var(--sh-1); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
 .rev-row .rev-play:hover { transform: translateY(-2px); box-shadow: var(--sh-glow); }
 .rev-row.done .rev-play { display: none; }
@@ -53,6 +58,28 @@
 .rev-row .rev-tag.parent { color: var(--ink); border-color: var(--ink); }
 .rev-row.scheduled { border-left-color: #FB8C00; }
 .rev-row.scheduled .rev-count { color: #FB8C00; }
+.rev-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 760px) { .rev-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rev-sum .rs-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: var(--sh-1); min-width: 0; }
+.rev-sum .rs-card.dark { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.rev-sum .rs-lbl { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--muted); }
+.rev-sum .rs-card.dark .rs-lbl { color: rgba(250,240,238,.6); }
+.rev-sum .rs-val { font-family: 'Fraunces', serif; font-size: 28px; font-weight: 500; letter-spacing: -.03em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.rev-sum .rs-val span { font-size: 14px; color: var(--muted); font-family: 'Inter Tight', sans-serif; font-weight: 500; }
+.rev-sum .rs-card.dark .rs-val span { color: rgba(250,240,238,.6); }
+.rev-sum .rs-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.rev-sum .rs-card.dark .rs-sub { color: rgba(250,240,238,.6); }
+.rev-sum-note { font-size: 11px; color: var(--muted); margin-top: 8px; }
+.rev-sess { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--text-soft); }
+.rev-sess .rs-txt { min-width: 0; }
+.rev-sess-btn { background: var(--paper); border: 1px solid var(--line); color: var(--cobalt); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: border-color .2s var(--ease), background .2s var(--ease); }
+.rev-sess-btn:hover { border-color: var(--cobalt); background: var(--surface); }
+.rev-sess .rs-warn { color: #B26A00; font-weight: 600; }
+[data-theme="dark"] .rev-sess .rs-warn { color: #FFB74D; }
+.rev-row.done .rev-sess { text-decoration: none; }
+.rev-head-acts { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.rev-add-btn.secondary { background: var(--card); background-image: none; color: var(--cobalt); border: 1px solid var(--cobalt); box-shadow: var(--sh-1); }
+.rev-add-btn.secondary:hover { box-shadow: var(--sh-2); }
 .met-info { font-size: 11px; color: var(--muted); margin-top: 6px; padding: 8px 10px; background: var(--paper); border-left: 2px solid var(--cobalt); display: none; line-height: 1.4; border-radius: 0 8px 8px 0; }
 .met-info.show { display: block; }
 
@@ -124,11 +151,15 @@
   <div>
     <div class="kicker">Feed do histórico</div>
     <h1 class="page-title">Sua <i>revisão</i>.</h1>
-    <p class="page-lede">Cadastre revisões manualmente ou deixe o cronômetro do <a href="historico.html" style="color:var(--cobalt);font-weight:600">histórico</a> alimentá-las — ao finalizar uma sessão, você confirma se concluiu o conteúdo.</p>
+    <p class="page-lede">Cadastre revisões manualmente ou deixe o cronômetro do <a href="historico.html" style="color:var(--cobalt);font-weight:600">histórico</a> alimentá-las — ao finalizar uma sessão, você confirma se concluiu o conteúdo. Revisou sem o cronômetro? Registre a sessão com data, tempo, o que revisou e as atividades; e corrija qualquer sessão, inclusive as contadas pelo cronômetro, no <b>✎ editar sessão</b>.</p>
   </div>
-  <button class="rev-add-btn" onclick="abrirNovaRevisao()">+ Nova revisão</button>
+  <div class="rev-head-acts">
+    <button class="rev-add-btn secondary" onclick="abrirRegistroSessao()" title="Registrar uma revisão já feita, sem o cronômetro">✓ Registrar revisão feita</button>
+    <button class="rev-add-btn" onclick="abrirNovaRevisao()">+ Nova revisão</button>
+  </div>
 </div>
 <div id="revBanner" style="margin-top:22px"></div>
+<div id="revResumo" style="margin-top:18px"></div>
 <div id="revRoot" style="margin-top:24px"></div>
 </main></div>
 
@@ -154,13 +185,13 @@
           <input type="date" id="rData" required onchange="onMetodologiaChange()">
         </div>
         <div>
-          <label>Tempo estimado (min)</label>
-          <input type="number" id="rMinutos" min="0" max="600" placeholder="opcional">
+          <label id="rMinutosLbl">Tempo estimado (min)</label>
+          <input type="number" id="rMinutos" min="0" max="1440" placeholder="opcional">
         </div>
       </div>
       <div class="mfield">
         <label>Status</label>
-        <select id="rStatus">
+        <select id="rStatus" onchange="onRevStatusChange()">
           <option value="pendente">◯ Pendente</option>
           <option value="concluido">✓ Já revisado</option>
         </select>
@@ -198,7 +229,7 @@
       </button>
       <button type="button" class="play-mode-btn" id="modeManualBtn" onclick="selecionarModoPlay('manual')">
         <div class="pm-title">✎ Registro manual</div>
-        <div class="pm-desc">Já estudou? Informe diretamente quantos minutos foram dedicados a esse horário.</div>
+        <div class="pm-desc">Já revisou? Informe a data, o tempo (horas e minutos), o que revisou e as atividades.</div>
       </button>
     </div>
     <div class="play-timer-wrap" id="playTimerWrap">
@@ -353,6 +384,7 @@ function abrirNovaRevisao() {
   ).join('');
   document.getElementById('rMetodologia').value = 'nenhuma';
   onMetodologiaChange();
+  onRevStatusChange();
   document.getElementById('revModal').classList.add('open');
   setTimeout(() => sel.focus(), 50);
 }
@@ -360,6 +392,12 @@ function fecharNovaRevisao() { document.getElementById('revModal').classList.rem
 function onRevDiscChange() {
   const v = document.getElementById('rDisc').value;
   document.getElementById('rDiscOutraWrap').style.display = v === '__outra__' ? '' : 'none';
+}
+// "Já revisado" numa revisão única: o tempo informado é o dedicado (e entra no
+// total de estudo); pendente, é só uma estimativa.
+function onRevStatusChange() {
+  const feito = document.getElementById('rStatus').value === 'concluido';
+  document.getElementById('rMinutosLbl').textContent = feito ? 'Tempo dedicado (min)' : 'Tempo estimado (min)';
 }
 function onMetodologiaChange() {
   const key = document.getElementById('rMetodologia').value;
@@ -398,13 +436,17 @@ function salvarNovaRevisao() {
 
   const arr = loadHist();
   const parentId = uidRev();
+  // Revisão única já feita, com tempo: a sessão é registrada pelo motor de
+  // sessões logo abaixo (bloco único + entra no tempo total de estudo).
+  const R = window.TrackerMedRevisoes;
+  const registrarSessao = !!(R && concluido && minutos > 0 && !metodologia.offsets.length);
   arr.push({
     id: parentId,
     data: isoToBR(dataIso),
     materia,
     conteudo,
-    minutos,
-    concluido,
+    minutos: registrarSessao ? 0 : minutos,
+    concluido: registrarSessao ? false : concluido,
     revisar: true,
     manual: true,
     discId,
@@ -422,6 +464,10 @@ function salvarNovaRevisao() {
   saveHist(arr);
   savePlan(plan);
   fecharNovaRevisao();
+  if (registrarSessao) {
+    const res = R.salvar({ revId: parentId, data: dataIso, minutos, oque: conteudo, atividades: [] });
+    if (!res.ok) alert(res.erro || 'Não deu pra registrar o tempo dessa revisão.');
+  }
   render();
 }
 
@@ -594,6 +640,12 @@ function removePlannerBlocks(blocoIds) {
 }
 
 function toggleConcluida(id) {
+  // Marcar como revisada sem tempo nenhum registrado abre o registro da sessão
+  // (data, tempo, atividades) — senão a revisão contaria o tempo reservado no
+  // calendário como se fosse estudado. Desmarcar continua direto.
+  const R = window.TrackerMedRevisoes;
+  const r0 = loadHist().find(r => r && r.id === id);
+  if (R && r0 && !r0.concluido && R.ehItem(r0) && R.minutosDe(r0) <= 0) { R.abrir({ revId: id }); return; }
   const arr = loadHist();
   let alvo = null;
   const novo = arr.map(r => {
@@ -620,13 +672,19 @@ function apagarRevisao(id) {
     ? `Apagar essa revisão e as ${filhos.length} revisões agendadas vinculadas (calendário e histórico)?`
     : 'Apagar essa revisão?';
   if (!confirm(msg)) return;
-  const blocoIds = [];
-  if (alvo.blocoId) blocoIds.push(alvo.blocoId);
-  filhos.forEach(f => { if (f.blocoId) blocoIds.push(f.blocoId); });
   const idsRemover = new Set([id, ...filhos.map(f => f.id)]);
-  const novo = arr.filter(r => r && !idsRemover.has(r.id));
+  // Sai o tempo das sessões de revisão (blocos de revisão, em qualquer plano) e
+  // as questões ligadas a elas. O bloco de ESTUDO de onde a revisão nasceu
+  // nunca é apagado daqui — ele é o estudo, não a revisão.
+  const R = window.TrackerMedRevisoes;
+  if (R) R.removerBlocosDe([...idsRemover]);
+  else {
+    const blocoIds = [];
+    [alvo, ...filhos].forEach(f => { if (f.blocoId && (f.scheduled || !f.auto)) blocoIds.push(f.blocoId); });
+    removePlannerBlocks(blocoIds);
+  }
+  const novo = loadHist().filter(r => r && !idsRemover.has(r.id));
   saveHist(novo);
-  removePlannerBlocks(blocoIds);
   render();
 }
 
@@ -745,6 +803,14 @@ function fecharPlayRevisao() {
 }
 function selecionarModoPlay(modo) {
   if (!playCtx) return;
+  // Registro manual = o formulário completo da sessão (data, horas e minutos,
+  // o que revisou, atividades) — o mesmo do Histórico.
+  if (modo === 'manual' && window.TrackerMedRevisoes) {
+    const id = playCtx.id;
+    fecharPlayRevisao();
+    window.TrackerMedRevisoes.abrir({ revId: id });
+    return;
+  }
   playCtx.modo = modo;
   document.getElementById('modeTimerBtn').classList.toggle('active', modo === 'timer');
   document.getElementById('modeCronoBtn').classList.toggle('active', modo === 'crono');
@@ -771,13 +837,19 @@ function iniciarPlayRevisao() {
     registrarRevisaoManual(rev, minutos);
     return;
   }
+  // Só um bloco de REVISÃO recebe o tempo do cronômetro (nunca o bloco do
+  // estudo de onde a revisão nasceu) — e só se estiver no plano em foco, que é
+  // onde o cronômetro do Histórico procura.
+  const R = window.TrackerMedRevisoes;
+  const achado = R ? R.acharBloco(rev) : null;
+  const blocoRev = R ? ((achado && achado.loc === 'live') ? achado.b.id : null) : (rev.blocoId || null);
   const req = {
     modo: playCtx.modo,
     minutos,
     discId: rev.discId || null,
     discNome: rev.materia || 'Revisão',
     conteudo: rev.conteudo || '',
-    blocoId: rev.blocoId || null,
+    blocoId: blocoRev,
     revHistId: rev.id,
     ts: Date.now()
   };
@@ -789,6 +861,14 @@ function iniciarPlayRevisao() {
 // Atualiza a entrada no histórico e propaga pro bloco do planner — espelha o
 // que o histórico faz quando uma sessão cronometrada de revisão é finalizada.
 function registrarRevisaoManual(rev, minutos) {
+  const R = window.TrackerMedRevisoes;
+  if (R) {
+    const res = R.salvar({ revId: rev.id, data: todayISO(), minutos, oque: rev.conteudo || '', atividades: R.atividadesDe(rev) });
+    if (!res.ok) { alert(res.erro); return; }
+    fecharPlayRevisao();
+    render();
+    return;
+  }
   const arr = loadHist();
   let alvo = null;
   const novo = arr.map(r => {
@@ -819,11 +899,52 @@ function ensureIds() {
   if (mudou) saveHist(arr);
 }
 
+// ===== Sessões de revisão (motor compartilhado com o Histórico: revisoes.js) =====
+function abrirRegistroSessao() {
+  const R = window.TrackerMedRevisoes;
+  if (!R) { alert('Atualize a página (recarregar) pra carregar o registro de revisões.'); return; }
+  R.abrir({ novo: true });
+}
+function abrirSessao(id) {
+  const R = window.TrackerMedRevisoes;
+  if (!R) { alert('Atualize a página (recarregar) pra carregar o registro de revisões.'); return; }
+  R.abrir({ revId: id });
+}
+function fmtCount(mins) {
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return h > 0 ? `${h}<span>h</span>${String(m).padStart(2, '0')}<br><span>&nbsp;</span>` : `${m}<br><span>min</span>`;
+}
+function fmtVal(mins) {
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return h > 0 ? `${h}<span>h${String(m).padStart(2, '0')}</span>` : `${m}<span>min</span>`;
+}
+// Números das revisões: o tempo soma os blocos de revisão de todos os planos —
+// o mesmo que Home, Dashboard, Gráficos e Histórico contam.
+function renderResumo() {
+  const el = document.getElementById('revResumo');
+  const R = window.TrackerMedRevisoes;
+  if (!el) return;
+  if (!R) { el.innerHTML = ''; return; }
+  const s = R.resumo();
+  if (!s.sessoes && !s.feitas && !s.pendentes) { el.innerHTML = ''; return; }
+  const praHoje = s.deHoje + s.atrasadas;
+  el.innerHTML = `<div class="rev-sum">
+    <div class="rs-card dark"><div class="rs-lbl">Tempo em revisões</div><div class="rs-val">${fmtVal(s.minTotal)}</div><div class="rs-sub">${s.sessoes} ${plural(s.sessoes, 'sessão registrada', 'sessões registradas')}</div></div>
+    <div class="rs-card"><div class="rs-lbl">Nesta semana</div><div class="rs-val">${fmtVal(s.minSemana)}</div><div class="rs-sub">hoje: ${escapeHtml(R.fmtMin(s.minHoje))}</div></div>
+    <div class="rs-card"><div class="rs-lbl">Revisões feitas</div><div class="rs-val">${s.feitas}</div><div class="rs-sub">${s.pendentes} a revisar</div></div>
+    <div class="rs-card"><div class="rs-lbl">Pra hoje</div><div class="rs-val">${praHoje}</div><div class="rs-sub">${s.atrasadas ? `${s.atrasadas} ${plural(s.atrasadas, 'atrasada', 'atrasadas')}` : 'nenhuma atrasada'}</div></div>
+  </div>
+  <div class="rev-sum-note">O tempo das revisões entra no total de estudo — Home, Dashboard, Gráficos e Histórico somam o mesmo número, sem contar duas vezes.</div>`;
+}
+
 function render() {
   ensureIds();
   backfillRevLinks();
   const banner = document.getElementById('revBanner');
   if (banner) banner.innerHTML = window.TrackerMedContext.switcherHTML('Plano em foco');
+  renderResumo();
+  const R = window.TrackerMedRevisoes;
+  const ctxRev = R ? R.contexto() : null;
   const itens = loadHist().filter(x => x && x.revisar === true);
   const root = document.getElementById('revRoot');
   const pill = document.getElementById('revPill');
@@ -849,7 +970,7 @@ function render() {
         ${arr.map(r => {
           const concluido = !!r.concluido;
           const scheduled = !!r.scheduled;
-          const mins = parseInt(r.minutos) || 0;
+          let mins = parseInt(r.minutos) || 0;
           const conteudo = (r.conteudo || '').trim();
           const idAttr = escapeHtml(r.id || '');
           const pOffsets = scheduled ? [] : offsetsFromRev(r).slice().sort((a, b) => a - b);
@@ -858,6 +979,23 @@ function render() {
           // ainda não configurou as revisões espaçadas. Não é "revisão pendente".
           const awaiting = !scheduled && !isParentNow && !r.revConfigured;
           const singleReview = !scheduled && !isParentNow && !awaiting; // revisão única
+          // Sessão da revisão (filha agendada ou revisão única): data, tempo,
+          // o que foi revisado e atividades — registrar ou editar pelo ✎.
+          let sessHtml = '';
+          if (R && (scheduled || singleReview)) {
+            const sess = R.sessaoDe(r, ctxRev);
+            if (sess) {
+              if (concluido) mins = sess.minutos;
+              else if (sess.minutos > 0) mins = sess.minutos;
+              if (concluido) {
+                const txt = R.resumoHTML(r, { stores: ctxRev });
+                sessHtml = `<div class="rev-sess"><span class="rs-txt">${txt || '✓ revisada'}</span>${sess.foraDasContas ? '<span class="rs-warn" title="Feita antes de o tempo das revisões entrar no total. Abra e salve pra contar.">⚠ fora do tempo total</span>' : ''}<button type="button" class="rev-sess-btn" onclick="abrirSessao('${idAttr}')" title="Corrigir data, tempo, o que revisou e as atividades">✎ editar sessão</button></div>`;
+              } else {
+                const parcial = sess.minutos > 0 ? `<span class="rs-txt">⏱ ${escapeHtml(R.fmtMin(sess.minutos))} já contados</span>` : '';
+                sessHtml = `<div class="rev-sess">${parcial}<button type="button" class="rev-sess-btn" onclick="abrirSessao('${idAttr}')" title="Revisou sem o cronômetro? Registre a data, o tempo, o que revisou e as atividades">✎ registrar sem cronômetro</button></div>`;
+              }
+            }
+          }
           const tag = scheduled
             ? `<span class="rev-tag sched">↻ rev ${r.revisaoOrdem}/${r.revisaoTotal} · ${escapeHtml(r.revisaoOffset || '')}</span>`
             : isParentNow
@@ -902,13 +1040,14 @@ function render() {
               ${conteudo ? `<div class="rev-meta"><span>${escapeHtml(conteudo)}</span></div>` : ''}
               <div class="rev-meta">
                 <span>📅 ${escapeHtml(r.data || '')}</span>
-                ${mins > 0 ? `<span>· ${mins} min</span>` : ''}
+                ${mins > 0 ? `<span>· ${escapeHtml(R ? R.fmtMin(mins) : mins + ' min')}</span>` : ''}
                 ${scheduled ? `<span>· no calendário e no histórico</span>` : ''}
               </div>
               ${revDatesHtml}
+              ${sessHtml}
             </div>
             ${statusHtml}
-            <div class="rev-count">${mins}<br><span>min</span></div>
+            <div class="rev-count">${fmtCount(mins)}</div>
             ${editCell}
             ${playCell}
             <button class="rev-del" onclick="apagarRevisao('${idAttr}')" title="Apagar">×</button>
@@ -919,8 +1058,15 @@ function render() {
   }).join('');
 }
 
+// Revisões feitas antes com tempo informado, mas sem sessão no planejamento,
+// passam a contar no tempo total (uma vez só, sem duplicar).
+if (window.TrackerMedRevisoes) window.TrackerMedRevisoes.reconciliar();
 render();
-// Atualiza se outra aba (ex.: histórico) gravar novos registros.
-window.addEventListener('storage', e => { if (e.key === HIST_KEY) render(); });
+// Atualiza quando as revisões ou o planejamento mudam: nesta aba (registro ou
+// edição de sessão), em outra aba (ex.: o cronômetro do Histórico) ou pela nuvem.
+if (window.TrackerMedRevisoes) window.TrackerMedRevisoes.onChange(render);
+else window.addEventListener('storage', e => { if (e.key === HIST_KEY || e.key === PLAN_KEY) render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+window.addEventListener('pageshow', e => { if (e.persisted) render(); });
 </script>
 </body></html>
