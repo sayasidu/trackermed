@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="app.css?v=12">
 <script src="theme.js?v=12"></script>
 <script src="simulados.js?v=3"></script>
-<script src="revisoes.js?v=1"></script>
+<script src="revisoes.js?v=2"></script>
 <style>
 .hoje-head { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; margin-bottom: 20px; }
 .hoje-head .stat-card { background: #fff; border: 1px solid #E0E0E0; padding: 18px 20px; min-width: 140px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
@@ -311,6 +311,28 @@ html[data-theme="dark"] .sit-chip { background: rgba(250,240,238,.10); color: va
 .rg-toggle { width: 100%; text-align: left; background: transparent; border: 1px dashed var(--line); border-radius: 8px; padding: 9px 12px; font-size: 12px; font-weight: 600; color: var(--cobalt); cursor: pointer; font-family: inherit; margin: 2px 0 14px; }
 .rg-toggle:hover { border-color: var(--cobalt); }
 .rg-hint { font-size: 11px; color: #7D6B77; margin-top: 6px; }
+/* "Concluí este conteúdo": visível no registro (não fica escondido nos
+   detalhes) — é o que manda o estudo pro cronograma de revisões, contando da
+   data do estudo, mesmo lançado dias depois. */
+.rg-concl { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); transition: border-color .2s var(--ease), background .2s var(--ease); }
+.rg-concl.on { border-color: var(--mint); background: var(--mint-soft); }
+.rg-concl.cfg { border-color: var(--mint); }
+.rg-concl label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 13px; color: var(--text); line-height: 1.35; }
+.rg-concl input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--mint); }
+.rg-concl input[type=checkbox]:disabled + span { opacity: .85; }
+.rg-concl .rg-hint { margin: 6px 0 0 28px; line-height: 1.45; }
+.rg-concl .rg-hint b { color: var(--text); font-weight: 600; }
+.rg-concl .rg-hint .erro { color: var(--rose); font-weight: 600; }
+.rg-concl .rg-datas { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.rg-concl .rg-datas span { border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; background: var(--card); font-variant-numeric: tabular-nums; }
+.rg-concl .rg-datas span.passou { border-color: #FB8C00; color: #B26A00; }
+html[data-theme="dark"] .rg-concl .rg-datas span.passou { color: #FFB74D; }
+.sem-ir { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #7D6B77; }
+.sem-ir input { font: inherit; font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 500; color: var(--text); padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.sem-ir input:focus { outline: none; border-color: var(--cobalt); box-shadow: var(--ring); }
+.rev-flag { font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.rev-flag.cfg { color: var(--mint-ink); }
+.rev-flag.pend { color: var(--cobalt); }
 .rg-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .rg-chips button { background: var(--paper); border: 1px solid #E0E0E0; border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600; color: var(--ink2); cursor: pointer; font-family: inherit; }
 .rg-chips button:hover { border-color: var(--cobalt); color: var(--cobalt); }
@@ -405,7 +427,7 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
 </div>
 
 <div class="semana-wrap">
-  <div class="semana-head"><span class="kicker">Semana</span><span class="semana-lbl" id="semanaLbl">—</span></div>
+  <div class="semana-head"><span class="kicker">Semana</span><span class="semana-lbl" id="semanaLbl">—</span><label class="sem-ir" title="Ir direto pra um dia — pra lançar ou corrigir o estudo daquela data"><span>📅 Ir para</span><input type="date" id="semIrData" aria-label="Ir para a data" onchange="irParaData(this.value)"></label></div>
   <div class="semana-strip" id="semanaStrip"></div>
 </div>
 
@@ -413,13 +435,13 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
   <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
     <div>
       <h2 id="diaTitulo">Planejado <i>pra hoje</i></h2>
-      <div class="help">O que está reservado pro dia, o que já foi feito e o que falta. <b>+ Registrar estudo</b> grava em poucos passos (matéria, data e tempo — detalhes só se quiser); <b>✓ Registrar revisão</b> lança uma revisão feita sem o cronômetro (data, horas e minutos, o que revisou e as atividades); <b>+ Reservar sessão</b> só marca um horário; ▶ inicia o cronômetro. Em cada item: ✎ corrige (nas revisões, inclusive o que o cronômetro contou), ⇄ reagenda, ○ encerra.</div>
+      <div class="help">O que está reservado pro dia, o que já foi feito e o que falta. <b>+ Registrar estudo</b> grava em poucos passos (matéria, data e tempo — detalhes só se quiser), inclusive de dias atrás (<b>📅 Ir para</b> leva direto ao dia); se o estudo fechou o conteúdo, <b>Concluí este conteúdo</b> manda ele pras revisões contando da data do estudo; <b>✓ Registrar revisão</b> lança uma revisão feita sem o cronômetro (data, horas e minutos, o que revisou e as atividades); <b>+ Reservar sessão</b> só marca um horário; ▶ inicia o cronômetro. Em cada item: ✎ corrige (nas revisões, inclusive o que o cronômetro contou), ⇄ reagenda, ○ encerra.</div>
     </div>
     <div class="sec-acts">
       <button class="extra-btn secondary" onclick="abrirManual({ data: selectedDay })" title="Reservar um horário de estudo, sem registrar tempo realizado">+ Reservar sessão</button>
       <button class="extra-btn secondary" onclick="abrirExtra()" title="Iniciar o cronômetro fora do planejamento">▶ Cronômetro</button>
       <button class="extra-btn secondary" onclick="abrirRegistroRevisao()" title="Registrar uma revisão já feita, sem o cronômetro — data, tempo, o que revisou e atividades">✓ Registrar revisão</button>
-      <button class="extra-btn" onclick="abrirRegistro({ data: selectedDay })" title="Registrar um estudo já feito — hoje ou em outra data">+ Registrar estudo</button>
+      <button class="extra-btn" id="btnRegistrar" onclick="abrirRegistro({ data: selectedDay })" title="Registrar um estudo já feito — hoje ou em outra data">+ Registrar estudo</button>
     </div>
   </div>
   <div id="planList" class="blk-list" style="margin-top:14px" data-tms-host></div>
@@ -784,6 +806,10 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
         <div><label>Horário de término (opcional)</label><input type="time" id="rgFim" step="60" oninput="rgHorarioInput('fim')"></div>
       </div>
       <div class="rg-hint" style="margin:0 0 14px">Anote quando começou e quando terminou (ex: 14:00 → 16:30): o tempo estudado é calculado sozinho, e você ainda pode ajustá-lo se fez pausas.</div>
+      <div class="rg-concl" id="rgConclBox">
+        <label><input type="checkbox" id="rgRevisar" onchange="rgAtualizar()"><span><b>Concluí este conteúdo</b> — mandar pro cronograma de revisões</span></label>
+        <div class="rg-hint" id="rgConclHint"></div>
+      </div>
       <button type="button" class="rg-toggle" id="rgDetToggle" onclick="rgToggleDetalhes()">+ Detalhes opcionais — atividade, quantidade, conteúdo, reserva…</button>
       <div id="rgDetalhes" style="display:none">
         <div class="mfield"><label>Atividade / etapa</label><select id="rgMaterial" onchange="rgMaterialChange()"></select></div>
@@ -816,9 +842,8 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
           <label>Tempo reservado (opcional)</label>
           <div class="ma-qtd-row"><input type="number" id="rgPlanMin" min="0" max="720" step="5" placeholder="= tempo estudado" oninput="rgPlanInput()"><span class="ma-unid">min</span></div>
         </div>
-        <div class="mfield row2">
-          <div><label>Sessão encerrada?</label><select id="rgFeito" onchange="rgAtualizar()"><option value="sim">Sim</option><option value="nao">Não — continuo depois</option></select></div>
-          <div><label>Mandar pras revisões?</label><select id="rgRevisar"><option value="nao">Não</option><option value="sim">Sim, revisar depois</option></select></div>
+        <div class="mfield">
+          <label>Sessão encerrada?</label><select id="rgFeito" onchange="rgAtualizar()"><option value="sim">Sim</option><option value="nao">Não — continuo depois</option></select>
         </div>
       </div>
       <div class="live-preview" id="rgPreview">Informe a matéria, a data e o tempo.</div>
@@ -1143,6 +1168,15 @@ function renderTodayItem(it, plansCount) {
     conteudoLine += ` · ${rIcon} ${escHtml(b.recurso.nome)}${rQtd}${b.recurso.materialConcluido ? ' ✓' : ''}`;
   }
   if (b.notas) conteudoLine += ` · <span class="nota">“${escHtml(b.notas)}”</span>`;
+  // Sessão que fechou o conteúdo: mostra se as revisões já foram configuradas.
+  const fe = !isRev ? feedDoBloco(b.id) : null;
+  if (fe && fe.revisar === true) {
+    const RVf = window.TrackerMedRevisoes;
+    const cfg = RVf ? RVf.configurada(fe) : !!fe.revConfigured;
+    conteudoLine += cfg
+      ? ` · <a class="rev-flag cfg" href="revisoes.html?filtro=configuradas" title="Conteúdo concluído; as revisões já foram configuradas">✓ concluído · revisões configuradas</a>`
+      : ` · <a class="rev-flag pend" href="revisoes.html?configurar=${escHtml(encodeURIComponent(fe.id))}" title="Conteúdo concluído; falta configurar as revisões">✓ concluído · configurar revisões</a>`;
+  }
   if (b.reagendadoPara) conteudoLine += ` · restante reagendado pra ${escHtml(fmtDiaCurto(b.reagendadoPara))}`;
   const tag = planoTagHTML(it, plansCount);
   let motivoBase;
@@ -2498,6 +2532,7 @@ function aplicarTempoEstudado() {
 }
 
 function render() {
+  feedCache = null;
   // Repara vínculos blocoId ↔ revHistId antes de carregar o plano/histórico
   // pra que tudo abaixo enxergue os campos atualizados.
   backfillRevLinks();
@@ -2706,6 +2741,18 @@ function render() {
 const MAT = window.TrackerMedMateriais;
 let selectedDay = todayKey();
 let semanaAnchor = null;   // segunda-feira da semana exibida; null = semana do dia selecionado
+// Atalho por URL: historico.html?data=AAAA-MM-DD abre naquele dia (pra lançar
+// ou corrigir o estudo de uma data passada); com &registrar=1 já abre o registro.
+const URL_PEDIDO = (() => { try { const q = new URLSearchParams(location.search); return { data: q.get('data'), registrar: q.get('registrar') === '1' }; } catch { return {}; } })();
+if (URL_PEDIDO.data && /^\d{4}-\d{2}-\d{2}$/.test(URL_PEDIDO.data) && manualParseDate(URL_PEDIDO.data)) selectedDay = URL_PEDIDO.data;
+// Feed (historicoEstudos) por bloco, refeito a cada render: diz se a sessão
+// fechou um conteúdo (✓ concluído) e se as revisões dele já foram configuradas.
+let feedCache = null;
+function feedDoBloco(blocoId) {
+  if (!blocoId) return null;
+  if (!feedCache) { feedCache = {}; loadHist().forEach(r => { if (r && r.blocoId && !r.parentId && !r.scheduled) feedCache[r.blocoId] = r; }); }
+  return feedCache[blocoId] || null;
+}
 const atvAberto = new Set();   // etapas com a lista de registros expandida
 
 function rgEl(id) { return document.getElementById(id); }
@@ -2713,6 +2760,12 @@ function selecionarDia(k) { selectedDay = k; semanaAnchor = null; render(); }
 function semanaAnchorKey() { return semanaAnchor || dateKey(startOfWeek(manualParseDate(selectedDay) || nowCuiaba())); }
 function semanaNav(dir) { semanaAnchor = dateKey(startOfWeek(addDays(manualParseDate(semanaAnchorKey()), dir * 7))); render(); }
 function semanaHoje() { semanaAnchor = null; selectedDay = todayKey(); render(); }
+// "📅 Ir para": pula direto pra qualquer dia (lançar ou corrigir o estudo de
+// uma data passada sem voltar semana a semana).
+function irParaData(k) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(k || '') || !manualParseDate(k)) return;
+  selectedDay = k; semanaAnchor = null; render();
+}
 function fmtDiaCurto(k) { const d = manualParseDate(k); return d ? `${DIAS_LBL[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}` : (k || '—'); }
 function findBloco(blocoId, wkHint) {
   const plan = loadPlan();
@@ -2765,6 +2818,10 @@ function renderSemanaStrip(coll) {
   html += `<button type="button" class="sem-nav" onclick="semanaNav(1)" title="Semana seguinte">›</button>`;
   el.innerHTML = html;
   const sunday = addDays(monday, 6);
+  const ir = rgEl('semIrData');
+  if (ir && ir.value !== selectedDay) ir.value = selectedDay;
+  const btnReg = rgEl('btnRegistrar');
+  if (btnReg) btnReg.textContent = selectedDay < hojeK ? `+ Registrar estudo · ${fmtDiaCurto(selectedDay)}` : '+ Registrar estudo';
   const foraDeHoje = semanaAnchorKey() !== dateKey(startOfWeek(nowCuiaba())) || selectedDay !== hojeK;
   rgEl('semanaLbl').innerHTML = `${escHtml(fmtDiaCurto(dateKey(monday)))} — ${escHtml(fmtDiaCurto(dateKey(sunday)))}`
     + (foraDeHoje ? ` · <a href="#" onclick="event.preventDefault(); semanaHoje()">voltar pra hoje</a>` : '');
@@ -2773,26 +2830,57 @@ function renderSemanaStrip(coll) {
 // ===== Feed do histórico (historicoEstudos) por sessão ========================
 // Uma entrada por sessão registrada (blocoId). É o que alimenta as revisões
 // espaçadas (revisar:true) e o fallback de velocidade dos gráficos.
+//
+// Estudo concluído (revisar:true) leva a DATA REAL da conclusão — a data da
+// sessão, mesmo lançada dias depois — em `concluidoEm`, e o momento do
+// lançamento em `registradoEm`. É dessa data que as revisões contam. Se a data
+// da sessão mudar depois e as revisões já estiverem configuradas, as pendentes
+// são recalculadas a partir da nova data (motor de revisoes.js); as já feitas
+// ficam como estão.
+//   o = { blocoId, dataKey, dataAnterior?, materia, conteudo, conteudoId,
+//         topicoId, minutos, revisar, recurso }
+//   → { id, novoNasRevisoes, configurada, rebase } | null
 function upsertHistSessao(o) {
   const d = manualParseDate(o.dataKey);
   const dataBR = fmtDataBR(d || nowCuiaba());
   const arr = loadHist();
-  let found = false;
+  const agora = Date.now();
+  const mudouDataEstudo = !!(o.dataAnterior && o.dataAnterior !== o.dataKey);
+  let achado = null;
   const novo = arr.map(r => {
     if (!r || r.blocoId !== o.blocoId || r.parentId) return r;
-    found = true;
     // Revisões já configuradas não são desligadas por aqui (os filhos continuam).
-    const revisar = r.revConfigured ? true : !!o.revisar;
-    const out = { ...r, data: dataBR, materia: o.materia, conteudo: o.conteudo || '', conteudoId: o.conteudoId || null, topicoId: o.topicoId || null, minutos: o.minutos || 0, revisar };
+    const configurada = !!(r.revConfigured || (Array.isArray(r.revOffsets) && r.revOffsets.length));
+    const revisar = configurada ? true : !!o.revisar;
+    const out = { ...r, materia: o.materia, conteudo: o.conteudo || '', conteudoId: o.conteudoId || null, topicoId: o.topicoId || null, minutos: o.minutos || 0, revisar };
+    // Configurado: a data (base das revisões) só muda quando a data do estudo
+    // muda — e aí o motor recalcula as pendentes, logo abaixo. Assim uma
+    // correção de tempo não mexe numa data de conclusão ajustada em Revisões.
+    if (!configurada) {
+      out.data = dataBR;
+      if (revisar) out.concluidoEm = o.dataKey; else delete out.concluidoEm;
+    }
+    if (revisar && !out.registradoEm) out.registradoEm = agora;
     if (o.recurso) out.recurso = o.recurso; else delete out.recurso;
+    achado = { id: r.id, novoNasRevisoes: revisar && r.revisar !== true, configurada };
     return out;
   });
-  if (found) { saveHist(novo); return; }
-  if (!(o.minutos > 0) && !o.revisar) return;
+  if (achado) {
+    saveHist(novo);
+    const RV = window.TrackerMedRevisoes;
+    if (achado.configurada && mudouDataEstudo) {
+      if (RV && RV.rebasear) achado.rebase = RV.rebasear(achado.id, o.dataKey);
+      else { const h = loadHist(); const r = h.find(x => x && x.id === achado.id); if (r) { r.data = dataBR; r.concluidoEm = o.dataKey; saveHist(h); } }
+    }
+    return achado;
+  }
+  if (!(o.minutos > 0) && !o.revisar) return null;
   const rec = { id: uid(), data: dataBR, materia: o.materia, conteudo: o.conteudo || '', conteudoId: o.conteudoId || null, topicoId: o.topicoId || null,
                 minutos: o.minutos || 0, concluido: false, revisar: !!o.revisar, revConfigured: false, auto: true, blocoId: o.blocoId };
+  if (o.revisar) { rec.concluidoEm = o.dataKey; rec.registradoEm = agora; }
   if (o.recurso) rec.recurso = o.recurso;
   pushHist(rec);
+  return { id: rec.id, novoNasRevisoes: !!o.revisar, configurada: false };
 }
 function removerHistSessao(blocoId) {
   if (!blocoId) return;
@@ -2944,7 +3032,8 @@ function abrirRegistro(opts) {
   let bloco = null, wk = null;
   if (opts.blocoId) { const f = findBloco(opts.blocoId, opts.wk); if (f) { bloco = f.b; wk = f.wk; } }
   const entry = bloco ? (MAT.logPorBloco(bloco.id)[0] || null) : null;
-  rgCtx = { wk, blocoId: bloco ? bloco.id : null, modo: opts.modo || (bloco ? 'editar' : 'novo'), segundos: opts.segundos || 0, entry, feitoOriginal: bloco ? !!bloco.feito : false };
+  rgCtx = { wk, blocoId: bloco ? bloco.id : null, modo: opts.modo || (bloco ? 'editar' : 'novo'), segundos: opts.segundos || 0, entry, feitoOriginal: bloco ? !!bloco.feito : false,
+            dataOriginal: bloco ? (blocoDate(wk, bloco) || null) : null, feed: null };
   rgEl('rgTitulo').innerHTML = rgCtx.modo === 'concluir' ? 'Encerrar <i>sessão</i>' : (bloco ? 'Editar <i>registro</i>' : 'Registrar <i>estudo</i>');
   rgEl('rgSub').textContent = rgCtx.modo === 'concluir'
     ? 'Confirme (ou ajuste) o tempo e, se quiser, informe até onde chegou na atividade. Fechar sem salvar mantém o tempo registrado e a sessão em aberto.'
@@ -2972,7 +3061,14 @@ function abrirRegistro(opts) {
   rgSetMin(min);
   rgEl('rgFeito').value = (rgCtx.modo === 'concluir' || !bloco || bloco.feito) ? 'sim' : 'nao';
   const feed = bloco ? loadHist().find(r => r && r.blocoId === bloco.id && !r.parentId) : null;
-  rgEl('rgRevisar').value = (feed && feed.revisar) ? 'sim' : 'nao';
+  rgCtx.feed = feed || null;
+  // "Concluí este conteúdo": o que o feed já diz; sem feed, o "revisar depois?"
+  // escolhido ao iniciar o cronômetro (gravado no bloco) ou pedido por quem abriu.
+  const RVr = window.TrackerMedRevisoes;
+  const cfgFeed = !!(feed && RVr && RVr.ehConteudo(feed) && RVr.configurada(feed));
+  rgEl('rgRevisar').checked = cfgFeed || (feed ? !!feed.revisar : !!((bloco && bloco.revisar) || opts.revisar));
+  rgEl('rgRevisar').disabled = cfgFeed;
+  rgCtx.feedConfigurado = cfgFeed;
   rgEl('rgNotas').value = (bloco && bloco.notas) || '';
   // conteúdo + atividade
   rgHier.montar(rgDiscAtual(), bloco ? { conteudoId: bloco.conteudoId, topicoId: bloco.topicoId, texto: bloco.conteudo || '' } : (opts.conteudo ? { texto: opts.conteudo } : {}));
@@ -2988,9 +3084,52 @@ function abrirRegistro(opts) {
 }
 function fecharRegistro() { rgEl('registroModal').classList.remove('open'); rgCtx = null; }
 
+// Caixa "Concluí este conteúdo": diz de qual data as revisões vão contar (a do
+// estudo, não a de hoje) e, se as revisões já estão configuradas e a data
+// mudou, mostra pra onde as pendentes vão.
+function rgAtualizarConcl() {
+  const box = rgEl('rgConclBox'), hint = rgEl('rgConclHint');
+  if (!box || !rgCtx) return;
+  const chk = rgEl('rgRevisar');
+  const dataStr = rgEl('rgData').value;
+  const dt = manualParseDate(dataStr);
+  const hojeK = todayKey();
+  const RV = window.TrackerMedRevisoes;
+  const dia = dt ? (dataStr === hojeK ? 'hoje' : fmtDiaCurto(dataStr)) : '';
+  box.classList.toggle('on', chk.checked && !rgCtx.feedConfigurado);
+  box.classList.toggle('cfg', !!rgCtx.feedConfigurado);
+  if (rgCtx.feedConfigurado) {
+    const f = rgCtx.feed;
+    const offs = RV ? RV.offsetsDe(f) : [];
+    const base = RV ? RV.concluidoEmDe(f) : '';
+    const seq = RV ? RV.rotuloOffsets(offs) : '';
+    let html = `<b>✓ Revisões já configuradas</b> (${escHtml(seq)}), contando de ${escHtml(base ? fmtDiaCurto(base) : '—')}.`;
+    const mudou = dt && rgCtx.dataOriginal && dataStr !== rgCtx.dataOriginal;
+    if (mudou && dataStr > hojeK) html += ` <span class="erro">A data de conclusão não pode estar no futuro.</span>`;
+    else if (mudou && offs.length && RV) {
+      const prev = RV.previsao(offs, dataStr);
+      html += `<br>Ao salvar, as revisões pendentes são <b>recalculadas a partir de ${escHtml(dia)}</b> (as já feitas ficam como estão):<br><span class="rg-datas">${prev.map(p => `<span class="${p.passou ? 'passou' : ''}">${escHtml(p.rotulo)} · ${escHtml(fmtDiaCurto(p.data))}</span>`).join('')}</span>`;
+    } else if (mudou) html += `<br>Ao salvar, a data de conclusão passa a ser ${escHtml(dia)}.`;
+    else html += ' Mudar a data deste estudo recalcula as revisões pendentes.';
+    hint.innerHTML = html;
+    return;
+  }
+  if (!chk.checked) {
+    hint.innerHTML = dt
+      ? `Marque se este estudo fechou o conteúdo: ele vai pra <b>Revisões</b> e as datas contam a partir de ${escHtml(dia)}, mesmo lançado depois.`
+      : 'Marque se este estudo fechou o conteúdo: ele vai pra Revisões.';
+    return;
+  }
+  if (!dt) { hint.innerHTML = 'Informe a data do estudo — é dela que as revisões contam.'; return; }
+  if (dataStr > hojeK) { hint.innerHTML = '<span class="erro">Conteúdo concluído não pode ter data no futuro.</span> Escolha o dia em que você terminou.'; return; }
+  const retro = dataStr < hojeK;
+  hint.innerHTML = `Data de conclusão: <b>${escHtml(dia)}</b>${retro ? ' (registro retroativo)' : ''}. O conteúdo vai pra <b>Revisões</b> aguardando a configuração, e as revisões contam a partir dessa data${retro ? ' — não de hoje' : ''}.`;
+}
+
 function rgAtualizar() {
   const box = rgEl('rgPreview');
   if (!box || !rgCtx) return;
+  rgAtualizarConcl();
   const min = Math.max(0, parseInt(rgEl('rgMin').value) || 0);
   const dataStr = rgEl('rgData').value;
   const dt = manualParseDate(dataStr);
@@ -3059,8 +3198,14 @@ function salvarRegistro() {
   const planRaw = parseInt(rgEl('rgPlanMin').value);
   const planMin = (!isNaN(planRaw) && planRaw > 0) ? planRaw : null;
   const feito = rgEl('rgFeito').value === 'sim';
-  const revisar = rgEl('rgRevisar').value === 'sim';
+  const revisar = rgEl('rgRevisar').checked;
   const notas = (rgEl('rgNotas').value || '').trim();
+  // Conteúdo concluído: a data é a da conclusão (base das revisões) — não pode
+  // estar no futuro. Revisões já configuradas só se a data for mudada.
+  if (revisar && dataKey > todayKey() && (!rgCtx.feedConfigurado || dataKey !== rgCtx.dataOriginal)) {
+    alert('Conteúdo concluído não pode ter data no futuro — escolha o dia em que você terminou o estudo (ou desmarque "Concluí este conteúdo").');
+    rgEl('rgData').focus(); return;
+  }
   const cont = rgHier.ler();
   const iniStr = rgEl('rgIni').value, fimStr = rgEl('rgFim').value;
   const iniH = hhmmToMin(iniStr), fimH = hhmmToMin(fimStr);
@@ -3083,6 +3228,9 @@ function salvarRegistro() {
   const temQtd = qtdRaw !== '' && !isNaN(parseFloat(qtdRaw));
   if (min <= 0 && !(temQtd && (material || novoMaterial)) && !rgCtx.blocoId) {
     alert('Informe o tempo estudado — ou, pelo menos, o avanço na atividade.'); rgEl('rgMin').focus(); return;
+  }
+  if (revisar && min <= 0 && !rgCtx.blocoId) {
+    alert('Pra mandar o conteúdo pras revisões, informe também o tempo estudado nessa sessão.'); rgEl('rgMin').focus(); return;
   }
   // valida o avanço ANTES de gravar qualquer coisa
   let av = null;
@@ -3133,6 +3281,7 @@ function salvarRegistro() {
   }
   const criarBloco = !!bloco || min > 0;
   const blocoId = criarBloco ? (bloco ? bloco.id : uid()) : null;
+  let feedRes = null;
   const sessaoMin = min > 0 ? (rgCtx.segundos > 0 ? Math.round(rgCtx.segundos / 60 * 100) / 100 : min) : null;
   // ---- avanço no log da etapa ----
   if (rgCtx.entry && !mesmoMaterial) MAT.logDesvincularBloco(rgCtx.blocoId);
@@ -3179,10 +3328,36 @@ function salvarRegistro() {
     if (!plan[wkNew]) plan[wkNew] = [];
     plan[wkNew].push(novo);
     savePlan(plan);
-    upsertHistSessao({ blocoId: novo.id, dataKey, materia: discNome, conteudo: cont.conteudo, conteudoId: cont.conteudoId, topicoId: cont.topicoId, minutos: min, revisar, recurso: novo.recurso || null });
+    feedRes = upsertHistSessao({ blocoId: novo.id, dataKey, dataAnterior: rgCtx.dataOriginal, materia: discNome, conteudo: cont.conteudo, conteudoId: cont.conteudoId, topicoId: cont.topicoId, minutos: min, revisar, recurso: novo.recurso || null });
   }
+  const modo = rgCtx.modo;
   fecharRegistro();
+  // Mostra o dia onde o registro ficou (lançou ou moveu pra outra data).
+  if (criarBloco && dataKey !== selectedDay) { selectedDay = dataKey; semanaAnchor = null; }
   render();
+  avisoRegistro(feedRes, dataKey, modo);
+}
+// Aviso depois de salvar: conteúdo que entrou nas revisões (com atalho pra
+// configurar), revisões recalculadas pela nova data, registro retroativo.
+function avisoRegistro(fr, dataKey, modo) {
+  const UI = window.TrackerMedUI;
+  if (!UI || !UI.toast) return;
+  const hojeK = todayKey();
+  const dia = dataKey === hojeK ? 'hoje' : fmtDiaCurto(dataKey);
+  if (fr && fr.rebase) {
+    const rb = fr.rebase;
+    if (!rb.ok) { UI.toast(rb.erro || 'As revisões não puderam ser recalculadas.', { tipo: 'erro' }); return; }
+    if (rb.configurada === false) { UI.toast(`Data de conclusão corrigida pra ${dia}`); return; }
+    let msg = `Data corrigida pra ${dia} · ${rb.novas ? `${rb.novas} ${plural(rb.novas, 'revisão pendente recalculada', 'revisões pendentes recalculadas')}` : 'nenhuma revisão pendente pra recalcular'}`;
+    if (rb.mantidas) msg += ` · ${rb.mantidas} ${plural(rb.mantidas, 'feita mantida', 'feitas mantidas')}`;
+    UI.toast(msg, { acao: { rotulo: 'Ver revisões', fn: () => { location.href = 'revisoes.html?filtro=configuradas'; } } });
+    return;
+  }
+  if (fr && fr.novoNasRevisoes) {
+    UI.toast(`Estudo ${dataKey === hojeK ? 'de hoje' : 'de ' + dia} salvo · o conteúdo concluído foi pra Revisões`, { acao: { rotulo: 'Configurar revisões', fn: () => { location.href = 'revisoes.html?configurar=' + encodeURIComponent(fr.id); } } });
+    return;
+  }
+  if (modo === 'novo' && dataKey < hojeK) UI.toast(`Estudo registrado em ${dia}`);
 }
 function excluirRegistroAtual() {
   if (!rgCtx || !rgCtx.blocoId) return;
@@ -3208,8 +3383,9 @@ function abrirRegistroDoExtra() {
   const mat = getMateriaExtra();
   if (!mat) return;
   const cont = getConteudoExtra();
+  const revisar = getRevisarSelected();
   fecharExtra();
-  abrirRegistro({ discId: mat.discId, matNome: mat.discId ? null : mat.nome, data: todayKey(), conteudo: cont.conteudo, abrirDetalhes: !!cont.conteudo });
+  abrirRegistro({ discId: mat.discId, matNome: mat.discId ? null : mat.nome, data: todayKey(), conteudo: cont.conteudo, abrirDetalhes: !!cont.conteudo, revisar });
 }
 
 // ===== Reagendar sessão ======================================================
@@ -3542,6 +3718,10 @@ function mMontarMateriais(selId) {
 try { if (window.TrackerMedRevisoes) window.TrackerMedRevisoes.reconciliar(); } catch (e) { console.error(e); }
 render();
 try { montarSimulados(); } catch (e) { console.error(e); }
+if (URL_PEDIDO.data || URL_PEDIDO.registrar) {
+  if (URL_PEDIDO.registrar) abrirRegistro({ data: selectedDay });
+  try { history.replaceState(null, '', location.pathname); } catch {}
+}
 setInterval(() => { if (!timerState.running) render(); }, 60000);
 
 // Ao voltar pra aba/janela (ou restaurar a página do bfcache), redesenha o

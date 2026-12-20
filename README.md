@@ -180,9 +180,10 @@ Fluxo de uso, com o exemplo "ler o cap. 12 do Harrison (20 páginas)":
 3. **+ Registrar estudo** (ou "+ sessão" no cartão): matéria, data e tempo
    bastam — ou início e término (14:00 → 16:30), que calculam o tempo. Em
    *Detalhes*, a etapa e "parou em que página?" (5), conteúdo, anotações,
-   tempo reservado, sessão encerrada ou não, mandar pras revisões. Serve pra
-   registrar depois, em qualquer data, sem cronômetro. O cronômetro (▶)
-   desemboca no mesmo modal, já preenchido.
+   tempo reservado, sessão encerrada ou não. **Concluí este conteúdo** (fora
+   dos detalhes) manda o conteúdo pras revisões. Serve pra registrar depois,
+   em qualquer data, sem cronômetro. O cronômetro (▶) desemboca no mesmo
+   modal, já preenchido.
 4. O cartão mostra: 5 de 20 · restam 15 · 25% · realizado 2h00 · reservado
    1h30 (próx. dom 1/11) · faltam ~6h (pelo ritmo) · em andamento. Amanhã,
    "parou na 8" → 8 de 20 (40%).
@@ -216,7 +217,7 @@ pendente (atrasadas e de hoje primeiro) ou criar uma **revisão avulsa**
 (matéria + conteúdo) na hora.
 
 Tudo mora no arquivo compartilhado `revisoes.js` (motor
-`TrackerMedRevisoes`, CSS com prefixo `trv-`), carregado com `?v=1` em
+`TrackerMedRevisoes`, CSS com prefixo `trv-`), carregado com `?v=2` em
 `revisoes.html` e `historico.html` e listado no `CORE` do `sw.js` (mesma
 regra de `?v=` / `VERSION` dos simulados). Como os dados ficam ligados, sem
 duplicar:
@@ -259,6 +260,62 @@ API: `abrir({ revId } | { blocoId } | { novo: true, data, discId, minutos })`,
 `resumo()` (totais: tempo total/semana/hoje, sessões, feitas, pendentes,
 atrasadas), `pendentes()`, `acharBloco(r)`, `removerBlocosDe(ids)` (antes de
 apagar entradas do feed), `reconciliar()`, `onChange(fn)`.
+
+## Estudos retroativos e o cronograma de revisões
+
+Estudou e esqueceu de lançar? Dá pra abrir qualquer dia passado e registrar
+(ou corrigir) o que foi feito nele — e as revisões contam a partir da **data
+real em que o conteúdo foi concluído**, nunca do dia em que o registro entrou
+no site.
+
+**No Histórico**
+
+- **📅 Ir para** (ao lado da faixa da semana) pula direto pra qualquer data;
+  o botão vira **+ Registrar estudo · Ter 15/12** num dia passado. Atalho por
+  URL: `historico.html?data=AAAA-MM-DD` (com `&registrar=1` já abre o
+  registro).
+- No registro (e no ✎ de qualquer sessão), a caixa **Concluí este conteúdo**
+  fica à vista, fora dos detalhes. Marcada, a sessão entra em Revisões com
+  `concluidoEm` = a data da sessão e `registradoEm` = o momento do
+  lançamento. Data futura é recusada (conclusão só do que já aconteceu). A
+  caixa mostra de que dia as revisões vão contar.
+- Sessão antiga que fechou o conteúdo mas não foi marcada: abre o dia, ✎,
+  marca a caixa, salva. O item do dia passa a mostrar **✓ concluído ·
+  configurar revisões** (ou **· revisões configuradas**).
+- **Corrigir a data** de um estudo cujas revisões já estão configuradas
+  recalcula as revisões **pendentes** a partir da nova data (a caixa mostra
+  pra onde cada uma vai antes de salvar). As já feitas — ou com tempo contado
+  pelo cronômetro — ficam como estão, com data, tempo e atividades.
+- Depois de salvar, o aviso traz **Configurar revisões**
+  (`revisoes.html?configurar=<id>`).
+
+**Em Revisões — a etapa de configuração**
+
+Cada conteúdo mostra a trilha das três etapas:
+**✓ Estudo concluído · ter 15/12** (· lançado hoje, se foi retroativo) ›
+**✓ Revisões configuradas** (ou o botão **⚙ Configurar revisões**, enquanto
+pendente) › **↻ 1 de 3 feitas · 1 atrasada · próxima ter 22/12**, e as datas
+reais de cada revisão (feita ✓, atrasada, agendada). Salvar a configuração
+marca **só** a etapa de configuração (`revConfigured` + `revConfiguradaEm`):
+as revisões continuam pendentes até serem feitas.
+
+- **Filtros**: Tudo · ⚙ Configuração pendente · ✓ Revisões configuradas ·
+  ↻ A revisar (guardado em `trackermed.revisoes.filtro.v1`;
+  `revisoes.html?filtro=configurar`). Um aviso no topo conta os conteúdos
+  aguardando configuração.
+- O editor pede a **data em que você concluiu o estudo** (já preenchida com
+  `concluidoEm`, nunca hoje por padrão; máximo hoje) e mostra cada data —
+  "já passou" quando a revisão nasce atrasada. Reconfigurar mantém as
+  revisões feitas.
+
+**Motor** (`revisoes.js`, agora `?v=2`): `configurar(id, intervalos,
+dataDeConclusao)` refaz só as pendentes, numera de novo e marca a
+configuração; `rebasear(id, novaData)` é o que o Histórico chama quando a data
+do estudo muda; `etapas(r)` devolve o retrato da trilha; `previsao(intervalos,
+data)`, `resumoConteudos()`, `ehConteudo(r)`, `configurada(r)`,
+`concluidoEmDe(r)` (entrada antiga sem `concluidoEm` usa a data do feed, que
+sempre foi o dia do estudo). Os blocos de revisão no planejamento são movidos
+junto, em qualquer plano (inclusive fora de foco).
 
 ## Simulados, provas e simulado diagnóstico
 
