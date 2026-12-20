@@ -28,6 +28,15 @@
  *     minutosEstimados (o "tempo estimado" de antes do registro),
  *     origemRegistro: 'sessao' (revisão avulsa criada já como feita) }
  *
+ * Campos do CONTEÚDO (o estudo concluído que vai pras revisões):
+ *   { concluidoEm: 'AAAA-MM-DD' (dia REAL em que o estudo terminou — a base
+ *     das revisões), registradoEm (ms: quando foi lançado como concluído),
+ *     revConfigured + revConfiguradaEm (ms) + revReconfiguradaEm (ms): a
+ *     etapa "revisões configuradas", revOffsets, metodologia, isParent }
+ *   configurar(id, intervalos, dataDeConclusao) e rebasear(id, novaData)
+ *   recalculam as revisões pendentes a partir da data de conclusão e
+ *   preservam as que já têm sessão.
+ *
  * API: window.TrackerMedRevisoes — ver o fim do arquivo.
  */
 (function () {
@@ -606,6 +615,229 @@
       .sort((a, b) => (dataPrevista(a) || '9999').localeCompare(dataPrevista(b) || '9999'));
   }
 
+  // ---- conteúdo: data de conclusão e configuração das revisões ----------------
+  // Um CONTEÚDO (o estudo concluído que vai pro cronograma de revisões) passa
+  // por três etapas, cada uma com a sua marca:
+  //   1. estudo concluído — `concluidoEm`, a data REAL em que terminou (não a do
+  //      dia em que foi lançado no site; esse fica em `registradoEm`);
+  //   2. revisões configuradas — `revConfigured` + `revConfiguradaEm`;
+  //   3. as revisões em si, cada uma feita (ou não) no seu dia.
+  // Configurar (etapa 2) nunca marca revisão nenhuma como feita.
+  const REV_INI = '21:00', REV_FIM = '21:30';
+  function rotuloOffset(d) { return d === 1 ? '24h' : d + 'd'; }
+  function rotuloOffsets(offs) { return (offs && offs.length) ? offs.map(rotuloOffset).join(' · ') : 'revisão única'; }
+  function presetKey(offsets) {
+    const s = offsets.join(',');
+    for (const k of Object.keys(PRESET_OFFSETS)) {
+      if (k !== 'custom' && PRESET_OFFSETS[k].slice().sort((a, b) => a - b).join(',') === s) return k;
+    }
+    return offsets.length ? 'custom' : 'nenhuma';
+  }
+  function limparOffsets(offsets) {
+    return (Array.isArray(offsets) ? offsets : []).map(n => parseInt(n)).filter(n => n >= 1 && n <= 3650)
+      .filter((n, i, a) => a.indexOf(n) === i).sort((a, b) => a - b);
+  }
+  // Intervalo (em dias) de uma revisão agendada: o rótulo gravado nela ('24h',
+  // '7d'…) ou, em dado antigo sem rótulo, o da sequência do conteúdo pela ordem.
+  function offsetDeFilha(f, offsAntigos) {
+    const lbl = String(f.revisaoOffset || '').trim();
+    if (/^24\s*h$/i.test(lbl)) return 1;
+    const m = /^(\d+)\s*d$/i.exec(lbl);
+    if (m) return +m[1];
+    const o = offsAntigos[(parseInt(f.revisaoOrdem) || 0) - 1];
+    return o != null ? o : null;
+  }
+  // Data de conclusão do conteúdo (a base das revisões). Entrada antiga não tem
+  // `concluidoEm`: vale a data dela no feed, que sempre foi o dia do estudo.
+  function concluidoEmDe(r) { return (r && (r.concluidoEm || brToISO(r.data))) || ''; }
+  function filhasDe(parentId, hist) { return (hist || load()).filter(x => x && x.scheduled && x.parentId === parentId); }
+  // Um conteúdo — não uma revisão agendada, nem uma revisão avulsa lançada já
+  // feita. É o que tem a etapa de configuração.
+  function ehConteudo(r) { return !!(r && r.revisar === true && !r.scheduled && r.origemRegistro !== 'sessao'); }
+  function configurada(r) { return !!(r && (r.revConfigured || offsetsDe(r).length > 0)); }
+
+  // Retrato das três etapas de um conteúdo, pra desenhar a trilha na tela.
+  function etapas(rOuId, hist) {
+    const r = typeof rOuId === 'string' ? get(rOuId) : rOuId;
+    if (!ehConteudo(r)) return null;
+    const hj = hoje();
+    const offs = offsetsDe(r);
+    const conf = configurada(r);
+    const unica = conf && !offs.length;
+    const filhas = unica ? [] : filhasDe(r.id, hist).slice().sort((a, b) => (a.revisaoOrdem || 0) - (b.revisaoOrdem || 0));
+    const lista = conf ? (unica ? [r] : filhas) : [];
+    const pend = lista.filter(x => !x.concluido).sort((a, b) => (dataPrevista(a) || '9999').localeCompare(dataPrevista(b) || '9999'));
+    const concl = concluidoEmDe(r);
+    const regKey = r.registradoEm ? keyDeTs(r.registradoEm) : '';
+    const prox = pend.find(x => dataPrevista(x) && dataPrevista(x) >= hj);
+    return {
+      concluidoEm: concl,
+      registradoEm: regKey,
+      // Lançado depois do dia em que o estudo terminou (registro retroativo).
+      retroativo: !!(regKey && concl && regKey > concl),
+      configurada: conf,
+      configuradaEm: r.revConfiguradaEm ? keyDeTs(r.revConfiguradaEm) : '',
+      unica,
+      offsets: offs,
+      total: lista.length,
+      feitas: lista.length - pend.length,
+      pendentes: pend.length,
+      atrasadas: pend.filter(x => dataPrevista(x) && dataPrevista(x) < hj).length,
+      // Próxima ainda por vir (hoje ou depois); as atrasadas vão na contagem.
+      proxima: prox ? dataPrevista(prox) : ''
+    };
+  }
+  // Contagem pra filtros e avisos: conteúdos com a configuração por fazer e os
+  // já configurados.
+  function resumoConteudos(hist) {
+    const h = hist || load();
+    const out = { aConfigurar: 0, configurados: 0 };
+    h.forEach(r => { if (ehConteudo(r)) { if (configurada(r)) out.configurados++; else out.aConfigurar++; } });
+    return out;
+  }
+  // Datas que cada intervalo daria a partir da data de conclusão (pra prévia).
+  function previsao(offsets, baseIso) {
+    const base = parseISO(baseIso);
+    if (!base) return [];
+    const hj = hoje();
+    return limparOffsets(offsets).map(d => {
+      const iso = keyOf(addDays(base, d));
+      return { off: d, rotulo: rotuloOffset(d), data: iso, passou: iso < hj, hoje: iso === hj };
+    });
+  }
+
+  // Configura (ou reconfigura) as revisões espaçadas de um conteúdo, contando
+  // os intervalos a partir da DATA DE CONCLUSÃO (`baseIso`) — nunca do dia em
+  // que o registro foi feito ou editado. Marca a etapa de configuração como
+  // feita e deixa todas as revisões novas pendentes.
+  //
+  // Revisões que já têm sessão (feitas, ou com tempo contado pelo cronômetro)
+  // ficam como estão — data, tempo e atividades — e ocupam o lugar do
+  // intervalo delas; só as pendentes sem tempo são apagadas e geradas de novo.
+  // Lê e grava em todos os planos (o bloco pode estar num plano fora de foco).
+  //   → { ok, total, novas, mantidas, atrasadas, proxima } | { ok: false, erro }
+  function configurar(parentId, offsets, baseIso) {
+    const base = parseISO(baseIso);
+    if (!base) return { ok: false, erro: 'Informe a data em que você concluiu o conteúdo.' };
+    if (baseIso > hoje()) return { ok: false, erro: 'A data de conclusão não pode estar no futuro — as revisões contam a partir do dia em que o estudo terminou.' };
+    offsets = limparOffsets(offsets);
+    const hist = load();
+    const pai = hist.find(x => x && x.id === parentId && !x.scheduled);
+    if (!pai) return { ok: false, erro: 'Esse conteúdo não existe mais (foi apagado em outra aba?). Recarregue a página.' };
+    const offsAntigos = offsetsDe(pai).slice().sort((a, b) => a - b);
+    const stores = carregarStores();
+    const filhas = filhasDe(parentId, hist);
+
+    // Separa o que fica (tem sessão) do que é refeito (pendente, sem tempo).
+    const mantidas = [], descartadas = [];
+    filhas.forEach(f => {
+      const achado = acharEm(stores, f);
+      const min = achado ? getStudiedMin(achado.b) : 0;
+      if (f.concluido || min > 0) mantidas.push({ f, off: offsetDeFilha(f, offsAntigos), blocoId: achado ? achado.b.id : null });
+      else descartadas.push({ f, blocoId: achado ? achado.b.id : null });
+    });
+    const blocosMantidos = new Set(mantidas.map(x => x.blocoId).filter(Boolean));
+    const idsDesc = new Set(descartadas.map(x => x.f.id));
+    const blocosDesc = new Set(descartadas.map(x => x.blocoId).filter(id => id && !blocosMantidos.has(id)));
+    cadaBloco(stores, b => {
+      if (isRevBloco(b) && idsDesc.has(b.revHistId) && !blocosMantidos.has(b.id)) blocosDesc.add(b.id);
+      return false;
+    });
+    stores.list.forEach(st => {
+      Object.keys(st.plan).forEach(wk => {
+        const arr = st.plan[wk];
+        if (!Array.isArray(arr)) return;
+        const fica = arr.filter(b => !(b && blocosDesc.has(b.id) && isRevBloco(b)));
+        if (fica.length !== arr.length) { st.plan[wk] = fica; st.dirty = true; }
+      });
+    });
+    const novoHist = hist.filter(x => !(x && idsDesc.has(x.id)));
+
+    // Intervalos que ainda não têm revisão com sessão viram revisões novas.
+    const cobertos = new Set(mantidas.map(x => x.off).filter(o => o != null));
+    const novas = offsets.filter(d => !cobertos.has(d)).map(d => ({ off: d, nova: true }));
+    const todas = mantidas.concat(novas).sort((a, b) => {
+      const da = a.off == null ? Infinity : a.off, db = b.off == null ? Infinity : b.off;
+      return da - db;
+    });
+    const total = todas.length;
+    const offsFinais = limparOffsets(todas.map(x => x.off).filter(o => o != null));
+    const mkey = presetKey(offsFinais);
+    const idsUsados = new Set(novoHist.map(x => x && x.id).filter(Boolean));
+    const live = stores.list[0];
+    const hj = hoje();
+    let atrasadas = 0, proxima = '';
+    todas.forEach((x, i) => {
+      const ordem = i + 1;
+      if (!x.nova) {
+        // Mantida: só a numeração muda (o bloco acompanha, pelo vínculo).
+        Object.assign(x.f, { revisaoOrdem: ordem, revisaoTotal: total, metodologia: mkey });
+        if (x.blocoId) {
+          const fb = blocoPorId(stores, x.blocoId);
+          if (fb) { Object.assign(fb.b, { revisaoOrdem: ordem, revisaoTotal: total, revHistId: x.f.id }); stores.list[fb.si].dirty = true; }
+        }
+        return;
+      }
+      const alvo = addDays(base, x.off);
+      const alvoIso = keyOf(alvo);
+      let id = parentId + '-r' + ordem;
+      if (idsUsados.has(id)) id = id + '-' + Math.random().toString(36).slice(2, 6);
+      idsUsados.add(id);
+      const blocoId = uid('b-rev');
+      const lbl = rotuloOffset(x.off);
+      novoHist.push({
+        id, data: isoToBR(alvoIso), materia: pai.materia, conteudo: pai.conteudo || '', minutos: 0, concluido: false,
+        revisar: true, scheduled: true, parentId, revisaoOrdem: ordem, revisaoTotal: total, revisaoOffset: lbl,
+        metodologia: mkey, discId: pai.discId || null, blocoId
+      });
+      const wk = weekKey(alvo);
+      if (!Array.isArray(live.plan[wk])) live.plan[wk] = [];
+      live.plan[wk].push({
+        id: blocoId, tipo: 'revisao', discId: pai.discId || null, matNome: pai.materia, conteudo: pai.conteudo || '',
+        dia: alvo.getDay(), ini: REV_INI, fim: REV_FIM, feito: false, data: alvoIso, revisao: true,
+        revisaoOrdem: ordem, revisaoTotal: total, revisaoOffset: lbl, parentId, revHistId: id, auto: false
+      });
+      live.dirty = true;
+      if (alvoIso < hj) atrasadas++;
+      else if (!proxima || alvoIso < proxima) proxima = alvoIso;
+    });
+
+    // O conteúdo: data de conclusão (a base) e a etapa de configuração feita.
+    const p = novoHist.find(x => x && x.id === parentId);
+    const agora = Date.now();
+    p.revisar = true;
+    p.revOffsets = offsFinais;
+    p.metodologia = mkey;
+    p.isParent = offsFinais.length > 0;
+    if (p.revConfigured || p.revConfiguradaEm) p.revReconfiguradaEm = agora;
+    p.revConfigured = true;
+    if (!p.revConfiguradaEm) p.revConfiguradaEm = agora;
+    p.concluidoEm = baseIso;
+    p.data = isoToBR(baseIso);
+
+    if (!saveHist(novoHist) || !salvarStores(stores)) return { ok: false, erro: 'Não deu pra salvar — o armazenamento do navegador está cheio ou bloqueado.' };
+    emitir();
+    return { ok: true, total, novas: novas.length, mantidas: mantidas.length, atrasadas, proxima };
+  }
+  // A data de conclusão mudou (o estudo foi corrigido depois): refaz as
+  // revisões pendentes a partir da nova data, com os mesmos intervalos.
+  // Conteúdo ainda não configurado só troca a data — a configuração continua
+  // por fazer.
+  function rebasear(parentId, baseIso) {
+    const hist = load();
+    const pai = hist.find(x => x && x.id === parentId && !x.scheduled);
+    if (!pai) return { ok: false, erro: 'Esse conteúdo não existe mais.' };
+    if (!parseISO(baseIso)) return { ok: false, erro: 'Data inválida.' };
+    if (!configurada(pai)) {
+      pai.concluidoEm = baseIso;
+      pai.data = isoToBR(baseIso);
+      if (!saveHist(hist)) return { ok: false, erro: 'Não deu pra salvar — o armazenamento do navegador está cheio ou bloqueado.' };
+      emitir();
+      return { ok: true, configurada: false, total: 0, novas: 0, mantidas: 0, atrasadas: 0, proxima: '' };
+    }
+    return Object.assign(configurar(parentId, offsetsDe(pai), baseIso), { configurada: true });
+  }
+
   // ---- estilo do modal ------------------------------------------------------------
   const CSS = `
 .trv-backdrop { position: fixed; inset: 0; z-index: 330; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(43,15,38,.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
@@ -1036,6 +1268,8 @@
     load, get, ehItem, isRevBloco, dataPrevista, pendentes, contexto: carregarStores,
     acharBloco, sessaoDe, minutosDe, resumoHTML, rotuloAtividades, atividadesDe,
     salvar, apagarSessao, removerBlocosDe, gravarSimulado, simsDe, reconciliar, resumo,
+    configurar, rebasear, etapas, previsao, resumoConteudos, ehConteudo, configurada, concluidoEmDe,
+    offsetsDe, rotuloOffset, rotuloOffsets, PRESETS: PRESET_OFFSETS,
     abrir, fechar, aberto, onChange, emitir,
     fmtMin, fmtDia, classificar, hoje
   };

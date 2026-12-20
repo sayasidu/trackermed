@@ -4,7 +4,7 @@
  * pro cache sem conexão; fontes do Google ficam em cache de runtime após o
  * primeiro uso. Ao publicar mudanças, subir a versão abaixo troca o cache.
  */
-const VERSION = 'trackermed-v17';
+const VERSION = 'trackermed-v18';
 const CORE = [
   './',
   'index.html',
@@ -32,7 +32,7 @@ const CORE = [
   // Motor das sessões de revisão (registrar/editar sem cronômetro), usado por
   // revisoes.html e historico.html. Mesma regra do ?v=N.
   'revisoes.js',
-  'revisoes.js?v=1',
+  'revisoes.js?v=2',
   'pwa.js',
   'sync.js',
   'favicon.png',

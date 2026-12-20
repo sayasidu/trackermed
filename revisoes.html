@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="app.css?v=12">
 <script src="theme.js?v=12"></script>
 <script src="simulados.js?v=3"></script>
-<script src="revisoes.js?v=1"></script>
+<script src="revisoes.js?v=2"></script>
 <style>
 .rev-list { display: flex; flex-direction: column; gap: 8px; }
 .rev-row { background: var(--card); border: 1px solid var(--line); padding: 18px 22px; display: grid; grid-template-columns: 1fr auto auto auto auto auto; gap: 20px; align-items: center; border-radius: 0 8px 8px 0; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
@@ -82,6 +82,46 @@
 .rev-add-btn.secondary:hover { box-shadow: var(--sh-2); }
 .met-info { font-size: 11px; color: var(--muted); margin-top: 6px; padding: 8px 10px; background: var(--paper); border-left: 2px solid var(--cobalt); display: none; line-height: 1.4; border-radius: 0 8px 8px 0; }
 .met-info.show { display: block; }
+
+/* Trilha das etapas de um conteúdo: estudo concluído → revisões configuradas
+   → revisões feitas. A 2ª etapa tem marca própria (✓ configurada × ⚙ pendente)
+   e nunca marca revisão nenhuma como feita. */
+.rev-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; }
+.rev-trail .rt-step { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--text-soft); font-weight: 500; line-height: 1.3; }
+.rev-trail .rt-step b { font-weight: 700; }
+.rev-trail .rt-step.ok { border-color: var(--mint); background: var(--mint-soft); color: var(--mint-ink); }
+.rev-trail .rt-step.cfg { border-color: var(--cobalt); color: var(--cobalt); background: var(--surface); font-weight: 600; cursor: pointer; font-family: inherit; font-size: 12px; }
+.rev-trail .rt-step.cfg:hover { background: var(--cobalt); color: #fff; }
+.rev-trail .rt-step.off { opacity: .55; border-style: dashed; }
+.rev-trail .rt-step.warn { border-color: #FB8C00; color: #B26A00; background: rgba(251,140,0,.08); }
+[data-theme="dark"] .rev-trail .rt-step.warn { color: #FFB74D; }
+.rev-trail .rt-sep { color: var(--muted); font-size: 13px; }
+.rev-trail .rt-sub { font-weight: 400; opacity: .8; }
+.rev-datas { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.rev-datas .rd { font-size: 11px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--text-soft); background: var(--paper); font-variant-numeric: tabular-nums; }
+.rev-datas .rd.feita { border-color: var(--mint); color: var(--mint-ink); background: var(--mint-soft); }
+.rev-datas .rd.atrasada { border-color: #FB8C00; color: #B26A00; }
+[data-theme="dark"] .rev-datas .rd.atrasada { color: #FFB74D; }
+.rev-status.cfg-btn { cursor: pointer; border: 1px solid var(--cobalt); border-radius: 999px; padding: 6px 12px; background: var(--surface); }
+.rev-status.cfg-btn:hover { background: var(--cobalt); color: #fff; }
+.rev-filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 18px; }
+.rev-filtros .rf-lbl { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--muted); margin-right: 2px; }
+.rf-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 6px 13px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: var(--sh-1); transition: transform .15s var(--ease), border-color .15s var(--ease); }
+.rf-chip:hover { border-color: var(--cobalt); transform: translateY(-1px); }
+.rf-chip.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+[data-theme="dark"] .rf-chip.active { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.rf-chip .n { font-variant-numeric: tabular-nums; opacity: .7; }
+.rf-chip.alerta:not(.active) { border-color: var(--cobalt); color: var(--cobalt); }
+.rev-aviso { margin-top: 14px; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--cobalt); background: var(--surface); font-size: 13px; color: var(--text-soft); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; box-shadow: var(--sh-1); }
+.rev-aviso b { color: var(--cobalt); }
+.rev-aviso button { margin-left: auto; }
+.ed-hint { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+.ed-prev-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.ed-prev-lista .ep { font-size: 12px; padding: 3px 9px; border-radius: 6px; background: var(--card); border: 1px solid var(--line); }
+.ed-prev-lista .ep.passou { border-color: #FB8C00; color: #B26A00; }
+[data-theme="dark"] .ed-prev-lista .ep.passou { color: #FFB74D; }
+.ed-prev-lista .ep.feita { border-color: var(--mint); color: var(--mint-ink); background: var(--mint-soft); }
+.rev-row.realce { box-shadow: 0 0 0 3px var(--cobalt), var(--sh-2); }
 
 /* Editor de revisão espaçada (ícone de lápis) */
 .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -160,6 +200,8 @@
 </div>
 <div id="revBanner" style="margin-top:22px"></div>
 <div id="revResumo" style="margin-top:18px"></div>
+<div id="revAviso"></div>
+<div id="revFiltros" class="rev-filtros" role="group" aria-label="Filtrar a lista"></div>
 <div id="revRoot" style="margin-top:24px"></div>
 </main></div>
 
@@ -249,11 +291,12 @@
 <div class="modal-backdrop" id="editRevModal" onclick="if(event.target===this) fecharEditRev()">
   <div class="modal-box" style="width:540px">
     <button class="mbtn-close" onclick="fecharEditRev()">×</button>
-    <h2>Revisão <i>espaçada</i></h2>
+    <h2 id="editRevTitulo">Configurar <i>revisões</i></h2>
     <div class="modal-sub" id="editRevSub">Configure como este conteúdo será revisado ao longo do tempo.</div>
     <div class="mfield">
-      <label>Data base (dia do estudo)</label>
-      <input type="date" id="edData" onchange="renderEditPreview()">
+      <label for="edData">Data em que você concluiu o estudo</label>
+      <input type="date" id="edData" onchange="renderEditPreview()" oninput="renderEditPreview()">
+      <div class="ed-hint" id="edDataHint">As revisões contam a partir desta data — não do dia em que você está configurando.</div>
     </div>
     <div class="mfield">
       <label>Sequência de revisão</label>
@@ -271,7 +314,7 @@
     <div class="met-info show" id="edPreview"></div>
     <div class="mactions">
       <button type="button" class="mbtn-cancel" onclick="fecharEditRev()">Cancelar</button>
-      <button type="button" class="mbtn-save" onclick="salvarEditRev()">Salvar revisões</button>
+      <button type="button" class="mbtn-save" id="edSalvar" onclick="salvarEditRev()">Salvar configuração</button>
     </div>
   </div>
 </div>
@@ -453,7 +496,10 @@ function salvarNovaRevisao() {
     metodologia: metodologiaKey,
     revOffsets: metodologia.offsets.slice(),
     isParent: metodologia.offsets.length > 0,
-    revConfigured: true
+    revConfigured: true,
+    revConfiguradaEm: Date.now(),
+    registradoEm: Date.now(),
+    concluidoEm: dataIso
   });
 
   // Gera revisões agendadas (entradas no histórico + blocos no planner)
@@ -526,42 +572,14 @@ function pushFilhosRevisao(arr, plan, parentId, meta, offsets, baseDate) {
   });
 }
 
-// Reconfigura a revisão espaçada de um conteúdo já existente (ícone de lápis):
-// remove as revisões agendadas antigas (histórico + planner), atualiza os
-// offsets/base do conteúdo-pai e recalcula as próximas datas de revisão.
+// Configura (ou reconfigura) as revisões espaçadas de um conteúdo: o motor
+// compartilhado (revisoes.js) conta os intervalos a partir da DATA DE
+// CONCLUSÃO do estudo, marca a etapa de configuração como feita e preserva as
+// revisões que já têm sessão — só as pendentes são refeitas.
 function aplicarMetodologia(parentId, offsets, baseIso) {
-  offsets = offsets.slice().sort((a, b) => a - b);
-  const arr = loadHist();
-  const parent = arr.find(r => r && r.id === parentId);
-  if (!parent) return;
-
-  // Remove filhos agendados antigos do histórico e guarda seus blocoIds.
-  const filhos = arr.filter(r => r && r.parentId === parentId && r.scheduled);
-  const blocoIds = new Set(filhos.filter(f => f.blocoId).map(f => f.blocoId));
-  const idsRemover = new Set(filhos.map(f => f.id));
-  const novo = arr.filter(r => r && !idsRemover.has(r.id));
-
-  // Atualiza o conteúdo-pai com a nova sequência e a nova data base.
-  const metodologiaKey = presetKeyForOffsets(offsets);
-  novo.forEach(r => {
-    if (r.id === parentId) {
-      r.revOffsets = offsets.slice();
-      r.metodologia = metodologiaKey;
-      r.isParent = offsets.length > 0;
-      r.revConfigured = true;
-      r.data = isoToBR(baseIso) || r.data;
-    }
-  });
-
-  // Limpa os blocos antigos do planner e gera os novos.
-  const plan = loadPlan();
-  Object.keys(plan).forEach(wk => { plan[wk] = (plan[wk] || []).filter(b => !(b && blocoIds.has(b.id))); });
-  const baseDate = dateFromISO(baseIso) || nowCuiaba();
-  const meta = { materia: parent.materia, conteudo: parent.conteudo || '', discId: parent.discId || null, metodologiaKey };
-  pushFilhosRevisao(novo, plan, parentId, meta, offsets, baseDate);
-
-  saveHist(novo);
-  savePlan(plan);
+  const R = window.TrackerMedRevisoes;
+  if (!R || !R.configurar) return { ok: false, erro: 'Atualize a página (recarregar) pra carregar o motor de revisões.' };
+  return R.configurar(parentId, offsets, baseIso);
 }
 
 // Mantém o bloco de planner sincronizado quando a entrada de revisão muda.
@@ -694,11 +712,23 @@ let editCtx = null;
 function abrirEditRev(id) {
   const rev = loadHist().find(r => r && r.id === id);
   if (!rev) return;
-  editCtx = { id, offsets: offsetsFromRev(rev) };
+  const R = window.TrackerMedRevisoes;
+  const et = R ? R.etapas(rev) : null;
+  const conf = et ? et.configurada : !!rev.revConfigured;
+  editCtx = { id, offsets: offsetsFromRev(rev), configurada: conf, feitas: et ? et.feitas : 0, unica: et ? et.unica : false };
+  // Conteúdo recém-chegado: começa sugerindo a sequência de 3 revisões.
+  if (!conf && !editCtx.offsets.length) editCtx.offsets = [1, 7, 30];
   const titulo = `${rev.materia || 'Estudo'}${rev.conteudo ? ' — ' + rev.conteudo : ''}`;
-  document.getElementById('editRevSub').textContent = `${titulo}. Escolha a sequência de revisão espaçada.`;
-  document.getElementById('edData').value = brToISO(rev.data) || todayISO();
+  document.getElementById('editRevTitulo').innerHTML = conf ? 'Revisões <i>espaçadas</i>' : 'Configurar <i>revisões</i>';
+  document.getElementById('editRevSub').textContent = conf
+    ? `${titulo}. Mude a data de conclusão ou a sequência: as revisões pendentes são recalculadas.`
+    : `${titulo}. Escolha a sequência de revisão espaçada — salvar marca a configuração como feita (✓); as revisões ficam pendentes até você fazê-las.`;
+  const conclIso = (R ? R.concluidoEmDe(rev) : brToISO(rev.data)) || todayISO();
+  const ed = document.getElementById('edData');
+  ed.max = todayISO();
+  ed.value = conclIso > todayISO() ? todayISO() : conclIso;
   document.getElementById('edNovoDia').value = '';
+  document.getElementById('edSalvar').textContent = conf ? 'Salvar e recalcular' : 'Salvar configuração';
   renderPresets();
   renderChipsEdit();
   renderEditPreview();
@@ -755,28 +785,65 @@ function addIntervaloEdit() {
 }
 function renderEditPreview() {
   if (!editCtx) return;
+  const R = window.TrackerMedRevisoes;
   const info = document.getElementById('edPreview');
+  const hint = document.getElementById('edDataHint');
   const offs = editCtx.offsets.slice().sort((a, b) => a - b);
+  const baseIso = document.getElementById('edData').value;
+  const hoje = todayISO();
+  const base = dateFromISO(baseIso);
+  if (!base) { hint.innerHTML = '<b style="color:var(--rose)">Informe a data em que você concluiu o estudo.</b>'; info.innerHTML = ''; return; }
+  if (baseIso > hoje) { hint.innerHTML = '<b style="color:var(--rose)">A data de conclusão não pode estar no futuro.</b>'; info.innerHTML = ''; return; }
+  const dias = Math.round((dateFromISO(hoje) - base) / 86400000);
+  hint.textContent = dias > 0
+    ? `Concluído há ${dias} ${plural(dias, 'dia', 'dias')}. As revisões contam a partir desta data — não de hoje, o dia em que você está configurando.`
+    : 'Concluído hoje. As revisões contam a partir desta data.';
+  const feitasTxt = editCtx.feitas > 0
+    ? `<br>${editCtx.feitas} ${plural(editCtx.feitas, 'revisão já feita fica', 'revisões já feitas ficam')} como ${plural(editCtx.feitas, 'está', 'estão')} — só as pendentes são recalculadas.`
+    : '';
   if (!offs.length) {
-    info.innerHTML = 'Sem revisão espaçada — o conteúdo permanece como <b>revisão única</b>.';
+    info.innerHTML = `Sem revisão espaçada — o conteúdo fica como <b>revisão única</b>.${feitasTxt}`;
     return;
   }
-  const baseIso = document.getElementById('edData').value || todayISO();
-  const base = dateFromISO(baseIso) || nowCuiaba();
-  const previews = offs.map(d => {
-    const dt = addDays(base, d);
-    return `<b>${offsetLabel(d)}</b> · ${dt.toLocaleDateString('pt-BR')}`;
-  }).join(' &nbsp;·&nbsp; ');
-  info.innerHTML = `Próximas <b>${offs.length}</b> ${plural(offs.length, 'revisão', 'revisões')} — no calendário e no histórico:<br>${previews}`;
+  const prev = R ? R.previsao(offs, baseIso) : offs.map(d => { const iso = isoOfDate(addDays(base, d)); return { rotulo: offsetLabel(d), data: iso, passou: iso < hoje }; });
+  const passaram = prev.filter(p => p.passou).length;
+  const lista = prev.map(p => `<span class="ep${p.passou ? ' passou' : ''}"><b>${escapeHtml(p.rotulo)}</b> · ${escapeHtml(isoToBR(p.data).slice(0, 5))}${p.passou ? ' · já passou' : (p.hoje ? ' · hoje' : '')}</span>`).join('');
+  const avisoPassou = passaram
+    ? `<br>${passaram === prev.length ? 'Todas já passaram' : `${passaram} ${plural(passaram, 'já passou', 'já passaram')}`} — ${plural(passaram, 'entra', 'entram')} na lista como ${plural(passaram, 'atrasada', 'atrasadas')}, pra você fazer quando puder.`
+    : '';
+  info.innerHTML = `${offs.length} ${plural(offs.length, 'revisão', 'revisões')}, contando de <b>${escapeHtml(isoToBR(baseIso))}</b> — no calendário e no histórico:<div class="ed-prev-lista">${lista}</div>${avisoPassou}${feitasTxt}`;
 }
 function salvarEditRev() {
   if (!editCtx) return;
   const id = editCtx.id;
   const offsets = editCtx.offsets.slice();
-  const baseIso = document.getElementById('edData').value || todayISO();
-  aplicarMetodologia(id, offsets, baseIso);
+  const baseIso = document.getElementById('edData').value;
+  const eraConfigurada = editCtx.configurada;
+  const res = aplicarMetodologia(id, offsets, baseIso);
+  if (!res || !res.ok) { alert((res && res.erro) || 'Não deu pra salvar.'); return; }
   fecharEditRev();
   render();
+  const UI = window.TrackerMedUI;
+  const R = window.TrackerMedRevisoes;
+  const dia = R ? R.fmtDia(baseIso) : isoToBR(baseIso);
+  let msg;
+  if (!res.total) msg = `✓ Revisões configuradas — revisão única (conclusão ${dia})`;
+  else {
+    msg = `✓ Revisões ${eraConfigurada ? 'recalculadas' : 'configuradas'} — ${res.total} ${plural(res.total, 'revisão', 'revisões')} a partir de ${dia}`;
+    if (res.atrasadas) msg += ` · ${res.atrasadas} ${plural(res.atrasadas, 'já atrasada', 'já atrasadas')}`;
+    if (res.mantidas) msg += ` · ${res.mantidas} ${plural(res.mantidas, 'feita mantida', 'feitas mantidas')}`;
+  }
+  if (UI && UI.toast) UI.toast(msg);
+  realcar(id);
+}
+function realcar(id) {
+  setTimeout(() => {
+    const el = document.querySelector(`.rev-row[data-id="${CSS.escape(id)}"]`);
+    if (!el) return;
+    el.classList.add('realce');
+    try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch { el.scrollIntoView(); }
+    setTimeout(() => el.classList.remove('realce'), 2200);
+  }, 60);
 }
 
 let playCtx = null;
@@ -937,6 +1004,101 @@ function renderResumo() {
   <div class="rev-sum-note">O tempo das revisões entra no total de estudo — Home, Dashboard, Gráficos e Histórico somam o mesmo número, sem contar duas vezes.</div>`;
 }
 
+// ===== Filtro da lista: tudo · configuração pendente · configuradas · a revisar
+const FILTRO_KEY = 'trackermed.revisoes.filtro.v1';
+const FILTROS = ['tudo', 'configurar', 'configuradas', 'arevisar'];
+let revFiltro = (() => { try { const v = localStorage.getItem(FILTRO_KEY); return FILTROS.includes(v) ? v : 'tudo'; } catch { return 'tudo'; } })();
+function setRevFiltro(f) {
+  revFiltro = FILTROS.includes(f) ? f : 'tudo';
+  try { localStorage.setItem(FILTRO_KEY, revFiltro); } catch {}
+  render();
+}
+// Em que filtro cada entrada entra. "Conteúdo" é o estudo concluído (tem a
+// etapa de configuração); "revisão" é o que se faz e marca como feito.
+function classeDe(r, R) {
+  const conteudo = R ? R.ehConteudo(r) : (!r.scheduled);
+  const configurada = R ? R.configurada(r) : !!r.revConfigured;
+  const item = R ? R.ehItem(r) : !!r.scheduled;
+  return { conteudo, configurada, aguardando: conteudo && !configurada, item, aRevisar: item && !r.concluido };
+}
+function passaFiltro(c) {
+  if (revFiltro === 'configurar') return c.aguardando;
+  if (revFiltro === 'configuradas') return c.conteudo && c.configurada;
+  if (revFiltro === 'arevisar') return c.aRevisar;
+  return true;
+}
+function renderFiltros(itens, R) {
+  const el = document.getElementById('revFiltros');
+  const n = { tudo: itens.length, configurar: 0, configuradas: 0, arevisar: 0 };
+  itens.forEach(r => {
+    const c = classeDe(r, R);
+    if (c.aguardando) n.configurar++;
+    if (c.conteudo && c.configurada) n.configuradas++;
+    if (c.aRevisar) n.arevisar++;
+  });
+  if (!itens.length) { el.innerHTML = ''; document.getElementById('revAviso').innerHTML = ''; return n; }
+  const chip = (k, txt, extra) => `<button type="button" class="rf-chip${revFiltro === k ? ' active' : ''}${extra || ''}" onclick="setRevFiltro('${k}')" aria-pressed="${revFiltro === k}">${txt} <span class="n">${n[k]}</span></button>`;
+  el.innerHTML = `<span class="rf-lbl">Mostrar</span>`
+    + chip('tudo', 'Tudo')
+    + chip('configurar', '⚙ Configuração pendente', n.configurar ? ' alerta' : '')
+    + chip('configuradas', '✓ Revisões configuradas')
+    + chip('arevisar', '↻ A revisar');
+  // Aviso fixo: conteúdos concluídos que ainda não tiveram as revisões
+  // configuradas (é a primeira coisa a fazer nesta página).
+  const aviso = document.getElementById('revAviso');
+  aviso.innerHTML = (n.configurar && revFiltro !== 'configurar')
+    ? `<div class="rev-aviso" role="status"><span>⚙ <b>${n.configurar} ${plural(n.configurar, 'conteúdo concluído aguarda', 'conteúdos concluídos aguardam')}</b> a configuração das revisões. As datas contam a partir do dia em que você concluiu o estudo.</span><button type="button" class="rev-sess-btn" onclick="setRevFiltro('configurar')">Ver ${plural(n.configurar, 'esse', 'esses')}</button></div>`
+    : '';
+  return n;
+}
+function vazioFiltroHTML() {
+  const msg = {
+    configurar: 'Nenhum conteúdo aguardando configuração — todos já têm as revisões configuradas. ✓',
+    configuradas: 'Nenhum conteúdo com as revisões configuradas ainda.',
+    arevisar: 'Nenhuma revisão pendente. ✓'
+  }[revFiltro] || 'Nada por aqui.';
+  return `<div class="rev-empty">${escapeHtml(msg)}<span class="sub"><a href="#" onclick="event.preventDefault();setRevFiltro('tudo')">Mostrar tudo</a></span></div>`;
+}
+// Trilha das três etapas do conteúdo (estudo concluído → revisões configuradas
+// → revisões feitas) e as datas reais de cada revisão.
+function trilhaHTML(r, R, hist, idAttr) {
+  const et = R && R.etapas(r, hist);
+  if (!et) return '';
+  const passos = [];
+  // "hoje" / "ontem" / "em sex 18/12"
+  const quando = iso => { const t = R.fmtDia(iso); return (t === 'hoje' || t === 'ontem') ? t : 'em ' + t; };
+  const retro = et.retroativo ? ` <span class="rt-sub">· lançado ${escapeHtml(quando(et.registradoEm))}</span>` : '';
+  passos.push(`<span class="rt-step ok" title="Dia em que o estudo terminou — é dele que as revisões contam">✓ Estudo concluído · <b>${escapeHtml(R.fmtDia(et.concluidoEm) || r.data || '')}</b>${retro}</span>`);
+  if (et.configurada) {
+    const emCfg = et.configuradaEm ? ` <span class="rt-sub">${escapeHtml(quando(et.configuradaEm))}</span>` : '';
+    passos.push(`<span class="rt-step ok" title="Etapa de configuração concluída. As revisões continuam pendentes até você fazê-las.">✓ Revisões configuradas${emCfg} · ${escapeHtml(et.unica ? 'revisão única' : R.rotuloOffsets(et.offsets))}</span>`);
+    let txt, cls = '';
+    if (et.unica) { txt = r.concluido ? '✓ Revisada' : (et.atrasadas ? '◯ A revisar · atrasada' : '◯ A revisar'); cls = r.concluido ? ' ok' : (et.atrasadas ? ' warn' : ''); }
+    else if (!et.total) txt = '↻ Sem revisões agendadas';
+    else {
+      txt = `↻ ${et.feitas} de ${et.total} ${plural(et.total, 'feita', 'feitas')}`;
+      if (et.atrasadas) txt += ` · ${et.atrasadas} ${plural(et.atrasadas, 'atrasada', 'atrasadas')}`;
+      if (et.proxima) txt += ` · próxima ${R.fmtDia(et.proxima)}`;
+      cls = et.feitas === et.total ? ' ok' : (et.atrasadas ? ' warn' : '');
+    }
+    passos.push(`<span class="rt-step${cls}">${escapeHtml(txt)}</span>`);
+  } else {
+    passos.push(`<button type="button" class="rt-step cfg" onclick="abrirEditRev('${idAttr}')" title="Escolher os intervalos — as datas contam a partir do dia em que você concluiu o estudo">⚙ Configurar revisões</button>`);
+    passos.push(`<span class="rt-step off">↻ Revisões · depois de configurar</span>`);
+  }
+  let datas = '';
+  if (et.configurada && !et.unica) {
+    const hoje = todayISO();
+    const filhas = hist.filter(x => x && x.scheduled && x.parentId === r.id).sort((a, b) => (a.revisaoOrdem || 0) - (b.revisaoOrdem || 0));
+    datas = filhas.length ? `<div class="rev-datas">${filhas.map(f => {
+      const d = brToISO(f.data);
+      const cls = f.concluido ? 'feita' : (d && d < hoje ? 'atrasada' : '');
+      return `<span class="rd ${cls}" title="${f.concluido ? 'feita' : (cls ? 'atrasada' : 'agendada')}">${escapeHtml(f.revisaoOffset || ('rev ' + f.revisaoOrdem))} · ${escapeHtml((f.data || '').slice(0, 5))}${f.concluido ? ' ✓' : ''}</span>`;
+    }).join('')}</div>` : '';
+  }
+  return `<div class="rev-trail">${passos.join('<span class="rt-sep" aria-hidden="true">›</span>')}</div>${datas}`;
+}
+
 function render() {
   ensureIds();
   backfillRevLinks();
@@ -945,15 +1107,19 @@ function render() {
   renderResumo();
   const R = window.TrackerMedRevisoes;
   const ctxRev = R ? R.contexto() : null;
-  const itens = loadHist().filter(x => x && x.revisar === true);
+  const hist = loadHist();
+  const todos = hist.filter(x => x && x.revisar === true);
   const root = document.getElementById('revRoot');
   const pill = document.getElementById('revPill');
-  pill.textContent = itens.length ? `${itens.length} ${plural(itens.length, 'item', 'itens')}` : 'vazio';
+  pill.textContent = todos.length ? `${todos.length} ${plural(todos.length, 'item', 'itens')}` : 'vazio';
+  renderFiltros(todos, R);
 
-  if (itens.length === 0) {
-    root.innerHTML = `<div class="rev-empty">Nenhuma revisão por aqui ainda.<span class="sub">Use <a href="#" onclick="event.preventDefault();abrirNovaRevisao()">+ Nova revisão</a> para cadastrar manualmente, ou finalize um cronômetro no <a href="historico.html">histórico</a> e confirme que concluiu o conteúdo — só assim ele entra nesta lista.</span></div>`;
+  if (todos.length === 0) {
+    root.innerHTML = `<div class="rev-empty">Nenhuma revisão por aqui ainda.<span class="sub">Use <a href="#" onclick="event.preventDefault();abrirNovaRevisao()">+ Nova revisão</a> para cadastrar manualmente, ou registre um estudo no <a href="historico.html">histórico</a> marcando <b>“Concluí este conteúdo”</b> — inclusive de dias atrás — e ele entra nesta lista.</span></div>`;
     return;
   }
+  const itens = todos.filter(r => passaFiltro(classeDe(r, R)));
+  if (!itens.length) { root.innerHTML = vazioFiltroHTML(); return; }
 
   const grupos = {};
   itens.forEach(x => { (grupos[x.data] = grupos[x.data] || []).push(x); });
@@ -1001,15 +1167,9 @@ function render() {
             : isParentNow
               ? `<span class="rev-tag parent">base · ${escapeHtml(offsetsLbl(pOffsets))}</span>`
               : (r.manual ? '<span class="rev-tag">manual</span>' : (r.auto ? '<span class="rev-tag auto">do histórico</span>' : ''));
-          // Meta extra: datas calculadas (base configurada) ou aviso de configuração pendente.
-          let revDatesHtml = '';
-          if (isParentNow) {
-            const base = dateFromISO(brToISO(r.data)) || nowCuiaba();
-            const ds = pOffsets.map(d => addDays(base, d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }));
-            revDatesHtml = `<div class="rev-meta"><span>↻ ${pOffsets.length} ${plural(pOffsets.length, 'revisão', 'revisões')}: ${ds.join(' · ')}</span></div>`;
-          } else if (awaiting) {
-            revDatesHtml = `<div class="rev-meta"><span>✓ Estudo concluído — aguardando configuração das revisões</span></div>`;
-          }
+          // Trilha das etapas (só nos conteúdos): estudo concluído → revisões
+          // configuradas (✓ ou ⚙ pendente) → revisões feitas.
+          const trilha = (R && !scheduled) ? trilhaHTML(r, R, hist, idAttr) : '';
           // Estado visual da linha.
           let rowState;
           if (scheduled) rowState = concluido ? 'done' : 'pending';
@@ -1020,21 +1180,21 @@ function render() {
           // Célula de status conforme o tipo de linha.
           let statusHtml;
           if (awaiting) {
-            statusHtml = `<div class="rev-status cfg" onclick="abrirEditRev('${idAttr}')" style="cursor:pointer" title="Escolher os intervalos de revisão espaçada">⚙ Configurar revisões</div>`;
+            statusHtml = `<div class="rev-status cfg cfg-btn" role="button" tabindex="0" onclick="abrirEditRev('${idAttr}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirEditRev('${idAttr}')}" title="Configuração pendente: escolher os intervalos de revisão espaçada">⚙ Configurar revisões</div>`;
           } else if (isParentNow) {
-            statusHtml = `<div class="rev-status ok" title="Estudo concluído — revisões agendadas">✓ ${pOffsets.length} ${plural(pOffsets.length, 'revisão agendada', 'revisões agendadas')}</div>`;
+            statusHtml = `<div class="rev-status ok" title="Etapa de configuração concluída — as revisões continuam pendentes até você fazê-las">✓ Configurada</div>`;
           } else {
             statusHtml = `<div class="rev-status ${concluido ? 'ok' : 'pend'}" onclick="toggleConcluida('${idAttr}')" style="cursor:pointer" title="Alternar status da revisão">${concluido ? '✓ Revisado' : '◯ A revisar'}</div>`;
           }
           // Ações: lápis (configurar) em toda base; ▶ iniciar só onde há revisão a fazer.
           const editCell = scheduled
             ? '<div></div>'
-            : `<button class="rev-edit" onclick="abrirEditRev('${idAttr}')" title="Configurar revisão espaçada">✎</button>`;
+            : `<button class="rev-edit" onclick="abrirEditRev('${idAttr}')" title="${awaiting ? 'Configurar as revisões espaçadas' : 'Mudar a data de conclusão ou a sequência (as pendentes são recalculadas)'}">✎</button>`;
           const canPlay = !concluido && (scheduled || singleReview);
           const playCell = canPlay
             ? `<button class="rev-play" onclick="abrirPlayRevisao('${idAttr}')" title="Iniciar revisão">▶</button>`
             : '<div></div>';
-          return `<div class="rev-row ${rowState}${rowExtra}">
+          return `<div class="rev-row ${rowState}${rowExtra}" data-id="${idAttr}">
             <div>
               <div class="rev-title">${escapeHtml(r.materia || 'Estudo')} ${tag}</div>
               ${conteudo ? `<div class="rev-meta"><span>${escapeHtml(conteudo)}</span></div>` : ''}
@@ -1043,7 +1203,7 @@ function render() {
                 ${mins > 0 ? `<span>· ${escapeHtml(R ? R.fmtMin(mins) : mins + ' min')}</span>` : ''}
                 ${scheduled ? `<span>· no calendário e no histórico</span>` : ''}
               </div>
-              ${revDatesHtml}
+              ${trilha}
               ${sessHtml}
             </div>
             ${statusHtml}
@@ -1068,5 +1228,16 @@ if (window.TrackerMedRevisoes) window.TrackerMedRevisoes.onChange(render);
 else window.addEventListener('storage', e => { if (e.key === HIST_KEY || e.key === PLAN_KEY) render(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 window.addEventListener('pageshow', e => { if (e.persisted) render(); });
+// Atalhos por URL (o aviso do Histórico usa): ?configurar=<id> abre o editor
+// das revisões daquele conteúdo; ?filtro=configurar|configuradas|arevisar|tudo.
+(function atalhosURL() {
+  let q;
+  try { q = new URLSearchParams(location.search); } catch { return; }
+  const f = q.get('filtro');
+  if (f && FILTROS.includes(f)) setRevFiltro(f);
+  const id = q.get('configurar');
+  if (id && loadHist().some(r => r && r.id === id && !r.scheduled)) { realcar(id); abrirEditRev(id); }
+  if (f || id) { try { history.replaceState(null, '', location.pathname); } catch {} }
+})();
 </script>
 </body></html>
