@@ -6,8 +6,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
 <script src="theme.js?v=12"></script>
-<script src="simulados.js?v=3"></script>
-<script src="revisoes.js?v=2"></script>
+<script src="simulados.js?v=4"></script>
+<script src="revisoes.js?v=3"></script>
 <style>
 .hoje-head { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; margin-bottom: 20px; }
 .hoje-head .stat-card { background: #fff; border: 1px solid #E0E0E0; padding: 18px 20px; min-width: 140px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
@@ -327,6 +327,15 @@ html[data-theme="dark"] .sit-chip { background: rgba(250,240,238,.10); color: va
 .rg-concl .rg-datas span { border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; background: var(--card); font-variant-numeric: tabular-nums; }
 .rg-concl .rg-datas span.passou { border-color: #FB8C00; color: #B26A00; }
 html[data-theme="dark"] .rg-concl .rg-datas span.passou { color: #FFB74D; }
+/* Atividades realizadas (simulado / bloco de questões) no registro de estudo */
+.rg-ativ { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.rg-ativ-h { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+.rg-ativ-t { font-size: 11px; letter-spacing: 0.12em; color: #7D6B77; font-weight: 600; text-transform: uppercase; }
+.rg-ativ-sub { font-size: 12px; color: var(--text-mute, #7D6B77); line-height: 1.4; }
+html[data-theme="dark"] .rg-ativ-t { color: var(--text-mute); }
+html[data-theme="dark"] .rg-ativ { background: var(--surface-soft); border-color: var(--border); }
+html[data-theme="dark"] .rg-ativ-sub { color: var(--text-soft); }
+.blk-item .sess-ativ { white-space: nowrap; color: var(--text); font-weight: 600; }
 .sem-ir { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #7D6B77; }
 .sem-ir input { font: inherit; font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 500; color: var(--text); padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
 .sem-ir input:focus { outline: none; border-color: var(--cobalt); box-shadow: var(--ring); }
@@ -435,7 +444,7 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
   <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
     <div>
       <h2 id="diaTitulo">Planejado <i>pra hoje</i></h2>
-      <div class="help">O que está reservado pro dia, o que já foi feito e o que falta. <b>+ Registrar estudo</b> grava em poucos passos (matéria, data e tempo — detalhes só se quiser), inclusive de dias atrás (<b>📅 Ir para</b> leva direto ao dia); se o estudo fechou o conteúdo, <b>Concluí este conteúdo</b> manda ele pras revisões contando da data do estudo; <b>✓ Registrar revisão</b> lança uma revisão feita sem o cronômetro (data, horas e minutos, o que revisou e as atividades); <b>+ Reservar sessão</b> só marca um horário; ▶ inicia o cronômetro. Em cada item: ✎ corrige (nas revisões, inclusive o que o cronômetro contou), ⇄ reagenda, ○ encerra.</div>
+      <div class="help">O que está reservado pro dia, o que já foi feito e o que falta. <b>+ Registrar estudo</b> grava em poucos passos (matéria, data e tempo — detalhes só se quiser), inclusive de dias atrás (<b>📅 Ir para</b> leva direto ao dia); se o estudo fechou o conteúdo, <b>Concluí este conteúdo</b> manda ele pras revisões contando da data do estudo; em <b>Atividades realizadas</b> entram o simulado ou o bloco de questões feito na sessão (questões, acertos, erros e tempo), que aparece sozinho em Simulados, na aba Questões e nas estatísticas; <b>✓ Registrar revisão</b> lança uma revisão feita sem o cronômetro (data, horas e minutos, o que revisou e as atividades); <b>+ Reservar sessão</b> só marca um horário; ▶ inicia o cronômetro. Em cada item: ✎ corrige (nas revisões, inclusive o que o cronômetro contou), ⇄ reagenda, ○ encerra.</div>
     </div>
     <div class="sec-acts">
       <button class="extra-btn secondary" onclick="abrirManual({ data: selectedDay })" title="Reservar um horário de estudo, sem registrar tempo realizado">+ Reservar sessão</button>
@@ -810,6 +819,14 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
         <label><input type="checkbox" id="rgRevisar" onchange="rgAtualizar()"><span><b>Concluí este conteúdo</b> — mandar pro cronograma de revisões</span></label>
         <div class="rg-hint" id="rgConclHint"></div>
       </div>
+      <!-- Simulado ou bloco de questões feito na sessão: cada um vira UM registro
+           em Simulados (simulados.js → campoQuestoes / gravarDaSessao), ligado a
+           esta sessão — aparece em Simulados, na aba Questões e nas estatísticas
+           sem cadastrar de novo. -->
+      <div class="rg-ativ" id="rgAtivBox">
+        <div class="rg-ativ-h"><span class="rg-ativ-t">Atividades realizadas</span><span class="rg-ativ-sub">Fez simulado ou bloco de questões nesta sessão? Lance aqui: vai sozinho pra Simulados, Questões e estatísticas.</span></div>
+        <div id="rgAtiv"></div>
+      </div>
       <button type="button" class="rg-toggle" id="rgDetToggle" onclick="rgToggleDetalhes()">+ Detalhes opcionais — atividade, quantidade, conteúdo, reserva…</button>
       <div id="rgDetalhes" style="display:none">
         <div class="mfield"><label>Atividade / etapa</label><select id="rgMaterial" onchange="rgMaterialChange()"></select></div>
@@ -1166,6 +1183,12 @@ function renderTodayItem(it, plansCount) {
     const rIcon = MAT ? MAT.tipoIcon(b.recurso.tipo) : '📚';
     const rQtd = (b.recurso.qtd > 0 && MAT) ? ` (${escHtml(MAT.fmtUnid(b.recurso.qtd, b.recurso.unidade))})` : '';
     conteudoLine += ` · ${rIcon} ${escHtml(b.recurso.nome)}${rQtd}${b.recurso.materialConcluido ? ' ✓' : ''}`;
+  }
+  // Simulados / blocos de questões lançados nesta sessão (lidos de Simulados).
+  if (!isRev) {
+    const S = window.TrackerMedSimulados;
+    const ativs = (S && S.daSessao) ? S.daSessao(b.id) : [];
+    if (ativs.length) conteudoLine += ' · ' + ativs.map(s => `<span class="sess-ativ" title="Também em Simulados${S.tipoDe(s) === 'questoes' ? ' (aba Questões)' : ''} e nas estatísticas">${S.linhaAtividade(s, { materia: discNome })}</span>`).join(' · ');
   }
   if (b.notas) conteudoLine += ` · <span class="nota">“${escHtml(b.notas)}”</span>`;
   // Sessão que fechou o conteúdo: mostra se as revisões já foram configuradas.
@@ -1940,12 +1963,15 @@ function agendarSimuladoHist() {
 // Simulados do dia selecionado: os AGENDADOS para ele (data planejada) e os
 // REALIZADOS nele (data em que foi feito). Cancelados ficam só no painel. O
 // filtro de plano vale para quem tem plano; os sem plano aparecem sempre.
-function simuladosDoDia(dataKey) {
+function simuladosDoDia(dataKey, blocosVistos) {
   const S = window.TrackerMedSimulados;
   if (!S || !S.statusDe) return [];
   return S.load().filter(s => {
     // Questões feitas numa revisão já aparecem na própria revisão do dia.
     if (s.fromRevisao) return false;
+    // Simulado/bloco lançado numa sessão aparece dentro dela (se a sessão
+    // ainda existe; senão, aparece sozinho, pra não sumir).
+    if (s.sessaoBlocoId && blocosVistos && blocosVistos.has(s.sessaoBlocoId)) return false;
     if (histFiltro !== 'todos' && s.planoId && s.planoId !== histFiltro) return false;
     const st = S.statusDe(s);
     if (st === 'agendado') return S.dataPlanejada(s) === dataKey;
@@ -2096,6 +2122,8 @@ function apagarBloco(wk, blocoId) {
     const arr = loadHist().filter(r => !(r && r.id === alvo.revHistId));
     saveHist(arr);
   }
+  const S = window.TrackerMedSimulados;
+  if (S && S.removerDaSessao) S.removerDaSessao(blocoId);
   render();
 }
 
@@ -2665,7 +2693,7 @@ function render() {
   const plEl = document.getElementById('planList');
   const sess = loadSess();
   // Simulados, provas e testes agendados para o dia ou feitos nele.
-  const simsDia = simuladosDoDia(yyyy);
+  const simsDia = simuladosDoDia(yyyy, new Set(coll.items.map(it => it.b.id)));
   if (todayItems.length === 0 && aulasHoje.length === 0 && simsDia.length === 0) {
     plEl.innerHTML = `<div class="empty-state">Nada ${ehHoje ? 'planejado pra hoje' : 'registrado nesse dia'}. <br><a href="#" onclick="event.preventDefault(); abrirRegistro({ data: selectedDay })">Registrar um estudo</a>, <a href="#" onclick="event.preventDefault(); abrirManual({ data: selectedDay })">reservar uma sessão</a> ou <a href="plannerstudy.html">ir ao planejamento →</a></div>`;
   } else {
@@ -2909,6 +2937,7 @@ const RG_DUR_OPTS = [30, 45, 60, 90, 120];
 function rgDiscList() { return loadDisc().filter(d => d.status === 'em-curso' || !d.status); }
 function rgDiscAtual() { const v = rgEl('rgDisc').value; return v === '__outra__' ? null : (v || null); }
 function rgSetMin(min, viaInput, viaHorario) {
+  if (rgCtx) rgCtx.minAuto = false;   // tempo escolhido à mão (o automático volta a marcar depois)
   const v = Math.max(0, parseInt(min) || 0);
   document.querySelectorAll('#rgDurBtns .opt-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.min) === v));
   if (!viaInput) rgEl('rgMin').value = v > 0 ? v : '';
@@ -3078,11 +3107,51 @@ function abrirRegistro(opts) {
   const temDetalhe = !!(matSel || opts.abrirDetalhes || (bloco && (bloco.conteudo || bloco.notas)));
   rgSetDetalhes(temDetalhe);
   rgEl('rgDel').style.display = bloco ? '' : 'none';
+  rgAtivMontar(bloco);
   rgAtualizar();
   rgEl('registroModal').classList.add('open');
   setTimeout(() => { if (!bloco && !matSel) rgEl('rgMin').focus(); }, 50);
 }
 function fecharRegistro() { rgEl('registroModal').classList.remove('open'); rgCtx = null; }
+
+// ---- Atividades realizadas: simulado ou bloco de questões feito na sessão ----
+// O campo é o componente de simulados.js (TrackerMedSimulados.campoQuestoes).
+// Cada atividade é UM registro em Simulados ligado a esta sessão pelo id do
+// bloco — a sessão não guarda cópia dos números. O tempo de resolução é parte
+// do tempo estudado (as horas só contam uma vez, no bloco).
+let rgAtivCtl = null;
+function rgAtivPronto() {
+  const S = window.TrackerMedSimulados;
+  if (rgAtivCtl) return rgAtivCtl;
+  if (!S || !S.campoQuestoes) { const box = rgEl('rgAtivBox'); if (box) box.style.display = 'none'; return null; }
+  rgAtivCtl = S.campoQuestoes('rgAtiv', { multiplo: true, tipoPadrao: 'simulado', agendados: () => S.agendados(), aoMudar: rgAtivMudou });
+  return rgAtivCtl;
+}
+function rgNomeMateriaDoBloco(b) {
+  if (!b) return '';
+  if (b.discId) { const d = loadDisc().find(x => x.id === b.discId); if (d) return d.nome || ''; }
+  return b.matNome || '';
+}
+function rgAtivMontar(bloco) {
+  const ctl = rgAtivPronto();
+  if (!ctl) return;
+  const S = window.TrackerMedSimulados;
+  const mat = rgNomeMateriaDoBloco(bloco);
+  ctl.definir(bloco ? S.daSessao(bloco.id).map(s => ({
+    id: s.id, tipo: S.tipoDe(s), questoes: s.questoes, acertos: s.acertos, tempo: s.tempo,
+    nome: S.norm(s.materia) === S.norm(mat) ? '' : (s.materia || '')
+  })) : []);
+}
+// Sem tempo estudado digitado, ele acompanha a soma do tempo de resolução
+// (e continua acompanhando até a aluna escolher um tempo à mão).
+function rgAtivMudou() {
+  if (!rgCtx || !rgAtivCtl) return;
+  const tot = rgAtivCtl.minutos();
+  const atual = parseInt(rgEl('rgMin').value) || 0;
+  if (tot > 0 && (atual <= 0 || rgCtx.minAuto)) { rgSetMin(tot); rgCtx.minAuto = true; }
+  else if (tot <= 0 && rgCtx.minAuto) { rgSetMin(0); }
+  else rgAtualizar();
+}
 
 // Caixa "Concluí este conteúdo": diz de qual data as revisões vão contar (a do
 // estudo, não a de hoje) e, se as revisões já estão configuradas e a data
@@ -3172,10 +3241,17 @@ function rgAtualizar() {
     partes.push(`nova atividade: <b>${escHtml(MAT.fmtCurto(qtd, u))}</b>${tot > 0 ? ` de ${escHtml(MAT.fmtUnid(tot, u))} (${Math.min(100, Math.round(qtd / tot * 100))}%)` : ''}`);
     temAvanco = true;
   }
+  let atvErro = false;
+  if (rgAtivCtl) {
+    const r = rgAtivCtl.resumo();
+    if (r) partes.push(r);
+    const minQ = rgAtivCtl.minutos();
+    if (minQ > 0 && min > 0 && minQ > min) { partes.push(`<span style="color:var(--rose)">o tempo das questões (${fmtHrange(minQ)}) passa do tempo estudado</span>`); atvErro = true; }
+  }
   if (rgEl('rgFeito').value === 'nao') partes.push('<i>sessão fica em aberto</i>');
-  const ok = (min > 0 || temAvanco) && !horarioErro;
+  const ok = (min > 0 || temAvanco) && !horarioErro && !atvErro;
   box.classList.toggle('on', ok);
-  box.innerHTML = (ok || horarioErro) ? partes.join(' · ') : 'Informe a matéria, a data e o tempo estudado (ou, pelo menos, o avanço na atividade).';
+  box.innerHTML = (ok || horarioErro || atvErro) ? partes.join(' · ') : 'Informe a matéria, a data e o tempo estudado (ou, pelo menos, o avanço na atividade).';
 }
 
 function salvarRegistro() {
@@ -3232,6 +3308,15 @@ function salvarRegistro() {
   if (revisar && min <= 0 && !rgCtx.blocoId) {
     alert('Pra mandar o conteúdo pras revisões, informe também o tempo estudado nessa sessão.'); rgEl('rgMin').focus(); return;
   }
+  // Atividades realizadas (simulado / bloco de questões): valida antes de gravar.
+  const atv = rgAtivCtl ? rgAtivCtl.ler() : null;
+  if (atv && atv.erro) { alert(atv.erro); if (atv.el) atv.el.focus(); return; }
+  if (atv && atv.itens.length) {
+    const minQ = rgAtivCtl.minutos();
+    if (dataKey > todayKey()) { alert('Simulado ou bloco de questões só se registra depois de feito — escolha hoje ou um dia que já passou (pra planejar, use 📅 Agendar).'); rgEl('rgData').focus(); return; }
+    if (min <= 0) { alert('Informe o tempo estudado nesta sessão — é nela que o simulado ou o bloco de questões fica registrado.'); rgEl('rgMin').focus(); return; }
+    if (minQ > min) { alert(`O tempo de resolução das questões (${fmtHrange(minQ)}) passa do tempo estudado na sessão (${fmtHrange(min)}). Ajuste um dos dois.`); rgEl('rgMin').focus(); return; }
+  }
   // valida o avanço ANTES de gravar qualquer coisa
   let av = null;
   const mesmoMaterial = !!(rgCtx.entry && material && rgCtx.entry.material.id === material.id);
@@ -3281,7 +3366,7 @@ function salvarRegistro() {
   }
   const criarBloco = !!bloco || min > 0;
   const blocoId = criarBloco ? (bloco ? bloco.id : uid()) : null;
-  let feedRes = null;
+  let feedRes = null, atvRes = null;
   const sessaoMin = min > 0 ? (rgCtx.segundos > 0 ? Math.round(rgCtx.segundos / 60 * 100) / 100 : min) : null;
   // ---- avanço no log da etapa ----
   if (rgCtx.entry && !mesmoMaterial) MAT.logDesvincularBloco(rgCtx.blocoId);
@@ -3329,6 +3414,13 @@ function salvarRegistro() {
     plan[wkNew].push(novo);
     savePlan(plan);
     feedRes = upsertHistSessao({ blocoId: novo.id, dataKey, dataAnterior: rgCtx.dataOriginal, materia: discNome, conteudo: cont.conteudo, conteudoId: cont.conteudoId, topicoId: cont.topicoId, minutos: min, revisar, recurso: novo.recurso || null });
+    // Simulados / blocos de questões da sessão: um registro cada em Simulados,
+    // ligado a este bloco (cria, corrige e tira os que saíram).
+    const S = window.TrackerMedSimulados;
+    if (atv && S && S.gravarDaSessao) {
+      atvRes = S.gravarDaSessao(novo.id, atv.itens, { data: dataKey, materia: discNome, conteudoId: cont.conteudoId || null, conteudoNome: cont.conteudo || '' });
+      if (!atvRes.ok) alert('O estudo foi salvo, mas o simulado/bloco de questões não pôde ser gravado — o armazenamento do navegador está cheio ou bloqueado.');
+    }
   }
   const modo = rgCtx.modo;
   fecharRegistro();
@@ -3336,6 +3428,18 @@ function salvarRegistro() {
   if (criarBloco && dataKey !== selectedDay) { selectedDay = dataKey; semanaAnchor = null; }
   render();
   avisoRegistro(feedRes, dataKey, modo);
+  avisoAtividades(atvRes, atv);
+}
+// Aviso das atividades com questões: o que foi pra Simulados (com atalho).
+function avisoAtividades(res, atv) {
+  const UI = window.TrackerMedUI, S = window.TrackerMedSimulados;
+  if (!UI || !UI.toast || !S || !res || !res.ok || !atv || !atv.itens.length) return;
+  const n = atv.itens.length;
+  const soQuestoes = atv.itens.every(it => it.tipo === 'questoes');
+  let msg;
+  if (n === 1) { const t = S.TIPOS[atv.itens[0].tipo] || S.TIPOS.simulado; msg = `${t.label} salv${t.a} em ${soQuestoes ? 'Questões' : 'Simulados'} — já conta nas estatísticas`; }
+  else msg = `${n} atividades com questões salvas em Simulados — já contam nas estatísticas`;
+  UI.toast(msg, { acao: { rotulo: 'Ver', fn: () => { location.href = 'simulados.html' + (soQuestoes ? '#questoes' : ''); } } });
 }
 // Aviso depois de salvar: conteúdo que entrou nas revisões (com atalho pra
 // configurar), revisões recalculadas pela nova data, registro retroativo.
@@ -3370,10 +3474,17 @@ function excluirSessao(wk, blocoId) {
   const f = findBloco(blocoId, wk);
   if (!f) return;
   const studied = getStudiedMin(f.b);
-  if (!confirm(`Excluir este registro${studied > 0 ? ` (${fmtHrange(studied)} estudados)` : ''}?\n\nO tempo e o avanço ligados a ele saem dos totais. Essa ação não pode ser desfeita.`)) return;
+  // Simulados / blocos de questões lançados na sessão saem junto.
+  const S = window.TrackerMedSimulados;
+  const ligados = (S && S.daSessao) ? S.daSessao(blocoId) : [];
+  let txtLig = '';
+  if (ligados.length === 1) { const t = S.TIPOS[S.tipoDe(ligados[0])]; txtLig = `\n\n${t.a === 'a' ? 'A' : 'O'} ${t.nome} lançad${t.a} nela também é apagad${t.a} (sai de Simulados e das estatísticas).`; }
+  else if (ligados.length > 1) txtLig = `\n\nAs ${ligados.length} atividades com questões lançadas nela também são apagadas (saem de Simulados e das estatísticas).`;
+  if (!confirm(`Excluir este registro${studied > 0 ? ` (${fmtHrange(studied)} estudados)` : ''}?\n\nO tempo e o avanço ligados a ele saem dos totais.${txtLig} Essa ação não pode ser desfeita.`)) return;
   const plan = loadPlan();
   plan[f.wk] = (plan[f.wk] || []).filter(x => x && x.id !== blocoId);
   savePlan(plan);
+  if (ligados.length) S.removerDaSessao(blocoId);
   if (MAT && MAT.logDesvincularBloco) MAT.logDesvincularBloco(blocoId);
   removerHistSessao(blocoId);
   render();

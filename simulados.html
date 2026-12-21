@@ -6,7 +6,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
 <script src="theme.js?v=12"></script>
-<script src="simulados.js?v=3"></script>
+<script src="simulados.js?v=4"></script>
 <style>
 .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 32px; margin-bottom: 28px; }
 .stat-card { background: #fff; border: 1px solid var(--line); padding: 18px 20px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
@@ -46,6 +46,9 @@
 .sim-row .materia { font-family: 'Fraunces', serif; font-size: 22px; font-weight: 500; letter-spacing: -0.015em; }
 .sim-row .meta { font-size: 12px; color: var(--muted); letter-spacing: 0.04em; margin-top: 4px; }
 .sim-row .vinculo { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sim-row .vinculo a.chip { text-decoration: none; }
+.sim-row .vinculo .chip.origem { border-style: dashed; color: var(--cobalt); }
+[data-theme="dark"] .sim-row .vinculo .chip.origem { color: var(--acid); }
 .sim-row .vinculo .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink2); }
 .sim-row .col { text-align: right; }
 .sim-row .col .k { font-size: 10px; letter-spacing: 0.15em; color: var(--muted); font-weight: 600; text-transform: uppercase; }
@@ -284,11 +287,12 @@
 <div>
   <div class="kicker">Treine como se fosse a prova</div>
   <h1 class="page-title">Seus <i>simulados</i>.</h1>
-  <p class="page-lede">Agende os simulados, provas e testes que vai fazer e registre o resultado de cada um — de um conteúdo, de uma matéria ou de todos os conteúdos —, e use o simulado diagnóstico para medir seu ponto de partida por área. O site calcula o aproveitamento sozinho; o que está só agendado não entra nas contas.</p>
+  <p class="page-lede">Agende os simulados, provas e testes que vai fazer e registre o resultado de cada um — de um conteúdo, de uma matéria ou de todos os conteúdos —, acompanhe seus blocos de questões na aba Questões e use o simulado diagnóstico para medir seu ponto de partida por área. O que você lança no Histórico já aparece aqui. O site calcula o aproveitamento sozinho; o que está só agendado não entra nas contas.</p>
 </div>
 
 <div class="cat-tabs" role="tablist" aria-label="Categorias de simulado">
   <button type="button" role="tab" id="tabTreino" aria-controls="painelTreino" aria-selected="true" class="active" data-aba="treino">Simulados, provas e testes <span class="n" id="nTreino">0</span></button>
+  <button type="button" role="tab" id="tabQuest" aria-controls="painelQuest" aria-selected="false" tabindex="-1" data-aba="quest">Questões <span class="n" id="nQuest">0</span></button>
   <button type="button" role="tab" id="tabDiag" aria-controls="painelDiag" aria-selected="false" tabindex="-1" data-aba="diag">Simulado diagnóstico <span class="n" id="nDiag">0</span></button>
 </div>
 
@@ -337,6 +341,35 @@
   <div id="lista"></div>
 </section>
 
+<!-- Questões: os blocos de questões (tipo 'questoes'), lançados aqui, no
+     registro de estudo do Histórico ou numa revisão — os mesmos registros
+     de sempre (trackermed.simulados.v2), sem cópia. -->
+<section id="painelQuest" role="tabpanel" aria-labelledby="tabQuest" hidden>
+  <div class="agenda-wrap" id="agendaQuest"></div>
+  <div class="stats-row">
+    <div class="stat-card"><div class="lbl">Blocos feitos</div><div class="val" id="qBlocos" style="color:var(--cobalt)">0</div><div class="sub" id="qBlocosSub">blocos de questões</div></div>
+    <div class="stat-card"><div class="lbl">Questões resolvidas</div><div class="val" id="qTotal" style="color:var(--ink2)">0</div><div class="sub" id="qTotalSub">nenhuma ainda</div></div>
+    <div class="stat-card"><div class="lbl">Aproveitamento</div><div class="val" id="qMedia">—</div><div class="sub" id="qMediaSub">sem dados ainda</div></div>
+    <div class="stat-card dark"><div class="lbl">Tempo por questão</div><div class="val" id="qRitmo" style="font-size:22px">—</div><div class="sub" id="qRitmoSub">informe o tempo de resolução</div></div>
+  </div>
+
+  <div class="tool-row">
+    <input type="text" class="search" id="qSearch" placeholder="Buscar por matéria, plano ou conteúdo…" aria-label="Buscar blocos de questões"/>
+    <select id="qFilterPlano" aria-label="Filtrar por plano">
+      <option value="">Todos os planos</option>
+    </select>
+    <select id="qFilterOrigem" aria-label="Filtrar por origem">
+      <option value="">De qualquer lugar</option>
+      <option value="historico">Lançados no Histórico</option>
+      <option value="revisao">De revisões</option>
+      <option value="aqui">Lançados em Simulados</option>
+    </select>
+    <button type="button" class="add" id="btnAddQuest" title="Lançar um bloco de questões que você já fez">+ Registrar bloco de questões</button>
+  </div>
+
+  <div id="qLista"></div>
+</section>
+
 <section id="painelDiag" role="tabpanel" aria-labelledby="tabDiag" hidden>
   <div class="agenda-wrap" id="agendaDiag"></div>
   <div id="diagConteudo"></div>
@@ -353,13 +386,14 @@ const esc = S.esc, plu = S.plural;
 // Remove dados antigos de simulados (versões anteriores / mocks).
 ['trackermed.simulados', 'trackermed.simulados.v1'].forEach(k => localStorage.removeItem(k));
 
-let aba = 'treino';       // 'treino' | 'diag'
+let aba = 'treino';       // 'treino' | 'quest' | 'diag'
+const ABAS = ['treino', 'quest', 'diag'];
 let diagSel = null;       // id do diagnóstico em análise (padrão: o mais recente)
 let evoPontos = null;     // série desenhada no gráfico de evolução (pra redesenhar no resize)
 
 // ---- Abas -----------------------------------------------------------------
 function setAba(qual, mexerNoHash) {
-  aba = qual === 'diag' ? 'diag' : 'treino';
+  aba = ABAS.indexOf(qual) >= 0 ? qual : 'treino';
   document.querySelectorAll('.cat-tabs button').forEach(b => {
     const on = b.dataset.aba === aba;
     b.classList.toggle('active', on);
@@ -367,9 +401,10 @@ function setAba(qual, mexerNoHash) {
     b.tabIndex = on ? 0 : -1;
   });
   document.getElementById('painelTreino').hidden = aba !== 'treino';
+  document.getElementById('painelQuest').hidden = aba !== 'quest';
   document.getElementById('painelDiag').hidden = aba !== 'diag';
   if (mexerNoHash !== false) {
-    try { history.replaceState(null, '', aba === 'diag' ? '#diagnostico' : location.pathname + location.search); } catch (e) {}
+    try { history.replaceState(null, '', aba === 'diag' ? '#diagnostico' : aba === 'quest' ? '#questoes' : location.pathname + location.search); } catch (e) {}
   }
   if (aba === 'diag') desenharEvolucao();   // o gráfico precisa da largura real do painel
 }
@@ -380,13 +415,14 @@ document.querySelector('.cat-tabs').addEventListener('click', e => {
 document.querySelector('.cat-tabs').addEventListener('keydown', e => {
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
   e.preventDefault();
-  setAba(aba === 'treino' ? 'diag' : 'treino');
+  const i = ABAS.indexOf(aba), passo = e.key === 'ArrowRight' ? 1 : -1;
+  setAba(ABAS[(i + passo + ABAS.length) % ABAS.length]);
   document.querySelector('.cat-tabs button.active').focus();
 });
 
 // ---- Aba "Simulados e provas" ------------------------------------------------
-function popularFiltroPlano() {
-  const sel = document.getElementById('filterPlano');
+function popularFiltroPlano(selId) {
+  const sel = document.getElementById(selId || 'filterPlano');
   const atual = sel.value;
   sel.innerHTML = '<option value="">Todos os planos</option>' + S.planos().map(p =>
     `<option value="${esc(p.id)}">${S.PLANO_ICON[p.tipo] || '📘'} ${esc(p.nome)}</option>`).join('') +
@@ -395,9 +431,48 @@ function popularFiltroPlano() {
   if (sel.selectedIndex < 0) sel.value = '';
 }
 
+// Uma linha da lista (simulados, provas, testes e blocos de questões).
+function linhaSim(s) {
+  const r = S.resumo(s);
+  const pct = r.pct == null ? 0 : r.pct;
+  const c = S.classificar(pct);
+  const planoNm = S.nomePlano(s);
+  const contNm = S.nomeConteudo(s);
+  const todosCont = s.conteudoId === S.TODOS;
+  // De onde veio: do registro de estudo do Histórico ou de uma revisão.
+  const origem = s.sessaoBlocoId ? `<a class="chip origem" href="historico.html?data=${esc(S.dataDe(s))}" title="Lançado numa sessão de estudo — abrir o dia no Histórico">↳ do Histórico</a>`
+    : s.fromRevisao ? '<span class="chip origem">↻ de uma revisão</span>' : '';
+  const vinculo = (planoNm || contNm) ? `<div class="vinculo">
+      ${planoNm ? `<span class="chip">${S.iconePlano(s)} ${esc(planoNm)}</span>` : ''}
+      ${contNm ? `<span class="chip">${todosCont ? '📚' : '📖'} ${esc(contNm)}</span>` : ''}
+      ${origem}
+    </div>` : (origem ? `<div class="vinculo">${origem}</div>` : '');
+  const data = S.fmtData(S.dataDe(s));
+  // Veio de um agendamento: a data planejada fica registrada ao lado.
+  const ag = s.agenda && s.agenda.data
+    ? ` · <span class="plan">📅 ${s.agenda.data !== S.dataDe(s) ? 'planejado p/ ' + esc(S.fmtData(s.agenda.data)) : 'feito na data agendada'}${S.nReagendamentos(s) ? ' · reagendado ' + S.nReagendamentos(s) + '×' : ''}</span>`
+    : '';
+  return `<div class="sim-row ${c.key}">
+    <div>
+      <div class="linha-tipo">${S.chipTipo(S.tipoDe(s))}</div>
+      <div class="materia">${esc(s.materia)}</div>
+      <div class="meta">${r.a}/${r.q} acertos · ${r.e} ${plu(r.e, 'erro', 'erros')}${data ? ' · ' + esc(data) : ''}${ag}</div>
+      ${vinculo}
+    </div>
+    <div class="col"><div class="k">Aproveitamento</div><div class="v">${pct}%</div></div>
+    <div class="col"><div class="k">Tempo</div><div class="v" style="font-size:18px">${esc(S.fmtTempo(s.tempo))}</div></div>
+    <div><span class="tag-class ${c.key}">${c.label}</span></div>
+    <div class="actions" style="display:flex;gap:6px">
+      <button type="button" data-act="editar" data-id="${esc(s.id)}">Editar</button>
+      <button type="button" class="del" data-act="apagar" data-id="${esc(s.id)}">Apagar</button>
+    </div>
+  </div>`;
+}
+
 function renderTreino(todos) {
   // Só resultados: o que está agendado (ou cancelado) mora na agenda, acima.
-  const sims = todos.filter(s => S.realizado(s) && S.tipoDe(s) !== 'diagnostico');
+  // Blocos de questões têm a aba deles (Questões).
+  const sims = todos.filter(s => S.realizado(s) && S.tipoDe(s) !== 'diagnostico' && S.tipoDe(s) !== 'questoes');
   const search = S.norm(document.getElementById('searchInput').value);
   const fc = document.getElementById('filterClass').value;
   const fp = document.getElementById('filterPlano').value;
@@ -454,38 +529,64 @@ function renderTreino(todos) {
     return;
   }
 
-  listaEl.innerHTML = lista.map(s => {
-    const r = S.resumo(s);
-    const pct = r.pct == null ? 0 : r.pct;
-    const c = S.classificar(pct);
-    const planoNm = S.nomePlano(s);
-    const contNm = S.nomeConteudo(s);
-    const todosCont = s.conteudoId === S.TODOS;
-    const vinculo = (planoNm || contNm) ? `<div class="vinculo">
-        ${planoNm ? `<span class="chip">${S.iconePlano(s)} ${esc(planoNm)}</span>` : ''}
-        ${contNm ? `<span class="chip">${todosCont ? '📚' : '📖'} ${esc(contNm)}</span>` : ''}
-      </div>` : '';
-    const data = S.fmtData(S.dataDe(s));
-    // Veio de um agendamento: a data planejada fica registrada ao lado.
-    const ag = s.agenda && s.agenda.data
-      ? ` · <span class="plan">📅 ${s.agenda.data !== S.dataDe(s) ? 'planejado p/ ' + esc(S.fmtData(s.agenda.data)) : 'feito na data agendada'}${S.nReagendamentos(s) ? ' · reagendado ' + S.nReagendamentos(s) + '×' : ''}</span>`
-      : '';
-    return `<div class="sim-row ${c.key}">
-      <div>
-        <div class="linha-tipo">${S.chipTipo(S.tipoDe(s))}</div>
-        <div class="materia">${esc(s.materia)}</div>
-        <div class="meta">${r.a}/${r.q} acertos · ${r.e} ${plu(r.e, 'erro', 'erros')}${data ? ' · ' + esc(data) : ''}${ag}</div>
-        ${vinculo}
-      </div>
-      <div class="col"><div class="k">Aproveitamento</div><div class="v">${pct}%</div></div>
-      <div class="col"><div class="k">Tempo</div><div class="v" style="font-size:18px">${esc(S.fmtTempo(s.tempo))}</div></div>
-      <div><span class="tag-class ${c.key}">${c.label}</span></div>
-      <div class="actions" style="display:flex;gap:6px">
-        <button type="button" data-act="editar" data-id="${esc(s.id)}">Editar</button>
-        <button type="button" class="del" data-act="apagar" data-id="${esc(s.id)}">Apagar</button>
-      </div>
-    </div>`;
-  }).join('');
+  listaEl.innerHTML = lista.map(linhaSim).join('');
+}
+
+// ---- Aba "Questões" ------------------------------------------------------------
+// Blocos de questões realizados: lançados aqui, no registro de estudo do
+// Histórico (Atividades realizadas) ou numa revisão. Mesmos registros, sem cópia.
+const fmtMinQ = v => String(Math.round(v * 10) / 10).replace('.', ',');
+function fmtHM(min) {
+  min = Math.round(min);
+  const h = Math.floor(min / 60), m = min % 60;
+  return h ? `${h}h${m ? String(m).padStart(2, '0') : ''}` : `${m}min`;
+}
+function origemDe(s) { return s.sessaoBlocoId ? 'historico' : s.fromRevisao ? 'revisao' : 'aqui'; }
+function renderQuest(todos) {
+  const blocos = todos.filter(s => S.realizado(s) && S.tipoDe(s) === 'questoes');
+  const search = S.norm(document.getElementById('qSearch').value);
+  const fp = document.getElementById('qFilterPlano').value;
+  const fo = document.getElementById('qFilterOrigem').value;
+  popularFiltroPlano('qFilterPlano');
+
+  const n = blocos.length;
+  const nHist = blocos.filter(s => s.sessaoBlocoId).length;
+  document.getElementById('qBlocos').textContent = n;
+  document.getElementById('qBlocosSub').textContent = n
+    ? (nHist ? `${nHist} ${plu(nHist, 'lançado', 'lançados')} no Histórico` : 'blocos de questões')
+    : 'blocos de questões';
+  const totQ = blocos.reduce((t, x) => t + S.resumo(x).q, 0);
+  const totA = blocos.reduce((t, x) => t + S.resumo(x).a, 0);
+  document.getElementById('qTotal').textContent = totQ;
+  document.getElementById('qTotalSub').textContent = totQ ? `${totA} acertos · ${totQ - totA} erros` : 'nenhuma ainda';
+  const media = totQ ? Math.round(totA / totQ * 100) : null;
+  const mEl = document.getElementById('qMedia');
+  mEl.textContent = media == null ? '—' : media + '%';
+  mEl.style.color = media == null ? '' : 'var(--cobalt)';
+  document.getElementById('qMediaSub').textContent = media == null ? 'sem dados ainda' : S.classificar(media).label.toLowerCase();
+  // Ritmo: só os blocos com tempo de resolução informado entram na conta.
+  const comTempo = blocos.filter(s => S.minDeTempo(s.tempo) > 0 && S.resumo(s).q > 0);
+  const minT = comTempo.reduce((t, x) => t + S.minDeTempo(x.tempo), 0);
+  const qT = comTempo.reduce((t, x) => t + S.resumo(x).q, 0);
+  document.getElementById('qRitmo').textContent = qT ? `${fmtMinQ(minT / qT)} min` : '—';
+  document.getElementById('qRitmoSub').textContent = qT
+    ? `${fmtHM(minT)} em ${comTempo.length} ${plu(comTempo.length, 'bloco', 'blocos')} com tempo`
+    : 'informe o tempo de resolução';
+
+  let lista = S.ordenar(blocos);
+  if (search) lista = lista.filter(s => S.norm(`${s.materia} ${S.nomePlano(s)} ${S.nomeConteudo(s)}`).includes(search));
+  if (fp === 'sem-plano') lista = lista.filter(s => !s.planoId);
+  else if (fp) lista = lista.filter(s => s.planoId === fp);
+  if (fo) lista = lista.filter(s => origemDe(s) === fo);
+
+  const el = document.getElementById('qLista');
+  if (!lista.length) {
+    el.innerHTML = n === 0
+      ? `<div class="empty-state"><h3>Nenhum bloco de questões ainda.</h3><p>Ao registrar um estudo no <a href="historico.html">Histórico</a>, use <b>Atividades realizadas → ✅ Bloco de questões</b>: ele aparece aqui sozinho. Ou clique em <b>+ Registrar bloco de questões</b> ali em cima.</p></div>`
+      : `<div class="empty-state"><h3>Nada aqui.</h3><p>Nenhum bloco bate com os filtros atuais.</p></div>`;
+    return;
+  }
+  el.innerHTML = lista.map(linhaSim).join('');
 }
 
 // ---- Aba "Simulado diagnóstico" ------------------------------------------------
@@ -792,13 +893,16 @@ function render() {
   // à parte (pílula e agenda).
   const feitos = S.realizados(todos);
   const nDiag = feitos.filter(s => S.tipoDe(s) === 'diagnostico').length;
-  const nTreino = feitos.length - nDiag;
+  const nQuest = feitos.filter(s => S.tipoDe(s) === 'questoes').length;
+  const nTreino = feitos.length - nDiag - nQuest;
   const nAg = S.agendados(todos).length;
   document.getElementById('nTreino').textContent = nTreino;
   document.getElementById('nDiag').textContent = nDiag;
+  document.getElementById('nQuest').textContent = nQuest;
   document.getElementById('totalPill').textContent = `${feitos.length} ${plu(feitos.length, 'registro', 'registros')}` +
     (nAg ? ` · ${nAg} ${plu(nAg, 'agendado', 'agendados')}` : '');
   renderTreino(todos);
+  renderQuest(todos);
   renderDiag();
 }
 
@@ -819,6 +923,13 @@ document.getElementById('btnAgendarTreino').addEventListener('click', () => S.ab
 // A agenda (agendados + cancelados) é o componente compartilhado; ela se
 // redesenha sozinha quando os registros mudam.
 S.agenda('agendaTreino', { maxAgenda: 5 });
+// Blocos de questões: registrar já com o tipo certo; os agendados aparecem na
+// aba deles também (só quando houver algum).
+document.getElementById('btnAddQuest').addEventListener('click', () => S.abrir({ modo: 'registrar', tipo: 'questoes' }));
+S.agenda('agendaQuest', { maxAgenda: 3, tipos: ['questoes'], titulo: 'Blocos de questões agendados', seVazia: false });
+document.getElementById('qSearch').addEventListener('input', () => renderQuest(S.load()));
+['qFilterPlano', 'qFilterOrigem'].forEach(id =>
+  document.getElementById(id).addEventListener('change', () => renderQuest(S.load())));
 // Diagnóstico agendado aparece também na aba dele (só quando houver algum).
 S.agenda('agendaDiag', { maxAgenda: 3, tipos: ['diagnostico'], titulo: 'Diagnósticos agendados', seVazia: false });
 
@@ -827,8 +938,9 @@ document.getElementById('searchInput').addEventListener('input', () => renderTre
   document.getElementById(id).addEventListener('change', () => renderTreino(S.load())));
 S.onChange(render);
 
-// simulados.html#diagnostico abre direto na aba do diagnóstico (link do Planejamento).
-function abaDoHash() { return /^#diag/i.test(location.hash) ? 'diag' : 'treino'; }
+// simulados.html#diagnostico abre direto na aba do diagnóstico (link do
+// Planejamento); simulados.html#questoes, na aba Questões (aviso do Histórico).
+function abaDoHash() { return /^#diag/i.test(location.hash) ? 'diag' : /^#quest/i.test(location.hash) ? 'quest' : 'treino'; }
 window.addEventListener('hashchange', () => setAba(abaDoHash(), false));
 render();
 setAba(abaDoHash(), false);

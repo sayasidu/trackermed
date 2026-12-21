@@ -14,9 +14,11 @@
  *
  * Shape de um registro. Os campos novos são opcionais — registros antigos, sem
  * `tipo`, valem como 'simulado', e sem `status`, como realizados:
- *   { id, tipo: 'simulado' | 'prova' | 'teste' | 'diagnostico', materia,
- *     questoes, acertos, tempo: 'HH:MM' | '', data: 'YYYY-MM-DD', planoId,
- *     planoNome, conteudoId, conteudoNome, ts,
+ *   { id, tipo: 'simulado' | 'prova' | 'teste' | 'questoes' | 'diagnostico',
+ *     materia, questoes, acertos, tempo: 'HH:MM' | '', data: 'YYYY-MM-DD',
+ *     planoId, planoNome, conteudoId, conteudoNome, ts,
+ *     sessaoBlocoId?, origem?: 'historico',          // lançado numa sessão do Histórico
+ *     fromRevisao?, revHistId?,                      // lançado numa revisão
  *     areas?: [{ nome, questoes, acertos }],       // só no diagnóstico
  *     status?: 'agendado' | 'realizado' | 'cancelado',
  *     realizadoEm?: ts,                             // quando o resultado foi lançado
@@ -34,6 +36,15 @@
  * `realizado(s)` / `realizados()`. Ao concluir, o MESMO registro (mesmo id) vira
  * 'realizado' com o desempenho e a data em que foi feito; o bloco `agenda`
  * continua lá, com o log do planejamento (agendado, reagendado, concluído).
+ *
+ * 'questoes' é o BLOCO DE QUESTÕES (banco de questões, lista, app): conta em
+ * tudo como os outros tipos e tem a aba própria (Questões) na página Simulados.
+ *
+ * Sessão de estudo (Histórico): o registro de estudo lança simulados e blocos
+ * de questões feitos na sessão pelo campo `campoQuestoes` e grava com
+ * `gravarDaSessao` — um registro por atividade, ligado ao bloco da sessão por
+ * `sessaoBlocoId`, sem cópia dos números na sessão (ver "sessão de estudo"
+ * mais abaixo).
  *
  * `conteudoId === '__todos__'` é a opção "Todos os conteúdos" (simulado ou
  * prova que cobre várias disciplinas). No diagnóstico, `questoes`/`acertos`
@@ -58,11 +69,13 @@
   const AMOSTRA_MIN = 10;
 
   // `nome` é a forma minúscula usada nas frases; `a` é o artigo (o simulado,
-  // a prova, o teste, o diagnóstico).
+  // a prova, o teste, o bloco de questões, o diagnóstico). `curto` é o rótulo
+  // das etiquetas (chips), onde o nome inteiro não cabe.
   const TIPOS = {
     simulado:    { label: 'Simulado',    icon: '📝', nome: 'simulado',    nomes: 'simulados',    a: 'o' },
     prova:       { label: 'Prova',       icon: '🎓', nome: 'prova',       nomes: 'provas',       a: 'a' },
     teste:       { label: 'Teste',       icon: '✏️', nome: 'teste',       nomes: 'testes',       a: 'o' },
+    questoes:    { label: 'Bloco de questões', curto: 'Questões', icon: '✅', nome: 'bloco de questões', nomes: 'blocos de questões', a: 'o' },
     diagnostico: { label: 'Diagnóstico', icon: '🩺', nome: 'diagnóstico', nomes: 'diagnósticos', a: 'o' }
   };
   // Situação de um registro. Sem `status` = realizado (registros antigos).
@@ -288,6 +301,86 @@
     return true;
   }
 
+  // ---- simulado ou bloco de questões feito numa SESSÃO de estudo ------------
+  // O registro de estudo do Histórico lança aqui o que foi feito com questões
+  // durante a sessão. Cada atividade é UM registro desta mesma chave, ligado à
+  // sessão por `sessaoBlocoId` (o id do bloco em trackermed.plan.v1). A sessão
+  // não guarda cópia dos números — quem a mostra lê daqui —, então o que entra
+  // pelo Histórico já está em Simulados, na aba Questões, na Home e no
+  // Dashboard, e corrigir em qualquer lugar corrige em todos. As HORAS contam
+  // só no bloco da sessão; o `tempo` do registro é o de resolução das questões
+  // e nenhuma conta de horas o soma.
+  const TIPOS_ATIVIDADE = ['simulado', 'questoes'];
+  const daSessao = (blocoId, list) => blocoId ? (list || load()).filter(s => s && s.sessaoBlocoId === blocoId) : [];
+  const tempoOk = t => /^\d{2}:\d{2}$/.test(String(t || '')) ? String(t) : '';
+  const minDeTempo = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : 0; };
+  // Grava as atividades de uma sessão (cria, atualiza e remove as que saíram).
+  //   itens: [{ id?, agendadoId?, tipo, questoes, acertos, tempo: 'HH:MM' | '', nome? }]
+  //   base:  { data: 'AAAA-MM-DD', materia, planoId?, conteudoId?, conteudoNome? }
+  // `agendadoId`: a atividade é um simulado que estava agendado — o MESMO
+  // registro vira resultado (como o "Concluir" da agenda), sem criar outro.
+  // Devolve { ok, ids, novos, removidos }.
+  function gravarDaSessao(blocoId, itens, base) {
+    if (!blocoId) return { ok: false, ids: [], novos: 0, removidos: [] };
+    base = base || {};
+    const list = load();
+    const agora = Date.now();
+    const foco = focoId();
+    const planoPadrao = base.planoId || ((foco && planos().some(p => p.id === foco)) ? foco : null);
+    const planoNomePadrao = planoPadrao ? ((planos().find(p => p.id === planoPadrao) || {}).nome || '') : '';
+    const ids = [];
+    let novos = 0;
+    (itens || []).forEach(it => {
+      let rec = it && it.id ? list.find(s => s.id === it.id) : null;
+      if (!rec && it && it.agendadoId) {
+        const ag = list.find(s => s.id === it.agendadoId);
+        if (ag && statusDe(ag) !== 'realizado') {
+          rec = ag;
+          rec.status = 'realizado';
+          rec.realizadoEm = agora;
+          rec.agenda = comEvento(rec.agenda || { data: dataDe(rec) }, evento('concluido', { data: base.data }));
+        }
+      }
+      if (!rec) { rec = { id: uid(), ts: agora, origem: 'historico' }; list.unshift(rec); novos++; }
+      const tipo = (TIPOS[it.tipo] && it.tipo !== 'diagnostico') ? it.tipo : 'simulado';
+      const q = Math.max(0, Math.round(Number(it.questoes) || 0));
+      const a = Math.min(q, Math.max(0, Math.round(Number(it.acertos) || 0)));
+      Object.assign(rec, {
+        tipo, questoes: q, acertos: a, tempo: tempoOk(it.tempo), data: base.data,
+        materia: String(it.nome || '').trim() || String(base.materia || '').trim() || TIPOS[tipo].label,
+        sessaoBlocoId: blocoId
+      });
+      delete rec.areas;
+      if (!rec.planoId && planoPadrao) { rec.planoId = planoPadrao; rec.planoNome = planoNomePadrao; }
+      if (base.conteudoId) { rec.conteudoId = base.conteudoId; rec.conteudoNome = base.conteudoNome || ''; }
+      ids.push(rec.id);
+    });
+    const manter = new Set(ids);
+    const sai = s => s && s.sessaoBlocoId === blocoId && !manter.has(s.id);
+    const removidos = list.filter(sai);
+    if (!ids.length && !removidos.length) return { ok: true, ids, novos: 0, removidos };
+    const ok = save(list.filter(s => !sai(s)));
+    return { ok, ids, novos, removidos };
+  }
+  // A sessão foi apagada: as atividades dela saem junto (devolve o que saiu).
+  function removerDaSessao(blocoId) {
+    if (!blocoId) return [];
+    const list = load();
+    const fora = list.filter(s => s.sessaoBlocoId === blocoId);
+    if (fora.length) save(list.filter(s => s.sessaoBlocoId !== blocoId));
+    return fora;
+  }
+  // Linha curta (HTML escapado) de uma atividade, pras listas das páginas:
+  // '📝 Simulado ENARE · 48/60 (80%) · ⏱ 2h'.
+  function linhaAtividade(s, opts) {
+    const t = TIPOS[tipoDe(s)], r = resumo(s);
+    const partes = [`${t.icon} ${esc((opts && opts.nome === false) ? t.label : (s.materia && opts && opts.materia && norm(s.materia) !== norm(opts.materia) ? `${t.label} · ${s.materia}` : t.label))}`];
+    partes.push(`${r.a}/${r.q}${r.pct != null ? ` (${r.pct}%)` : ''}`);
+    const tm = fmtTempo(s.tempo);
+    if (tm !== '—') partes.push('⏱ ' + esc(tm));
+    return partes.join(' · ');
+  }
+
   // Números seguros de um registro (acertos nunca passa do total).
   function resumo(s) {
     const q = Math.max(0, Math.round(Number(s && s.questoes) || 0));
@@ -414,7 +507,7 @@
   // ---- marcações prontas (chips) -------------------------------------------
   function chipTipo(tipo) {
     const t = TIPOS[tipo] || TIPOS.simulado;
-    return `<span class="tms-chip ${esc(tipo)}">${t.icon} ${esc(t.label)}</span>`;
+    return `<span class="tms-chip ${esc(tipo)}" title="${esc(t.label)}">${t.icon} ${esc(t.curto || t.label)}</span>`;
   }
   // Situação de um registro na agenda: Agendado · Hoje · Atrasado · Cancelado ·
   // Realizado. Atrasado e Hoje são calculados (data planejada × hoje).
@@ -464,7 +557,7 @@
 .tms-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .tms-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
 .tms-hint { font-size: 12px; color: var(--text-mute); margin-top: 6px; line-height: 1.45; }
-.tms-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tms-seg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .tms-seg.tms-modo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tms-modo button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px; line-height: 1.25; }
 .tms-modo button small { font-size: 11px; font-weight: 500; opacity: .85; }
@@ -543,7 +636,8 @@
   .tms-box h2 { font-size: 22px; }
   .tms-row2 { grid-template-columns: 1fr; gap: 0; }
   .tms-row3 { gap: 8px; }
-  .tms-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tms-seg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tms-seg.tms-modo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tms-seg button { font-size: 12px; padding: 10px 2px; }
   .tms-modo button small { font-size: 10.5px; }
   .tms-area-head { display: none; }
@@ -558,6 +652,45 @@
   .tms-actions { flex-wrap: wrap; }
   .tms-actions button { flex: 1; }
   .tms-actions .tms-cancel-ag { flex: 1 1 100%; order: 3; padding: 4px; }
+}
+.tms-at { min-width: 0; }
+.tms-at-lista { display: flex; flex-direction: column; gap: 10px; }
+.tms-at-lista:empty { display: none; }
+.tms-at-item { min-width: 0; padding: 12px 12px 10px; border: 1px solid var(--border); border-left: 3px solid var(--cobalt); border-radius: 0 10px 10px 0; background: var(--surface); }
+.tms-at-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.tms-at-tipos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.tms-at-tipos button { padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-soft); color: var(--text-soft); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, background-color .15s, color .15s; }
+.tms-at-tipos button:hover:not(.active) { border-color: var(--cobalt); color: var(--cobalt); }
+.tms-at-tipos button.active { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+.tms-at-tipos button[hidden] { display: none; }
+.tms-at-fixo:empty { display: none; }
+.tms-at-rm { flex: none; width: 30px; height: 30px; border: 0; background: transparent; color: var(--text-mute); font-size: 20px; line-height: 1; cursor: pointer; border-radius: 6px; }
+.tms-at-rm:hover { color: var(--tms-crit); background: var(--surface-soft); }
+.tms-at label, .tms-at .tms-at-l { display: block; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; color: var(--text-mute); margin-bottom: 4px; }
+.tms-at input[type="number"], .tms-at input[type="text"], .tms-at select { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); color: var(--text); font: inherit; font-size: 14px; transition: border-color .2s, box-shadow .2s; }
+.tms-at input[type="number"] { text-align: center; font-variant-numeric: tabular-nums; padding-left: 4px; padding-right: 4px; }
+.tms-at input:focus, .tms-at select:focus { outline: none; border-color: var(--cobalt); box-shadow: var(--ring, 0 0 0 3px rgba(194,37,92,.3)); }
+.tms-at button:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+.tms-at-ag { margin-bottom: 10px; }
+.tms-at-ag[hidden] { display: none; }
+.tms-at-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr); gap: 8px; align-items: end; }
+.tms-at-nome { margin-top: 8px; }
+.tms-at-res { margin-top: 8px; font-size: 12px; color: var(--text-mute); line-height: 1.45; }
+.tms-at-res b { color: var(--text); font-weight: 700; }
+.tms-at-res .tms-tag { margin: 0 2px; padding: 2px 8px; vertical-align: 1px; }
+.tms-at-res .err { color: var(--tms-crit); font-weight: 600; }
+.tms-at-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.tms-at-lista:empty + .tms-at-add { margin-top: 0; }
+.tms-at-add button { border: 1px dashed var(--border); background: transparent; color: var(--cobalt); font: inherit; font-size: 12.5px; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.tms-at-add button:hover { border-color: var(--cobalt); background: var(--surface-soft); }
+[data-theme="dark"] .tms-at-add button { color: var(--acid); }
+[data-theme="dark"] .tms-at-add button:hover { border-color: var(--acid); }
+.tms-vinc-sessao { color: var(--text-soft); }
+.tms-vinc-sessao a { color: var(--cobalt); font-weight: 600; }
+@media (max-width: 600px) {
+  .tms-at-nums { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tms-at-tempo { grid-column: 1 / -1; }
+  .tms-at-tempo .tms-tempo { max-width: 220px; }
 }
 .tms-painel { min-width: 0; }
 .tms-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
@@ -682,6 +815,10 @@
       nome: 'Matéria ou nome do teste *', ph: 'ex: Teste de ECG, Quiz de Farmacologia, Bateria de 20 questões…',
       dica: 'Teste rápido, quiz ou bateria curta de questões, feito como treino.'
     },
+    questoes: {
+      nome: 'Matéria ou nome do bloco *', ph: 'ex: Cardiologia, Banco de questões de Pediatria…',
+      dica: 'Bloco de questões resolvido como treino (banco de questões, lista, app). Aparece na aba Questões da página Simulados.'
+    },
     diagnostico: {
       nome: 'Nome do diagnóstico *', ph: 'ex: Diagnóstico inicial, Diagnóstico do 8º semestre…',
       dica: 'Mede o seu nível de partida. Informe, por área, o total de questões e os acertos — erros e aproveitamento saem sozinhos.'
@@ -714,9 +851,11 @@
         <button type="button" role="radio" data-tipo="simulado">${TIPOS.simulado.icon} Simulado</button>
         <button type="button" role="radio" data-tipo="prova">${TIPOS.prova.icon} Prova</button>
         <button type="button" role="radio" data-tipo="teste">${TIPOS.teste.icon} Teste</button>
+        <button type="button" role="radio" data-tipo="questoes">${TIPOS.questoes.icon} Questões</button>
         <button type="button" role="radio" data-tipo="diagnostico">${TIPOS.diagnostico.icon} Diagnóstico</button>
       </div>
       <div class="tms-hint" id="tmsTipoDica"></div>
+      <div class="tms-hint tms-vinc-sessao" id="tmsVincSessao" hidden></div>
     </div>
     <div class="tms-field">
       <label for="tmsNome" id="tmsNomeLbl"></label>
@@ -1333,6 +1472,14 @@
       montarAreas(areasBase());
     }
     setTipo(tipo);
+    // Lançado pelo registro de estudo do Histórico: é o mesmo registro que a
+    // sessão mostra — corrigir aqui corrige lá.
+    const vinc = $('tmsVincSessao');
+    if (rec && rec.sessaoBlocoId) {
+      const t = TIPOS[tipo];
+      vinc.hidden = false;
+      vinc.innerHTML = `↳ Lançad${t.a} numa sessão de estudo do <a href="historico.html?data=${esc(rec.data || '')}">Histórico</a>${rec.data ? ' (' + esc(fmtDataSemana(rec.data)) + ')' : ''}. É o mesmo registro: corrigir aqui corrige lá. A data e a matéria seguem a sessão — pra mudá-las, use o ✎ dela.`;
+    } else { vinc.hidden = true; vinc.innerHTML = ''; }
     modal.classList.add('open');
     // Leva o foco ao nome — a não ser que a janela já tenha fechado ou que o
     // foco já esteja em algum campo dela (não rouba o que está sendo digitado).
@@ -1526,6 +1673,233 @@
     return true;
   }
 
+  // ---- campo "Atividades realizadas" (simulado / bloco de questões) ------------
+  // Pedaço de formulário usado pelo registro de estudo do Histórico (várias
+  // atividades por sessão) e pelo registro de revisão (uma só). Monta os campos
+  // (tipo, questões, acertos, erros, tempo de resolução e, no Histórico, nome e
+  // "era um agendamento?") e valida; quem grava é gravarDaSessao (ou o motor das
+  // revisões). Acertos e erros andam juntos como no resto do site: digitou um,
+  // o outro sai sozinho.
+  //   const c = campoQuestoes(elOuId, { multiplo: true, tipoPadrao, agendados: () => lista, aoMudar: fn })
+  //   c.definir([{ id, tipo, questoes, acertos, tempo, nome }])
+  //   c.ler()     → { itens: [{ id, agendadoId, tipo, questoes, acertos, tempo, nome }] }
+  //                 ou { itens, erro: 'mensagem', el: campo }
+  //   c.minutos() → soma do tempo de resolução das atividades preenchidas
+  //   c.resumo()  → HTML curto do que está preenchido (pra prévia do registro)
+  //   c.adicionar(tipo)
+  let atSeq = 0;
+  function campoQuestoes(alvo, opts) {
+    ensureStyle();
+    const host = typeof alvo === 'string' ? document.getElementById(alvo) : alvo;
+    if (!host) return null;
+    opts = Object.assign({ multiplo: true, tipoPadrao: 'questoes' }, opts || {});
+    if (opts.comNome == null) opts.comNome = !!opts.multiplo;
+    const pref = 'tmsAt' + (++atSeq);
+    let n = 0;
+    host.classList.add('tms-at');
+    host.innerHTML = '<div class="tms-at-lista"></div>' + (opts.multiplo ? `<div class="tms-at-add">
+  <button type="button" data-at="add" data-tipo="simulado">+ ${TIPOS.simulado.icon} Simulado</button>
+  <button type="button" data-at="add" data-tipo="questoes">+ ${TIPOS.questoes.icon} Bloco de questões</button>
+</div>` : '');
+    const listaEl = host.querySelector('.tms-at-lista');
+    const linhas = () => [...listaEl.querySelectorAll('.tms-at-item')];
+    const campos = row => ({
+      q: row.querySelector('.tms-at-q'), a: row.querySelector('.tms-at-a'), e: row.querySelector('.tms-at-e'),
+      h: row.querySelector('.tms-at-h'), m: row.querySelector('.tms-at-m'),
+      nome: row.querySelector('.tms-at-nome'), ag: row.querySelector('.tms-at-agsel'), res: row.querySelector('.tms-at-res')
+    });
+    const mudou = () => { if (typeof opts.aoMudar === 'function') { try { opts.aoMudar(); } catch (e) { console.error(e); } } };
+    const PH_NOME = {
+      simulado: 'Nome do simulado (opcional) — ex: ENARE 2024, Simulado de Clínica',
+      questoes: 'Nome do bloco (opcional) — ex: Banco de Cardio, Lista de Nefro'
+    };
+    // Agendados que esta linha pode concluir: simulado/prova/teste numa linha
+    // de simulado, blocos numa linha de bloco — e nenhum já escolhido por outra.
+    function candidatos(row) {
+      if (!opts.multiplo || typeof opts.agendados !== 'function' || row.dataset.id) return [];
+      const tipos = row.dataset.tipo === 'questoes' ? ['questoes'] : ['simulado', 'prova', 'teste'];
+      const usados = new Set(linhas().filter(r => r !== row).map(r => r.dataset.agendado).filter(Boolean));
+      let lista = [];
+      try { lista = opts.agendados() || []; } catch (e) {}
+      return lista.filter(s => s && tipos.indexOf(tipoDe(s)) >= 0 && statusDe(s) === 'agendado' && !usados.has(s.id));
+    }
+    function montarAgenda(row) {
+      const f = campos(row), wrap = row.querySelector('.tms-at-ag');
+      if (!f.ag || !wrap) return;
+      const atual = row.dataset.agendado || '';
+      const cands = candidatos(row);
+      if (!cands.length && !atual) { wrap.hidden = true; f.ag.innerHTML = ''; return; }
+      wrap.hidden = false;
+      f.ag.innerHTML = '<option value="">Não — é um registro novo</option>' + cands.map(s => {
+        const t = TIPOS[tipoDe(s)];
+        const quando = fmtDataSemana(dataPlanejada(s)) + (atrasado(s) ? ' · atrasado' : '');
+        return `<option value="${esc(s.id)}">${t.icon} ${esc(s.materia || t.label)} — agendad${t.a} p/ ${esc(quando)}</option>`;
+      }).join('');
+      f.ag.value = atual;
+      if (f.ag.selectedIndex < 0) { f.ag.value = ''; row.dataset.agendado = ''; }
+    }
+    function setTipo(row, tipo) {
+      if (!TIPOS[tipo] || tipo === 'diagnostico') tipo = opts.tipoPadrao;
+      row.dataset.tipo = tipo;
+      const fixo = TIPOS_ATIVIDADE.indexOf(tipo) < 0;   // prova/teste vindos de um agendamento
+      row.querySelectorAll('[data-at-tipo]').forEach(b => {
+        const on = b.dataset.atTipo === tipo;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+        b.hidden = fixo;
+      });
+      const fx = row.querySelector('.tms-at-fixo');
+      if (fx) fx.innerHTML = fixo ? chipTipo(tipo) : '';
+      const f = campos(row);
+      if (f.nome) f.nome.placeholder = PH_NOME[tipo] || `Nome d${TIPOS[tipo].a} ${TIPOS[tipo].nome} (opcional)`;
+      atualizarLinha(row);
+    }
+    function atualizarLinha(row) {
+      const f = campos(row);
+      if (!f.res) return;
+      const q = intDe(f.q), a = intDe(f.a);
+      const tm = tempoDeCampos(f.h, f.m);
+      if (!isNaN(q) && !isNaN(a) && a > q) { f.res.innerHTML = '<span class="err">Os acertos passam do total de questões.</span>'; return; }
+      if (!(q > 0) || isNaN(a)) { f.res.textContent = 'Informe as questões e os acertos (ou os erros): o aproveitamento sai sozinho.'; return; }
+      const pct = Math.round(a / q * 100), c = classificar(pct);
+      const min = tm ? minDeTempo(tm) : 0;
+      const ritmo = min > 0 ? ` · ${String(Math.round(min / q * 10) / 10).replace('.', ',')} min por questão` : '';
+      f.res.innerHTML = `Aproveitamento <b>${pct}%</b> <span class="tms-tag ${c.key}">${c.label}</span> · ${a} ${plural(a, 'acerto', 'acertos')} e ${q - a} ${plural(q - a, 'erro', 'erros')}${ritmo}`;
+    }
+    function adicionar(tipo, it, focar) {
+      it = it || {};
+      const i = ++n;
+      const id = k => `${pref}-${k}-${i}`;
+      const row = document.createElement('div');
+      row.className = 'tms-at-item';
+      row.dataset.id = it.id || '';
+      row.dataset.agendado = '';
+      row.innerHTML = `
+  <div class="tms-at-top">
+    <div class="tms-at-tipos" role="radiogroup" aria-label="Tipo da atividade">
+      ${TIPOS_ATIVIDADE.map(t => `<button type="button" role="radio" data-at-tipo="${t}">${TIPOS[t].icon} ${esc(TIPOS[t].label)}</button>`).join('')}
+      <span class="tms-at-fixo"></span>
+    </div>
+    ${opts.multiplo ? '<button type="button" class="tms-at-rm" data-at="rm" aria-label="Remover esta atividade" title="Remover esta atividade">×</button>' : ''}
+  </div>
+  ${opts.multiplo ? `<div class="tms-at-ag" hidden><label for="${id('ag')}">Era um agendamento?</label><select id="${id('ag')}" class="tms-at-agsel"></select></div>` : ''}
+  <div class="tms-at-nums">
+    <div><label for="${id('q')}">Questões</label><input type="number" id="${id('q')}" class="tms-at-q" min="1" step="1" inputmode="numeric" placeholder="ex: 30"></div>
+    <div><label for="${id('a')}">Acertos</label><input type="number" id="${id('a')}" class="tms-at-a" min="0" step="1" inputmode="numeric" placeholder="ex: 24"></div>
+    <div><label for="${id('e')}">Erros</label><input type="number" id="${id('e')}" class="tms-at-e" min="0" step="1" inputmode="numeric" placeholder="auto"></div>
+    <div class="tms-at-tempo"><span class="tms-at-l" id="${id('tl')}">Tempo de resolução</span>
+      <div class="tms-tempo" role="group" aria-labelledby="${id('tl')}"><input type="number" class="tms-at-h" min="0" max="23" step="1" inputmode="numeric" placeholder="0" aria-label="Horas de resolução"><span>h</span><input type="number" class="tms-at-m" min="0" max="59" step="1" inputmode="numeric" placeholder="00" aria-label="Minutos de resolução"><span>min</span></div>
+    </div>
+  </div>
+  ${opts.comNome ? '<input type="text" class="tms-at-nome" maxlength="120" aria-label="Nome (opcional; sem nome, vale a matéria da sessão)">' : ''}
+  <div class="tms-at-res" aria-live="polite"></div>`;
+      listaEl.appendChild(row);
+      const f = campos(row);
+      const q = Number(it.questoes), a = Number(it.acertos);
+      if (q > 0) { f.q.value = q; f.a.value = Math.min(q, Math.max(0, a || 0)); f.e.value = q - Number(f.a.value); }
+      const [h, m] = String(it.tempo || '').split(':').map(Number);
+      if (h) f.h.value = h;
+      if (m) f.m.value = m;
+      if (f.nome) f.nome.value = it.nome || '';
+      setTipo(row, tipo || it.tipo);
+      montarAgenda(row);
+      if (focar) setTimeout(() => { try { f.q.focus(); } catch (e) {} }, 20);
+      return row;
+    }
+    function definir(itens) {
+      listaEl.innerHTML = '';
+      (itens || []).forEach(it => adicionar(it.tipo, it));
+      if (!opts.multiplo && !linhas().length) adicionar(opts.tipoPadrao);
+    }
+    function vazia(row) {
+      const f = campos(row);
+      return ['q', 'a', 'e', 'h', 'm'].every(k => !String(f[k].value || '').trim()) && !(f.nome && f.nome.value.trim()) && !row.dataset.agendado;
+    }
+    function ler() {
+      const itens = [];
+      for (const row of linhas()) {
+        if (vazia(row)) continue;
+        const f = campos(row);
+        const t = TIPOS[row.dataset.tipo] || TIPOS.simulado;
+        const doTipo = `${t.a === 'a' ? 'da' : 'do'} ${t.nome}`;
+        if (invalido(f.q) || invalido(f.a) || invalido(f.e)) return { itens, erro: `Use números inteiros nas questões, acertos e erros ${doTipo}.`, el: f.q };
+        const q = intDe(f.q), a = intDe(f.a);
+        if (isNaN(q) || q < 1) return { itens, erro: `Informe quantas questões teve ${t.a} ${t.nome}.`, el: f.q };
+        if (isNaN(a)) return { itens, erro: `Informe os acertos (ou os erros) ${doTipo}.`, el: f.a };
+        if (a > q) return { itens, erro: `Os acertos ${doTipo} não podem passar do total de questões.`, el: f.a };
+        const tempo = tempoDeCampos(f.h, f.m);
+        if (tempo === null) return { itens, erro: `Tempo de resolução ${doTipo}: use horas de 0 a 23 e minutos de 0 a 59.`, el: f.h };
+        itens.push({ id: row.dataset.id || null, agendadoId: row.dataset.agendado || null, tipo: row.dataset.tipo, questoes: q, acertos: a, tempo, nome: f.nome ? f.nome.value.trim() : '' });
+      }
+      return { itens };
+    }
+    function minutos() {
+      return linhas().reduce((s, row) => { const f = campos(row), t = tempoDeCampos(f.h, f.m); return s + (t ? minDeTempo(t) : 0); }, 0);
+    }
+    function resumoHTML() {
+      return linhas().map(row => {
+        const f = campos(row), q = intDe(f.q), a = intDe(f.a);
+        if (!(q > 0) || isNaN(a) || a > q) return '';
+        const t = TIPOS[row.dataset.tipo] || TIPOS.simulado;
+        return `${t.icon} ${esc(t.nome)} ${a}/${q} (${Math.round(a / q * 100)}%)`;
+      }).filter(Boolean).join(' · ');
+    }
+
+    host.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b || !host.contains(b)) return;
+      const row = b.closest('.tms-at-item');
+      if (b.dataset.atTipo && row) { setTipo(row, b.dataset.atTipo); row.dataset.agendado = ''; montarAgenda(row); mudou(); }
+      else if (b.dataset.at === 'rm' && row) {
+        const prox = row.nextElementSibling || row.previousElementSibling;
+        row.remove();
+        linhas().forEach(montarAgenda);
+        const alvoFoco = prox ? prox.querySelector('input') : host.querySelector('[data-at="add"]');
+        if (alvoFoco) { try { alvoFoco.focus(); } catch (err) {} }
+        mudou();
+      }
+      else if (b.dataset.at === 'add') { adicionar(b.dataset.tipo, null, true); mudou(); }
+    });
+    host.addEventListener('input', e => {
+      const row = e.target.closest('.tms-at-item');
+      if (!row) return;
+      const f = campos(row), el = e.target;
+      if (el === f.q || el === f.a || el === f.e) sincronizar(f.q, f.a, f.e, el === f.e ? 'e' : el === f.q ? 'q' : 'a');
+      if (el === f.nome) f.nome.dataset.auto = '';
+      atualizarLinha(row);
+      mudou();
+    });
+    host.addEventListener('change', e => {
+      const row = e.target.closest('.tms-at-item');
+      if (!row || !e.target.classList.contains('tms-at-agsel')) return;
+      const id = e.target.value;
+      const ag = id ? get(id) : null;
+      const f = campos(row);
+      if (ag) {
+        // Concluir um agendado: herda o nome, o tipo (prova/teste ficam como
+        // são) e as questões previstas.
+        row.dataset.agendado = ag.id;
+        if (f.nome && (!f.nome.value.trim() || f.nome.dataset.auto === '1')) { f.nome.value = ag.materia || ''; f.nome.dataset.auto = '1'; }
+        const prev = Number(ag.agenda && ag.agenda.questoes);
+        if (prev > 0 && !String(f.q.value).trim()) { f.q.value = prev; sincronizar(f.q, f.a, f.e, 'q'); }
+        setTipo(row, tipoDe(ag));
+      } else {
+        row.dataset.agendado = '';
+        if (f.nome && f.nome.dataset.auto === '1') { f.nome.value = ''; f.nome.dataset.auto = ''; }
+        if (TIPOS_ATIVIDADE.indexOf(row.dataset.tipo) < 0) setTipo(row, 'simulado');
+      }
+      linhas().forEach(r => { if (r !== row) montarAgenda(r); });
+      mudou();
+    });
+    if (!opts.multiplo) adicionar(opts.tipoPadrao);
+    return {
+      el: host, definir, ler, minutos, resumo: resumoHTML,
+      adicionar: tipo => { const r = adicionar(tipo, null, true); mudou(); return r; },
+      vazio: () => linhas().every(vazia),
+      atualizarAgenda: () => linhas().forEach(montarAgenda)
+    };
+  }
+
   // ---- avisos de mudança ------------------------------------------------------
   // Quem mostra os registros (os painéis, a página Simulados) redesenha quando
   // eles mudam. As origens possíveis:
@@ -1614,6 +1988,7 @@
     const tempo = fmtTempo(s.tempo);
     if (tempo !== '—') linha2.push('⏱ ' + tempo);
     if (s.fromRevisao) linha2.push('↻ de uma revisão');
+    if (s.sessaoBlocoId) linha2.push('↳ do Histórico');
     const sid = esc(s.id);
     return `<li class="tms-p-item ${c ? c.key : tipo}">
   <div class="tms-p-top">${chipTipo(tipo)}<span class="tms-p-pct">${r.pct == null ? '—' : r.pct + '%'}${c ? `<span class="tms-sr"> — ${esc(c.label)}</span>` : ''}</span></div>
@@ -1868,6 +2243,7 @@
     load, save, get, remover, restaurar, apagar, ordenar, tipoDe, dataDe, resumo, classificar, nivelDe,
     statusDe, realizado, realizados, agendados, cancelados, agendadosDoDia, rotuloAgendados, dataPlanejada, horaDe, atrasado,
     nReagendamentos, cancelar,
+    TIPOS_ATIVIDADE, daSessao, gravarDaSessao, removerDaSessao, linhaAtividade, campoQuestoes, minDeTempo,
     planos, focoId, conteudosDoPlano, materiasDoPlano, nomePlano, iconePlano, nomeConteudo,
     analisar, diagnosticos, evolucao,
     abrir, fechar, aberto, onChange, painel, agenda,
