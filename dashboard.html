@@ -1021,7 +1021,7 @@ function geralStatsHTML(g) {
     <div class="gstat"><div class="lbl">Horas estudadas</div><div class="val">${fmtH(g.minTotais)}</div>
       <div class="sub">${g.nPlanos > 0 ? `somando ${g.nPlanos} ${plu(g.nPlanos,'plano de estudo','planos de estudo')}` : 'nenhum plano com registro'}</div></div>
     <div class="gstat"><div class="lbl">Questões respondidas</div><div class="val">${g.qTotal}</div>
-      <div class="sub">${g.qTotal > 0 ? 'em simulados e revisões' : 'nenhuma registrada ainda'}</div></div>
+      <div class="sub">${g.qTotal > 0 ? 'em simulados, questões e revisões' : 'nenhuma registrada ainda'}</div></div>
     <div class="gstat ok"><div class="lbl">Acertos</div><div class="val">${g.qAcertos}</div>
       <div class="sub">${apro != null ? `aproveitamento de ${apro}%` : 'registre questões pra medir'}</div></div>
     <div class="gstat bad"><div class="lbl">Erros</div><div class="val">${g.qErros}</div>

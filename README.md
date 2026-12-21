@@ -217,7 +217,7 @@ pendente (atrasadas e de hoje primeiro) ou criar uma **revisão avulsa**
 (matéria + conteúdo) na hora.
 
 Tudo mora no arquivo compartilhado `revisoes.js` (motor
-`TrackerMedRevisoes`, CSS com prefixo `trv-`), carregado com `?v=2` em
+`TrackerMedRevisoes`, CSS com prefixo `trv-`), carregado com `?v=3` em
 `revisoes.html` e `historico.html` e listado no `CORE` do `sw.js` (mesma
 regra de `?v=` / `VERSION` dos simulados). Como os dados ficam ligados, sem
 duplicar:
@@ -236,10 +236,14 @@ duplicar:
   `atividadeOutra`, `questoes`/`acertos`/`percentual`, `revBlocoId`,
   `editadoEm`, `registroManual` e `minutosEstimados` (a estimativa de antes,
   pra voltar se a sessão for apagada).
-- **Um simulado por revisão.** As questões da revisão viram um único
-  registro em `trackermed.simulados.v2` (`revHistId`); editar atualiza esse
-  registro, tirar as questões o remove, e uma nova rodada do cronômetro soma
-  nele.
+- **Um registro de questões por revisão.** As questões da revisão viram um
+  único registro em `trackermed.simulados.v2` (`revHistId`); editar atualiza
+  esse registro, tirar as questões o remove, e uma nova rodada do cronômetro
+  soma nele. O campo "Resolução de questões" da janela é o mesmo componente do
+  registro de estudo (`TrackerMedSimulados.campoQuestoes`, uma atividade só):
+  tipo (✅ bloco de questões, o padrão dos novos, ou 📝 simulado), total,
+  acertos, erros e tempo de resolução (se vazio, vale o tempo da revisão; não
+  pode passar dele). Registros antigos mantêm o tipo que tinham.
 - **Sincronia.** O motor dispara o evento `tmrevisoes` e as duas páginas
   também escutam `storage` (outra aba) e `tmsync` (nuvem). Planos de
   semestres fora de foco (`trackermed.semestres.v1`) também são lidos e
@@ -308,7 +312,7 @@ as revisões continuam pendentes até serem feitas.
   "já passou" quando a revisão nasce atrasada. Reconfigurar mantém as
   revisões feitas.
 
-**Motor** (`revisoes.js`, agora `?v=2`): `configurar(id, intervalos,
+**Motor** (`revisoes.js`, hoje `?v=3`): `configurar(id, intervalos,
 dataDeConclusao)` refaz só as pendentes, numera de novo e marca a
 configuração; `rebasear(id, novaData)` é o que o Histórico chama quando a data
 do estudo muda; `etapas(r)` devolve o retrato da trilha; `previsao(intervalos,
@@ -340,9 +344,14 @@ janela.
   andamento" e "Últimos 7 dias" (formato `largo`, uma linha por registro, 6 por
   vez). O registro novo já nasce com a data do **dia selecionado** na faixa da
   semana (dia futuro vira hoje).
-- **Simulados** (`simulados.html`) — duas categorias em abas:
-  - **Simulados e provas**: a lista de sempre, agora com o tipo (📝 simulado ·
-    🎓 prova), filtro por tipo e a régua de classificação (Refazer… Sensacional).
+- **Simulados** (`simulados.html`) — três categorias em abas:
+  - **Simulados, provas e testes**: a lista de sempre, agora com o tipo
+    (📝 simulado · 🎓 prova · ✏️ teste), filtro por tipo e a régua de
+    classificação (Refazer… Sensacional).
+  - **Questões** (`simulados.html#questoes`): os blocos de questões (banco de
+    questões, lista, app), com blocos feitos, questões resolvidas,
+    aproveitamento e tempo médio por questão, e filtro por origem (Histórico,
+    revisões ou cadastrados ali).
   - **Simulado diagnóstico** (`simulados.html#diagnostico`): o ponto de partida
     por área do conhecimento.
 
@@ -364,9 +373,10 @@ algo mudou; com a janela de registro aberta, o aviso espera ela fechar (a lista
 não pula durante a digitação e nada se perde).
 
 A **revisão feita por questões** (cronômetro de revisão do Histórico → "Como
-você revisou?" → Questões) continua gerando um registro de simulado sozinha —
-agora gravado pelo motor, então aparece na hora nos painéis, marcado com
-"↻ de uma revisão".
+você revisou?" → Questões) continua gerando o registro sozinha — gravado pelo
+motor, então aparece na hora nos painéis, marcado com "↻ de uma revisão". As
+novas nascem como **bloco de questões** (aba Questões); quem já existia segue
+como simulado.
 
 **Conteúdos abordados** — além de um conteúdo específico do plano, a seleção
 tem sempre **📚 Todos os conteúdos** (`conteudoId: '__todos__'`), para simulados
@@ -395,16 +405,20 @@ diagnóstico ou digitadas à mão. A aba mostra:
 é tratado como simulado):
 
 ```js
-{ id, tipo: 'simulado' | 'prova' | 'teste' | 'diagnostico', materia, questoes, acertos,
-  tempo: 'HH:MM' | '', data: 'AAAA-MM-DD', planoId, planoNome,
-  conteudoId, conteudoNome, ts,
+{ id, tipo: 'simulado' | 'prova' | 'teste' | 'questoes' | 'diagnostico',
+  materia, questoes, acertos,
+  tempo: 'HH:MM' | '',     // tempo de resolução (não entra nas horas estudadas)
+  data: 'AAAA-MM-DD', planoId, planoNome, conteudoId, conteudoNome, ts,
+  sessaoBlocoId, origem: 'historico',      // só se veio de uma sessão do Histórico
+  fromRevisao, revHistId,                  // só se veio de uma revisão
   areas: [{ nome, questoes, acertos }] }   // só no diagnóstico; questoes e
                                            // acertos do registro são a soma
 ```
 
-Home e Dashboard somam todos os tipos (são questões feitas do mesmo jeito); as
-estatísticas da aba "Simulados e provas" e do painel (Planejamento e Histórico)
-contam só simulados e provas, e o diagnóstico tem os números dele na própria aba.
+Home e Dashboard somam todos os tipos (são questões feitas do mesmo jeito); o
+painel (Planejamento e Histórico) conta tudo menos o diagnóstico; a aba
+"Simulados, provas e testes" conta esses três tipos, a aba Questões conta os
+blocos de questões, e o diagnóstico tem os números dele na própria aba.
 
 ### Agendar simulados, provas e testes (planejar → concluir)
 
@@ -474,7 +488,7 @@ API nova do motor: `realizado`, `realizados`, `statusDe`, `agendados`,
 as opções de `abrir`: `{ modo: 'agendar' | 'registrar' }` e
 `{ id, concluir: true }`.
 
-Para mexer: `simulados.js` é carregado com `?v=3` em `simulados.html`,
+Para mexer: `simulados.js` é carregado com `?v=4` em `simulados.html`,
 `plannerstudy.html`, `historico.html` e `revisoes.html` e está na lista `CORE`
 do `sw.js`. Mudou o arquivo → sobe o `?v=` nessas páginas e no `CORE`, e
 incrementa o `VERSION` do `sw.js`.
@@ -486,6 +500,44 @@ O botão de registrar é da página — `TrackerMedSimulados.abrir({ tipo, data 
 (`data` opcional, `AAAA-MM-DD`). Quem desenha a própria lista (como
 `simulados.html`) usa `TrackerMedSimulados.onChange(fn)`, que devolve a função
 de cancelar.
+
+### Simulados e blocos de questões lançados no registro de estudo
+
+A janela **+ Registrar estudo** do Histórico (e o ✎ de uma sessão) tem a seção
+**Atividades realizadas**: dá pra lançar quantos **📝 simulados** e
+**✅ blocos de questões** a sessão teve, cada um com total de questões,
+acertos, erros (um completa o outro), tempo de resolução e, opcionalmente, um
+nome (sem nome, vale a matéria da sessão). A linha mostra o aproveitamento, a
+classificação e o tempo por questão.
+
+- **Um registro, sem cópia.** Cada atividade vira **um** registro em
+  `trackermed.simulados.v2`, com `sessaoBlocoId` (o id do bloco da sessão em
+  `trackermed.plan.v1`) e `origem: 'historico'`. A sessão não guarda os
+  números: Simulados, aba Questões, painéis, Home e Dashboard leem esse mesmo
+  registro. Data, matéria, plano e conteúdo seguem a sessão.
+- **Editar e apagar.** Reabrir a sessão traz as atividades dela; tirar uma
+  linha apaga o registro, mudar a data ou o conteúdo da sessão atualiza os
+  registros, e apagar a sessão (ou o bloco no Planejamento) apaga as atividades
+  dela (o aviso diz quantas). Corrigir os números pela página Simulados corrige
+  o mesmo registro; ali a janela avisa "↳ Lançado numa sessão de estudo do
+  Histórico" e a lista marca **↳ do Histórico**.
+- **Agendados.** Se havia um simulado (ou prova/teste) agendado, a linha
+  pergunta "Era um agendamento?": escolher um conclui o **mesmo** registro (vira
+  realizado, com o evento `concluido` na agenda), em vez de criar outro.
+- **Tempo.** O tempo de resolução é parte do tempo da sessão, não um tempo a
+  mais: enquanto o "tempo estudado" não for mexido à mão, ele é preenchido com
+  a soma das atividades, e salvar recusa atividades que somem mais que a
+  sessão. As horas continuam vindo só dos blocos (nada é contado duas vezes).
+- **Na lista do dia** as atividades aparecem dentro da própria sessão (sem
+  linha repetida de simulado).
+
+API do motor: `campoQuestoes(alvo, { multiplo, tipoPadrao, agendados, aoMudar })`
+(o campo, usado no registro de estudo e, com uma atividade só, na revisão;
+devolve `{ definir, ler, minutos, resumo, adicionar, vazio, atualizarAgenda }`),
+`gravarDaSessao(blocoId, itens, { data, materia, planoId, conteudoId,
+conteudoNome })` (cria, atualiza e remove para bater com a lista),
+`removerDaSessao(blocoId)`, `daSessao(blocoId)`, `linhaAtividade(s)`,
+`minDeTempo('HH:MM')` e `TIPOS_ATIVIDADE`.
 
 ## App no iPhone e iPad (PWA)
 

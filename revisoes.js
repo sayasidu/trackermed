@@ -17,7 +17,10 @@
  *     ou editar aqui nunca cria um segundo bloco: o vínculo é procurado antes
  *     (revBlocoId → blocoId → revHistId → parentId+revisaoOrdem).
  *   - Questões feitas na revisão viram UM registro em Simulados
- *     (fromRevisao + revHistId), atualizado no lugar quando a sessão muda.
+ *     (fromRevisao + revHistId), atualizado no lugar quando a sessão muda. O
+ *     registro tem tipo (simulado ou bloco de questões — novo nasce bloco) e o
+ *     tempo de resolução (sem ele, vale o tempo da revisão). Os campos são o
+ *     componente compartilhado TrackerMedSimulados.campoQuestoes.
  *
  * Campos que a sessão grava na entrada do feed (todos opcionais; entradas
  * antigas continuam valendo):
@@ -248,6 +251,8 @@
     const data = r.realizadaEm || (b && (b.feito || minBloco > 0) && b.data) || (r.concluido && r.finalizadoEm ? keyDeTs(r.finalizadoEm) : '') || (r.concluido ? dataPrevista(r) : '');
     const sims = simsDe(r.id);
     let questoes = null, acertos = null;
+    const S = window.TrackerMedSimulados;
+    const tipoQuestoes = sims.length ? ((S && S.tipoDe) ? S.tipoDe(sims[0]) : (sims[0].tipo || 'simulado')) : null;
     if (sims.length) {
       questoes = sims.reduce((s, x) => s + (parseInt(x.questoes) || 0), 0);
       acertos = sims.reduce((s, x) => s + (parseInt(x.acertos) || 0), 0);
@@ -260,7 +265,7 @@
       oque: r.sessaoConteudo != null ? r.sessaoConteudo : (r.conteudo || ''),
       atividades: atividadesDe(r),
       atividadeOutra: r.atividadeOutra || '',
-      questoes, acertos,
+      questoes, acertos, tipoQuestoes, simulado: sims[0] || null,
       bloco: b ? { id: b.id, loc: f.loc, wk: f.wk, feito: !!b.feito, studied: minBloco } : null,
       // Feita, com tempo, mas sem bloco: o tempo ainda não entra nas estatísticas.
       foraDasContas: !!(r.concluido && !b && (parseInt(r.minutos) || 0) > 0)
@@ -288,7 +293,8 @@
     if (s.questoes > 0) {
       const pct = Math.round(s.acertos / s.questoes * 100);
       const i = s.atividades.indexOf('questoes');
-      const txt = `📝 ${s.acertos}/${s.questoes} questões (${pct}%)`;
+      const ico = s.tipoQuestoes === 'questoes' ? '✅' : '📝';
+      const txt = `${ico} ${s.acertos}/${s.questoes} questões (${pct}%)`;
       if (i >= 0) atv[i] = txt; else atv.unshift(txt);
     }
     partes.push(...atv);
@@ -324,7 +330,11 @@
   // Grava (no lugar) o único registro de simulado ligado à revisão. Com
   // questões, atualiza o que existe (juntando duplicados antigos num só) ou
   // cria um; sem questões, remove o que havia — nada de registro fantasma.
-  function gravarSimulado(r, questoes, acertos, minutos, dataKey) {
+  // extra: { tipo: 'simulado' | 'questoes', tempo: 'HH:MM' } — o tipo escolhido
+  // e o tempo de resolução. Sem tempo, vale o tempo da revisão; sem tipo, o
+  // registro mantém o dele (um novo nasce como bloco de questões).
+  function gravarSimulado(r, questoes, acertos, minutos, dataKey, extra) {
+    extra = extra || {};
     const list = loadSims();
     const idxs = [];
     list.forEach((s, i) => { if (s && s.fromRevisao && s.revHistId === r.id) idxs.push(i); });
@@ -332,7 +342,10 @@
     const h = Math.floor(minutos / 60), m = minutos % 60;
     if (questoes > 0) {
       const alvo = idxs.length ? list[idxs[0]] : { id: uid('sm'), fromRevisao: true, revHistId: r.id, ts: Date.now() };
-      Object.assign(alvo, { materia: alvo.materia || r.materia || 'Revisão', questoes, acertos, tempo: pad2(h) + ':' + pad2(m), data: dataKey });
+      const tempo = /^\d{2}:\d{2}$/.test(extra.tempo || '') ? extra.tempo : pad2(h) + ':' + pad2(m);
+      Object.assign(alvo, { materia: alvo.materia || r.materia || 'Revisão', questoes, acertos, tempo, data: dataKey });
+      if (extra.tipo === 'simulado' || extra.tipo === 'questoes') alvo.tipo = extra.tipo;
+      else if (!idxs.length) alvo.tipo = 'questoes';
       if (!idxs.length) list.unshift(alvo);
       for (let k = idxs.length - 1; k >= 1; k--) list.splice(idxs[k], 1);
     } else {
@@ -370,6 +383,12 @@
       if (isNaN(acertos)) return { ok: false, erro: 'Informe quantas questões você acertou (ou deixe os dois campos em branco).', campo: 'acertos' };
       if (acertos < 0 || acertos > questoes) return { ok: false, erro: 'Os acertos precisam ficar entre 0 e o total de questões.', campo: 'acertos' };
     } else { questoes = 0; acertos = 0; }
+    const tipoQ = (d.tipoQuestoes === 'simulado' || d.tipoQuestoes === 'questoes') ? d.tipoQuestoes : null;
+    const tempoQ = /^\d{2}:\d{2}$/.test(d.tempoQuestoes || '') ? d.tempoQuestoes : '';
+    if (questoes > 0 && tempoQ) {
+      const [th, tm] = tempoQ.split(':').map(Number);
+      if (th * 60 + tm > minutos) return { ok: false, erro: 'O tempo de resolução das questões passa do tempo dedicado à revisão. Ajuste um dos dois.', campo: 'tempo' };
+    }
 
     const hist = load();
     const stores = carregarStores();
@@ -459,7 +478,7 @@
     if (r.scheduled || !r.blocoId) r.blocoId = blocoId;
 
     if (!saveHist(hist) || !salvarStores(stores)) return { ok: false, erro: 'Não deu pra salvar — o armazenamento do navegador está cheio ou bloqueado.' };
-    if (!gravarSimulado(r, questoes, acertos, minutos, dataKey)) {
+    if (!gravarSimulado(r, questoes, acertos, minutos, dataKey, { tipo: tipoQ, tempo: tempoQ })) {
       emitir();
       return { ok: true, id: r.id, aviso: 'A revisão foi salva, mas o registro das questões em Simulados não pôde ser gravado.' };
     }
@@ -911,6 +930,7 @@
 
   // ---- modal --------------------------------------------------------------------
   let modal = null;
+  let qCtl = null;   // campo de questões (TrackerMedSimulados.campoQuestoes)
   // ctx: { modo: 'novo' | 'registrar' | 'editar', revId, blocoId, adotar, opts }
   let ctx = null;
   const $ = id => document.getElementById(id);
@@ -965,7 +985,9 @@
       <div class="trv-ativs" role="group" aria-labelledby="trvAtivLbl">${ATIVIDADES.map(a => `<label class="trv-ativ"><input type="checkbox" value="${a.key}"><span>${a.icon} ${esc(a.nome)}</span></label>`).join('')}</div>
       <input type="text" class="trv-outra" id="trvOutra" maxlength="80" placeholder="Qual atividade? (ex: discussão em grupo, aula de revisão…)" style="display:none">
       <div class="trv-q" id="trvQWrap" style="display:none">
-        <div class="trv-row2">
+        <div class="trv-hint trv-q-dica">Foi um simulado ou um bloco de questões? Informe os números (opcional): eles vão sozinhos pra Simulados (ou pra aba Questões) e pras estatísticas.</div>
+        <div id="trvQHost"></div>
+        <div class="trv-row2" id="trvQLegado">
           <div class="trv-field"><label for="trvQ">Questões feitas (opcional)</label><input type="number" id="trvQ" min="1" step="1" inputmode="numeric" placeholder="ex: 30"></div>
           <div class="trv-field"><label for="trvA">Acertos</label><input type="number" id="trvA" min="0" step="1" inputmode="numeric" placeholder="ex: 24"></div>
         </div>
@@ -982,6 +1004,13 @@
   </form>
 </div>`;
     document.body.appendChild(modal);
+    // Campos de questões: o componente compartilhado de simulados.js (tipo,
+    // questões, acertos, erros e tempo de resolução). Sem ele (cache antigo),
+    // ficam os dois campos de antes.
+    const S = window.TrackerMedSimulados;
+    qCtl = (S && S.campoQuestoes) ? S.campoQuestoes('trvQHost', { multiplo: false, tipoPadrao: 'questoes', aoMudar: () => atualizar() }) : null;
+    $('trvQLegado').style.display = qCtl ? 'none' : '';
+    if (!qCtl) $('trvQHost').style.display = 'none';
     modal.addEventListener('click', e => {
       if (e.target === modal) { fechar(); return; }
       const t = e.target.closest('[data-trv]');
@@ -1156,6 +1185,7 @@
     $('trvOutra').value = s ? s.atividadeOutra : '';
     $('trvQ').value = s && s.questoes > 0 ? s.questoes : '';
     $('trvA').value = s && s.questoes > 0 ? s.acertos : '';
+    if (qCtl) qCtl.definir(s && s.questoes > 0 ? [{ tipo: s.tipoQuestoes || 'questoes', questoes: s.questoes, acertos: s.acertos, tempo: s.simulado ? s.simulado.tempo : '' }] : []);
     $('trvDel').style.display = modo === 'editar' && r ? '' : 'none';
     $('trvSalvar').textContent = modo === 'editar' ? 'Salvar alterações' : 'Salvar revisão';
     atualizar();
@@ -1179,10 +1209,16 @@
     if (data) partes.push(esc(data > hoje() ? 'data no futuro' : fmtDia(data)));
     if (min > 0) partes.push(`<b>${esc(fmtMin(min))}</b>`);
     const rot = rotuloAtividades(atv, $('trvOutra').value.trim(), true);
-    const q = parseInt($('trvQ').value), a = parseInt($('trvA').value);
+    let q = parseInt($('trvQ').value), a = parseInt($('trvA').value), ico = '📝', nomeQ = 'questões';
+    if (qCtl) {
+      const l = qCtl.ler(), it = l.itens && l.itens[0];
+      q = it ? it.questoes : NaN; a = it ? it.acertos : NaN;
+      if (it && it.tipo === 'questoes') { ico = '✅'; nomeQ = 'questões (bloco)'; }
+      else if (it) nomeQ = 'questões (simulado)';
+    }
     if (atv.indexOf('questoes') >= 0 && q > 0 && !isNaN(a) && a >= 0 && a <= q) {
       const pct = Math.round(a / q * 100);
-      rot[atv.indexOf('questoes')] = `📝 ${a}/${q} questões · ${pct}% (${classificar(pct).label})`;
+      rot[atv.indexOf('questoes')] = `${ico} ${a}/${q} ${nomeQ} · ${pct}% (${classificar(pct).label})`;
     }
     if (rot.length) partes.push(rot.map(esc).join(', '));
     const ok = !!data && data <= hoje() && min > 0;
@@ -1201,6 +1237,15 @@
       atividades: atv, atividadeOutra: $('trvOutra').value,
       questoes: $('trvQ').value, acertos: $('trvA').value
     };
+    if (qCtl) {
+      d.questoes = ''; d.acertos = '';
+      if (atv.indexOf('questoes') >= 0) {
+        const l = qCtl.ler();
+        if (l.erro) { erro(l.erro); if (l.el) { try { l.el.focus(); } catch (e) {} } return; }
+        const it = l.itens[0];
+        if (it) Object.assign(d, { questoes: it.questoes, acertos: it.acertos, tipoQuestoes: it.tipo, tempoQuestoes: it.tempo });
+      }
+    }
     if (ctx.revId) d.revId = ctx.revId;
     else if (ctx.blocoId) d.blocoId = ctx.blocoId;
     else {
