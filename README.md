@@ -579,7 +579,43 @@ service cloud.firestore {
 Ao publicar mudanças no site, subir a versão em `sw.js` (`VERSION`) para o cache
 offline trocar. As páginas do painel pedem `app.css?v=N` e `theme.js?v=N`
 (quebra de cache): ao mexer nesses dois arquivos, subir o `N` nas páginas e na
-lista `CORE` do `sw.js`.
+lista `CORE` do `sw.js`. O mesmo vale para `sync.js?v=N` e `copias.js?v=N`,
+pedidos por todas as páginas (o `app.html` incluso).
+
+## Rede de segurança dos dados (cópias e avisos)
+
+Enquanto a sincronização ainda resolve conflito pela chave inteira (a mais
+recente vence), `copias.js` garante que nada some sem aviso e sem volta:
+
+- **Cópias automáticas** de todos os dados (as mesmas chaves do backup por
+  arquivo), guardadas no IndexedDB do próprio aparelho (banco
+  `trackermed-copias`; não sincronizam nem gastam cota da nuvem): uma por dia e
+  outra antes de importar backup, recomeçar do zero, primeira sincronização,
+  trocar o plano em foco, apagar um plano, voltar para uma cópia e quando a
+  nuvem desfaz algo feito aqui. Ficam as 14 diárias e as 10 outras mais
+  recentes (das trocas de plano, só as 4 últimas).
+- **Tela "Cópias de segurança"** (Perfil → 🛟 Cópias de segurança, ou app →
+  Conta): por cópia, **Trazer o que falta hoje** (só acrescenta, pelo id),
+  **Voltar tudo pra esta cópia** (o estado atual vira cópia antes) e
+  **Baixar** (arquivo no formato do backup, importável na tela Conta).
+- **Aviso de sumiço**: o `sync.js` anota, registro a registro (sessões,
+  revisões, feed do Histórico, simulados, tarefas, disciplinas, planos), o que
+  este aparelho lançou ou alterou (`meta.pend`), e cada envio leva um id de
+  versão e a linhagem em que se baseou (`vid` e `base` no documento). Quando
+  chega uma versão que desfaz algo daqui sem ter partido dela, ou quando a
+  nuvem ia perder registros de outro aparelho, aparece uma faixa com **Trazer
+  de volta** (repõe o que faltou e refaz aqui o que foi desfeito, sem apagar
+  nada). Se o outro aparelho apagou ou mudou depois de ver o registro, não há
+  aviso: foi de propósito.
+- **Faixa vermelha** quando o navegador recusa uma gravação (armazenamento
+  cheio), em vez de falhar calado; e o site pede armazenamento persistente
+  (`navigator.storage.persist`) pra o navegador não apagar os dados sozinho.
+- O cartão do **Perfil** (pé do menu) mostra, com a conta conectada, o estado
+  da sincronização em todas as páginas: ✓ sincronizado, ⏳ N alterações
+  esperando internet ou ⚠ erro ao sincronizar.
+
+API: `window.TrackerMedCopias` (`salvar`, `listar`, `abrir`, `avisar`,
+`registros`, `mudancas`, …) e `TrackerMedSync.pendentes()`.
 
 ## Celular, tablet e página 404
 

@@ -224,7 +224,8 @@
 </style>
 <script defer src="theme.js"></script>
 <script defer src="pwa.js"></script>
-<script defer src="sync.js"></script>
+<script defer src="copias.js?v=1"></script>
+<script defer src="sync.js?v=2"></script>
 </head>
 <body>
 <div class="shell">
@@ -652,6 +653,8 @@ function syncStatusTxt() {
   const last = S.last();
   const quando = last ? new Date(last).toLocaleString('pt-BR', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : null;
   if (st === 'sincronizando') return 'sincronizando…';
+  const n = S.pendentes ? S.pendentes() : 0;
+  if (n > 0 && (st === 'offline' || navigator.onLine === false)) return 'sem internet · ' + n + (n === 1 ? ' alteração esperando' : ' alterações esperando') + ' conexão';
   if (st === 'offline') return 'offline · alterações aguardando conexão';
   if (st === 'erro') return 'erro ao sincronizar — vou tentar de novo';
   if (st === 'aguardando-escolha') return 'aguardando sua escolha abaixo';
@@ -721,6 +724,15 @@ function renderSync() {
     </div>
 
     <div class="card lg">
+      <div class="kicker">Cópias de segurança · automáticas</div>
+      <div style="font-size:12.5px;color:var(--ink2);line-height:1.55;margin-top:8px">Uma foto de tudo por dia e outra antes de importar, recomeçar, trocar de plano ou quando a nuvem desfaz algo feito aqui. Ficam só neste aparelho; dá pra trazer de volta o que sumiu ou voltar tudo pra uma delas.</div>
+      <div id="copiasInfo" style="font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:10px"></div>
+      <div class="btn-row">
+        <button type="button" class="btn-grad" onclick="window.TrackerMedCopias && TrackerMedCopias.abrir()">Ver cópias de segurança</button>
+      </div>
+    </div>
+
+    <div class="card lg">
       <div class="kicker">Backup por arquivo · plano B</div>
       <div style="font-size:12.5px;color:var(--ink2);line-height:1.55;margin-top:8px">O backup é um arquivo <b>.json</b> com tudo: plano, disciplinas, sessões, revisões, erros, simulados e prova. Serve pra guardar uma cópia ou levar os dados sem depender da nuvem.</div>
       <div class="btn-row">
@@ -728,14 +740,28 @@ function renderSync() {
         <button type="button" class="btn-ghost" onclick="document.getElementById('importFile').click()">Importar</button>
       </div>
       <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importarBackup(this)">
-      <div style="font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:14px">Importar <b>substitui</b> os dados deste aparelho pelos do arquivo — o app sempre pergunta antes.</div>
+      <div style="font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:14px">Importar <b>substitui</b> os dados deste aparelho pelos do arquivo — o app sempre pergunta antes e guarda uma cópia de segurança do que tinha.</div>
     </div>
 
     <div class="card lg" style="border-color:rgba(255,91,91,0.5)">
       <div class="kicker" style="color:#C0392B">Começar do zero</div>
-      <div style="font-size:12.5px;color:var(--ink2);line-height:1.55;margin-top:8px">Apaga todos os dados de estudo — plano, disciplinas, sessões, revisões, erros, simulados e prova — pra recomeçar com o app limpo. ${user ? 'Como a conta está conectada, apaga também da nuvem e dos outros aparelhos.' : 'Vale para este aparelho.'} Se quiser guardar uma cópia, exporta um backup antes.</div>
+      <div style="font-size:12.5px;color:var(--ink2);line-height:1.55;margin-top:8px">Apaga todos os dados de estudo — plano, disciplinas, sessões, revisões, erros, simulados e prova — pra recomeçar com o app limpo. ${user ? 'Como a conta está conectada, apaga também da nuvem e dos outros aparelhos.' : 'Vale para este aparelho.'} Antes, guardo uma cópia de segurança neste aparelho.</div>
       <button type="button" onclick="resetarTudo(this)" style="width:100%;min-height:46px;margin-top:14px;border:none;border-radius:10px;background:#FF5B5B;color:#fff;font:600 13px 'Inter Tight',sans-serif;letter-spacing:0.03em">Apagar tudo e começar do zero</button>
     </div>`;
+  infoCopias();
+}
+
+// Linha "Última cópia" do cartão de cópias de segurança (copias.js).
+function infoCopias() {
+  const C = window.TrackerMedCopias;
+  const el = document.getElementById('copiasInfo');
+  if (!C || !el) return;
+  C.listar().then(l => {
+    if (!document.body.contains(el)) return;
+    if (!l.length) { el.textContent = 'A primeira cópia é feita sozinha hoje.'; return; }
+    const quando = new Date(l[0].em).toLocaleString('pt-BR', { timeZone: 'America/Cuiaba', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    el.textContent = 'Última cópia: ' + quando + ' · ' + l.length + (l.length === 1 ? ' cópia guardada' : ' cópias guardadas') + ' neste aparelho.';
+  });
 }
 
 // ---- Ações da conta ---------------------------------------------------------
@@ -774,7 +800,7 @@ function escolhaPrimeiraSync() {
       <div style="max-width:520px;width:100%;background:linear-gradient(150deg,#482145 0%,#2B0F26 68%);border-top-left-radius:22px;border-top-right-radius:22px;border-left:5px solid #FFB8D2;padding:22px 22px calc(28px + env(safe-area-inset-bottom));color:#FAF0EE">
         <div class="kicker" style="color:#FFB8D2">Primeira sincronização</div>
         <div style="font-family:Fraunces,serif;font-size:20px;font-weight:500;margin-top:8px">Este aparelho e a nuvem têm dados diferentes.</div>
-        <div style="font-size:13px;color:rgba(250,240,238,0.75);line-height:1.55;margin-top:8px">Escolhe qual lado vale — o outro é substituído. (Na dúvida, exporta um backup antes, na tela de conta.)</div>
+        <div style="font-size:13px;color:rgba(250,240,238,0.75);line-height:1.55;margin-top:8px">Escolhe qual lado vale — o outro é substituído. Antes, guardo uma cópia deste aparelho em Cópias de segurança (na tela de conta).</div>
         <button type="button" id="escNuvem" style="width:100%;min-height:50px;margin-top:16px;border:none;border-radius:10px;background:#FFB8D2;color:#2B0F26;font:700 13px 'Inter Tight',sans-serif">Trazer os dados da nuvem</button>
         <button type="button" id="escAparelho" style="width:100%;min-height:50px;margin-top:10px;border:1px solid rgba(250,240,238,0.3);border-radius:10px;background:transparent;color:#FAF0EE;font:600 13px 'Inter Tight',sans-serif">Enviar os deste aparelho</button>
       </div>`;
@@ -822,14 +848,19 @@ function importarBackup(input) {
     }
     const qtd = Object.keys(payload.dados).length;
     const quando = payload.exportadoEm ? new Date(payload.exportadoEm).toLocaleString('pt-BR') : 'data desconhecida';
-    if (!confirm('Substituir os dados deste aparelho pelos do backup?\n\nBackup de ' + quando + ' · ' + qtd + ' chaves.\nEssa ação não pode ser desfeita.')) return;
-    backupKeys().forEach(k => localStorage.removeItem(k));
-    Object.entries(payload.dados).forEach(([k, v]) => {
-      if (BACKUP_SKIP.includes(k)) return;
-      if ((k.startsWith('trackermed.') || BACKUP_EXTRA_KEYS.includes(k)) && typeof v === 'string') localStorage.setItem(k, v);
+    if (!confirm('Substituir os dados deste aparelho pelos do backup?\n\nBackup de ' + quando + ' · ' + qtd + ' chaves.\nAntes, guardo uma cópia de segurança do que está aqui agora.')) return;
+    const C = window.TrackerMedCopias;
+    const copia = C && C.salvarEsperando ? C.salvarEsperando('antes-importar', 4000) : Promise.resolve(null);
+    copia.then(c => {
+      if (!c && !confirm('Não consegui guardar a cópia de segurança neste navegador.\n\nImportar mesmo assim?')) return;
+      backupKeys().forEach(k => localStorage.removeItem(k));
+      Object.entries(payload.dados).forEach(([k, v]) => {
+        if (BACKUP_SKIP.includes(k)) return;
+        if ((k.startsWith('trackermed.') || BACKUP_EXTRA_KEYS.includes(k)) && typeof v === 'string') localStorage.setItem(k, v);
+      });
+      alert('Backup importado. O app vai recarregar.');
+      location.reload();
     });
-    alert('Backup importado. O app vai recarregar.');
-    location.reload();
   };
   reader.readAsText(file);
 }
@@ -850,14 +881,19 @@ function resetarTudo(btn) {
   const alcance = conta
     ? 'Isso apaga os dados deste aparelho E da nuvem — os outros aparelhos da conta ' + conta.email + ' também ficam zerados.'
     : 'Isso apaga os dados deste aparelho.';
-  if (!confirm('Começar do zero?\n\n' + alcance + '\nPlano, disciplinas, sessões, revisões, erros, simulados e prova: tudo vai embora (' + chaves.length + ' chaves).\n\nSe quiser guardar uma cópia, cancela e exporta um backup antes.')) return;
-  if (!confirm('Última confirmação: apagar TUDO e começar do zero?\n\nEssa ação não pode ser desfeita.')) return;
+  if (!confirm('Começar do zero?\n\n' + alcance + '\nPlano, disciplinas, sessões, revisões, erros, simulados e prova: tudo vai embora (' + chaves.length + ' chaves).\n\nAntes de apagar, guardo uma cópia de tudo neste aparelho (Cópias de segurança, aqui na tela de conta).')) return;
+  if (!confirm('Última confirmação: apagar TUDO e começar do zero?\n\nSó dá pra voltar pela cópia guardada neste aparelho.')) return;
   if (btn) btn.disabled = true;
-  timer = null;
-  localStorage.removeItem(TIMER_KEY);
-  chaves.forEach(k => localStorage.removeItem(k));
-  const fim = () => { alert('Pronto — tudo apagado. O app vai recarregar do zero.'); location.reload(); };
-  if (conta && S) S.syncNow().catch(() => {}).then(fim); else fim();
+  const C = window.TrackerMedCopias;
+  const copia = C && C.salvarEsperando ? C.salvarEsperando('antes-zerar', 4000) : Promise.resolve(null);
+  copia.then(c => {
+    if (!c && !confirm('Não consegui guardar a cópia de segurança neste navegador.\n\nApagar tudo mesmo assim?')) { if (btn) btn.disabled = false; return; }
+    timer = null;
+    localStorage.removeItem(TIMER_KEY);
+    chaves.forEach(k => localStorage.removeItem(k));
+    const fim = () => { alert('Pronto — tudo apagado. O app vai recarregar do zero.'); location.reload(); };
+    if (conta && S) S.syncNow().catch(() => {}).then(fim); else fim();
+  });
 }
 
 // ===== Cronômetro =============================================================
