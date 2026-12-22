@@ -552,9 +552,10 @@ O site agora instala como app na tela inicial, com a tela `app.html` como iníci
 
 Com uma conta (e-mail e senha), os dados sincronizam entre todos os aparelhos:
 o login fica em **app → ↻ Conta e sincronização** (uma vez por aparelho; depois
-todas as páginas do site sincronizam sozinhas em segundo plano). Conflitos são
-resolvidos chave a chave — a alteração mais recente vence — e no primeiro login
-de um aparelho que já tem dados o app pergunta qual lado vale. O backup por
+todas as páginas do site sincronizam sozinhas em segundo plano). A junção é
+feita registro a registro (detalhes em "Como a sincronização junta os dados",
+abaixo) e no primeiro login de um aparelho que já tem dados o app pergunta qual
+lado vale. O backup por
 arquivo (Exportar/Importar na mesma tela) continua como plano B. A mesma tela
 tem a opção **Começar do zero**, que apaga todos os dados de estudo (com
 confirmação dupla) — com a conta conectada, a limpeza vale também para a nuvem
@@ -582,31 +583,73 @@ offline trocar. As páginas do painel pedem `app.css?v=N` e `theme.js?v=N`
 lista `CORE` do `sw.js`. O mesmo vale para `sync.js?v=N` e `copias.js?v=N`,
 pedidos por todas as páginas (o `app.html` incluso).
 
+## Como a sincronização junta os dados (`sync.js`, versão 2)
+
+- **Registro a registro.** Cada sessão, revisão, entrada do Histórico,
+  simulado, atividade, tarefa, disciplina e plano é um registro (pelo `id`); as
+  chaves que não são listas (nome, rotina, período, plano em foco…) valem como
+  um registro só. Registros diferentes nunca brigam: entram os dois. Quando o
+  mesmo registro muda em dois aparelhos, vale a edição mais recente daquele
+  registro (hora da edição, não da chegada na nuvem; a hora nunca fica atrás
+  da versão em que a edição se baseou). Apagar deixa uma marca de apagado com
+  a hora, que segue a mesma regra contra uma edição feita no outro aparelho.
+- **Por plano.** Disciplinas, planejamento, rotina, período e as outras chaves
+  "vivas" ficam na nuvem separadas por plano (`chave@idDoPlano`). Trocar o plano
+  em foco não muda dado nenhum; o que outro aparelho lança no plano X cai no
+  plano X (nas chaves vivas, se X está em foco aqui, ou no snapshot dele em
+  `trackermed.semestres.v1`). O plano em foco continua acompanhando o último
+  aparelho que trocou, e a página mostra um aviso com **Atualizar**.
+- **Gavetas** (`users/{uid}/r2/{gaveta}`): planejamento por semana, Histórico e
+  simulados por mês, o resto numa gaveta por chave (e por plano). Uma gaveta
+  nova não passa de ~700 KB (o Firestore aceita até 1 MiB); cheia, abre a
+  seguinte (`+2`, `+3`…). Campos: `k` (chave), `ns` (plano), `b` (gaveta), `up`
+  (hora do servidor da última gravação) e `r` (`i<id>` → `{v, x, t, d, g}`:
+  valor, apagado, hora, aparelho, semana).
+- **Confere antes de gravar.** Cada envio é uma transação que lê as gavetas e
+  só grava o registro se a versão daqui for mais nova; se a nuvem já tem uma
+  mais nova, ela vem para o aparelho. Sem internet, nada vai para a fila do
+  Firestore: o aparelho anota o que mudou e sobe quando a conexão voltar.
+- **Baixar só o que mudou.** O aparelho guarda até onde já viu (`up`) e escuta
+  só as gavetas gravadas depois disso (com 2 minutos de folga), em vez de ler
+  tudo a cada página aberta. Isso poupa a cota grátis (50 mil leituras e 20 mil
+  gravações por dia).
+- **Estado do aparelho** (fora do backup e do "Recomeçar do zero"):
+  `tmsync.meta.v2`, `tmsync.espelho.v2` (por registro, a última versão
+  combinada com a nuvem) e `tmsync.visto.v2` (o que o aparelho tem e quando
+  mudou). As abas do mesmo aparelho se revezam com Web Locks.
+- **Vindo da versão 1** (`users/{uid}/kv/{chave}`, chave inteira): na primeira
+  abertura da versão nova, cada aparelho guarda uma cópia de segurança
+  ("Antes da sincronização nova"), junta o que tem com a nuvem antiga e a nova
+  (registro a registro, usando o que a versão 1 sabia das próprias mudanças
+  ainda não confirmadas) e passa a usar só as gavetas. O meta antigo
+  (`trackermed.sync.meta.v1`) fica marcado como migrado, pra uma aba velha
+  ainda aberta não aplicar a nuvem antiga por cima. A coleção `kv` fica como
+  estava (não é mais gravada pela versão nova).
+- **Regras do Firestore**: as mesmas de sempre (só o próprio usuário em
+  `users/{uid}/**`).
+
 ## Rede de segurança dos dados (cópias e avisos)
 
-Enquanto a sincronização ainda resolve conflito pela chave inteira (a mais
-recente vence), `copias.js` garante que nada some sem aviso e sem volta:
+Além da junção registro a registro, `copias.js` garante que nada some sem
+volta:
 
 - **Cópias automáticas** de todos os dados (as mesmas chaves do backup por
   arquivo), guardadas no IndexedDB do próprio aparelho (banco
   `trackermed-copias`; não sincronizam nem gastam cota da nuvem): uma por dia e
   outra antes de importar backup, recomeçar do zero, primeira sincronização,
-  trocar o plano em foco, apagar um plano, voltar para uma cópia e quando a
-  nuvem desfaz algo feito aqui. Ficam as 14 diárias e as 10 outras mais
-  recentes (das trocas de plano, só as 4 últimas).
+  trocar o plano em foco, apagar um plano, voltar para uma cópia, na primeira
+  abertura da sincronização nova e quando outro aparelho apaga muita coisa de
+  uma vez (5 registros ou mais, ex.: "Recomeçar do zero" lá). Ficam as 14
+  diárias e as 10 outras mais recentes (das trocas de plano, só as 4 últimas).
 - **Tela "Cópias de segurança"** (Perfil → 🛟 Cópias de segurança, ou app →
   Conta): por cópia, **Trazer o que falta hoje** (só acrescenta, pelo id),
   **Voltar tudo pra esta cópia** (o estado atual vira cópia antes) e
   **Baixar** (arquivo no formato do backup, importável na tela Conta).
-- **Aviso de sumiço**: o `sync.js` anota, registro a registro (sessões,
-  revisões, feed do Histórico, simulados, tarefas, disciplinas, planos), o que
-  este aparelho lançou ou alterou (`meta.pend`), e cada envio leva um id de
-  versão e a linhagem em que se baseou (`vid` e `base` no documento). Quando
-  chega uma versão que desfaz algo daqui sem ter partido dela, ou quando a
-  nuvem ia perder registros de outro aparelho, aparece uma faixa com **Trazer
-  de volta** (repõe o que faltou e refaz aqui o que foi desfeito, sem apagar
-  nada). Se o outro aparelho apagou ou mudou depois de ver o registro, não há
-  aviso: foi de propósito.
+- **Aviso de sumiço** (da versão 1 da sincronização, que resolvia pela chave
+  inteira): quando uma versão da nuvem desfazia algo daqui, aparecia uma faixa
+  com **Trazer de volta** (repõe o que faltou, sem apagar nada). A versão 2
+  junta registro a registro e não gera mais esses avisos; a faixa continua
+  para os que já estavam guardados no aparelho.
 - **Faixa vermelha** quando o navegador recusa uma gravação (armazenamento
   cheio), em vez de falhar calado; e o site pede armazenamento persistente
   (`navigator.storage.persist`) pra o navegador não apagar os dados sozinho.
@@ -615,7 +658,8 @@ recente vence), `copias.js` garante que nada some sem aviso e sem volta:
   esperando internet ou ⚠ erro ao sincronizar.
 
 API: `window.TrackerMedCopias` (`salvar`, `listar`, `abrir`, `avisar`,
-`registros`, `mudancas`, …) e `TrackerMedSync.pendentes()`.
+`registros`, `mudancas`, …), `TrackerMedSync.pendentes()` e
+`TrackerMedSync.diagnostico()` (só contagens, sem dados).
 
 ## Celular, tablet e página 404
 

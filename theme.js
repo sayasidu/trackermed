@@ -2092,6 +2092,17 @@
     if (uiInit.feito) return;
     uiInit.feito = true;
     ['tmsync', 'tmsync-pendentes', 'online', 'offline'].forEach(function (ev) { window.addEventListener(ev, uiAtualizaSyncPerfil); });
+    // O plano em foco mudou em outro aparelho (sync.js já trocou os dados de
+    // lugar, sem perder nada): atualiza o chip e oferece recarregar a página.
+    window.addEventListener('tmsync', function (e) {
+      if (!e || !e.detail || !e.detail.foco) return;
+      renderContextIndicator();
+      var id = ctxFocusId(), nome = '';
+      ctxPlanos().forEach(function (p) { if (p && p.id === id) nome = p.nome || ''; });
+      uiToast('O plano em foco mudou em outro aparelho' + (nome ? ': ' + nome : '') + '.', {
+        ms: 12000, acao: { rotulo: 'Atualizar', fn: function () { try { location.reload(); } catch (x) {} } }
+      });
+    });
     document.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('[data-tm]') : null;
       if (!t) return;

@@ -5,18 +5,21 @@
  * 1. Cópias automáticas. Uma "foto" de todos os dados (as mesmas chaves do
  *    backup por arquivo) uma vez por dia e antes de qualquer operação que
  *    substitui dados: importar backup, recomeçar do zero, primeira
- *    sincronização, trocar o plano em foco, apagar um plano, voltar para uma
- *    cópia e quando a nuvem desfaz neste aparelho algo que foi feito aqui.
+ *    sincronização, primeira abertura da sincronização nova (registro a
+ *    registro), trocar o plano em foco, apagar um plano, voltar para uma cópia
+ *    e quando a nuvem apaga muita coisa de uma vez neste aparelho.
  *    Ficam no IndexedDB (bem mais espaço que o localStorage), SÓ neste
  *    aparelho: não sincronizam nem gastam a cota da nuvem. Guarda as 14
  *    diárias e as 10 outras mais recentes; cópia idêntica à anterior não repete.
  *
- * 2. Avisos de sumiço. O sync.js chama `avisar(achados)` quando uma versão
- *    vinda da nuvem desfaz neste aparelho registros lançados ou alterados aqui
- *    ('saiu-daqui') ou quando outro aparelho tem registros que este ia
- *    descartar ('veio-de-outro'). O aviso fica guardado até ser resolvido: uma
- *    faixa no topo oferece "Trazer de volta", que ACRESCENTA o que falta (pelo
- *    id) e refaz aqui as alterações desfeitas — nunca apaga registro nenhum.
+ * 2. Avisos de sumiço. Na sincronização antiga (chave inteira), o sync.js
+ *    chamava `avisar(achados)` quando uma versão vinda da nuvem desfazia
+ *    registros lançados aqui ('saiu-daqui') ou quando outro aparelho tinha
+ *    registros que este ia descartar ('veio-de-outro'). A sincronização nova
+ *    junta registro a registro e não descarta nada, então não gera mais esses
+ *    avisos; a faixa continua para os que já estavam guardados: "Trazer de
+ *    volta" ACRESCENTA o que falta (pelo id) e refaz as alterações desfeitas —
+ *    nunca apaga registro nenhum.
  *
  * 3. Tela "Cópias de segurança" (`abrir()`): lista as cópias com o que cada
  *    uma tem e deixa trazer o que falta hoje, voltar tudo para a cópia (o
@@ -29,8 +32,8 @@
  *
  * "Registros" são os itens com id das coleções de dados (sessões e revisões do
  * planejamento, feed do histórico, simulados, atividades, tarefas, disciplinas,
- * planos e os dados guardados de cada plano fora de foco) — é por eles que o
- * sync.js sabe o que mudou e o que sumiu.
+ * planos e os dados guardados de cada plano fora de foco) — é por eles que a
+ * tela de cópias sabe o que falta hoje.
  */
 (function () {
   'use strict';
@@ -76,9 +79,10 @@
     'antes-importar': 'Antes de importar um backup',
     'antes-zerar': 'Antes de recomeçar do zero',
     'antes-primeira-sync': 'Antes da primeira sincronização',
+    'antes-sync-nova': 'Antes da sincronização nova (registro a registro)',
     'antes-trocar-plano': 'Antes de trocar o plano em foco',
     'antes-apagar-plano': 'Antes de apagar um plano',
-    'antes-nuvem': 'Antes de uma troca vinda da nuvem',
+    'antes-nuvem': 'Antes de uma mudança vinda de outro aparelho',
     'antes-restaurar': 'Antes de voltar para uma cópia'
   };
 
