@@ -141,10 +141,24 @@
   }
   function ctxIsActive(id) { return ctxActiveIds().indexOf(id) !== -1; }
 
+  // Cópia de segurança antes de trocar o plano em foco (copias.js): a foto é
+  // tirada na hora; quem recarrega a página depois espera a gravação terminar.
+  var ctxCopiaP = null;
+  function ctxCopiaAntes() {
+    var C = window.TrackerMedCopias;
+    if (C && C.salvarEsperando) ctxCopiaP = C.salvarEsperando('antes-trocar-plano', 2000);
+  }
+  function ctxRecarregar() {
+    var p = ctxCopiaP || Promise.resolve();
+    ctxCopiaP = null;
+    p.then(function () { try { location.reload(); } catch (e) { renderContextIndicator(); } });
+  }
+
   // Troca o plano em foco: arquiva as chaves vivas do atual e restaura o alvo.
   function ctxSetFocus(id) {
     var cur = ctxFocusId();
     if (cur === id) { renderContextIndicator(); return; }
+    ctxCopiaAntes();
     var store = ctxSnapStore();
     if (cur) store[cur] = ctxSnapshotLive();
     if (id) { ctxRestoreLive(store[id] || null); if (store[id]) delete store[id]; }
@@ -228,8 +242,8 @@
   }
   // Versões que recarregam a página, pra chip/switcher aplicarem a troca em
   // qualquer aba (as abas de edição releem as chaves vivas ao recarregar).
-  function ctxSwitchTo(id) { ctxSetFocus(id); try { location.reload(); } catch (e) { renderContextIndicator(); } }
-  function ctxDeactivateReload(id) { ctxDeactivate(id); try { location.reload(); } catch (e) { renderContextIndicator(); } }
+  function ctxSwitchTo(id) { ctxSetFocus(id); ctxRecarregar(); }
+  function ctxDeactivateReload(id) { ctxDeactivate(id); ctxRecarregar(); }
 
   // Apresentação por tipo de plano.
   var TIPO_ICON = { semestre: '🎓', residencia: '🏥', enamed: '📋', objetivo: '📌' };
@@ -333,11 +347,16 @@
     var alcance = conta
       ? 'Isso apaga os dados deste aparelho E da nuvem — os outros aparelhos da conta ' + conta.email + ' também ficam zerados.'
       : 'Isso apaga os dados deste aparelho.';
-    if (!confirm('Recomeçar do zero?\n\n' + alcance + '\nTudo vai embora: planos, disciplinas, sessões, revisões, erros, simulados, leituras, nome e preferências (' + chaves.length + ' chaves).\n\nSe quiser guardar uma cópia, cancela e exporta um backup antes (app → Conta e sincronização).')) return;
-    if (!confirm('Última confirmação: apagar TUDO e começar de novo?\n\nEssa ação não pode ser desfeita.')) return;
-    chaves.forEach(function (k) { lsDel(k); });
-    var fim = function () { alert('Prontinho — tudo limpo pra recomeçar. ✨'); try { location.reload(); } catch (e) {} };
-    if (conta && S && S.syncNow) { S.syncNow().catch(function () {}).then(fim); } else { fim(); }
+    if (!confirm('Recomeçar do zero?\n\n' + alcance + '\nTudo vai embora: planos, disciplinas, sessões, revisões, erros, simulados, leituras, nome e preferências (' + chaves.length + ' chaves).\n\nAntes de apagar, guardo uma cópia de tudo neste aparelho (Perfil → Cópias de segurança).')) return;
+    if (!confirm('Última confirmação: apagar TUDO e começar de novo?\n\nSó dá pra voltar pela cópia guardada neste aparelho.')) return;
+    var C = window.TrackerMedCopias;
+    var copia = C && C.salvarEsperando ? C.salvarEsperando('antes-zerar', 4000) : Promise.resolve(null);
+    copia.then(function (c) {
+      if (!c && !confirm('Não consegui guardar a cópia de segurança neste navegador.\n\nApagar tudo mesmo assim?')) return;
+      chaves.forEach(function (k) { lsDel(k); });
+      var fim = function () { alert('Prontinho — tudo limpo pra recomeçar. ✨'); try { location.reload(); } catch (e) {} };
+      if (conta && S && S.syncNow) { S.syncNow().catch(function () {}).then(fim); } else { fim(); }
+    });
   }
   window.TrackerMedReset = { run: resetRun, keys: resetKeys };
 
@@ -1828,6 +1847,39 @@
   }
 
   // -- Perfil: cartão no pé da barra lateral + modal --------------------------
+  // Com a conta conectada, a linha de baixo do cartão mostra o estado da
+  // sincronização em todas as páginas (antes só aparecia na tela Conta do app).
+  function uiSyncStatus() {
+    var S = window.TrackerMedSync;
+    if (!S || !S.conectado || !S.conectado()) return null;
+    var st = S.state ? S.state() : '';
+    if (st === 'signedout') return null;
+    var n = S.pendentes ? S.pendentes() : 0;
+    var sem = typeof navigator !== 'undefined' && navigator.onLine === false;
+    var off = sem || st === 'offline' || st === 'indisponivel';
+    var alt = n === 1 ? '1 alteração' : n + ' alterações';
+    if (off && n > 0) return { cor: '#F7C77A', txt: '⏳ ' + alt + ' esperando internet', dica: 'Ficou tudo salvo neste aparelho; sobe pra nuvem quando a internet voltar.' };
+    if (off) return { cor: 'rgba(250,240,238,0.6)', txt: 'sem internet · nada pendente', dica: 'Tudo o que você fez aqui já está na nuvem.' };
+    if (st === 'erro') return { cor: '#FFB4A9', txt: '⚠ erro ao sincronizar', dica: 'Vou tentar de novo sozinho. Se continuar, abra Conta e sincronização.' };
+    if (st === 'aguardando-escolha') return { cor: '#FFB4A9', txt: '⚠ falta escolher no app', dica: 'Abra Conta e sincronização no app pra terminar a primeira sincronização.' };
+    if (n > 0 || st === 'sincronizando' || st === 'carregando') return { cor: 'rgba(250,240,238,0.7)', txt: '↻ sincronizando…', dica: n ? alt + ' subindo pra nuvem.' : '' };
+    if (st === 'ok') return { cor: '#5FE3B0', txt: '✓ sincronizado', dica: S.last && S.last() ? 'Última sincronização: ' + new Date(S.last()).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '' };
+    return null;
+  }
+  function uiAtualizaSyncPerfil() {
+    var small = document.querySelector('.sidebar .tm-profile .tm-profile-txt small');
+    if (!small) return;
+    var s = uiSyncStatus();
+    if (!s) {
+      small.textContent = uiNome() ? 'perfil e aparência' : 'diga como te chamar';
+      small.style.color = '';
+      small.removeAttribute('title');
+      return;
+    }
+    small.textContent = s.txt;
+    small.style.color = s.cor;
+    if (s.dica) small.title = s.dica; else small.removeAttribute('title');
+  }
   function uiRenderPerfil() {
     var foot = document.querySelector('.sidebar .sidebar-foot');
     if (!foot) return;
@@ -1843,6 +1895,7 @@
       + '<span class="tm-profile-txt"><b>' + escTxt(nome || 'Seu perfil') + '</b><small>' + (nome ? 'perfil e aparência' : 'diga como te chamar') + '</small></span>'
       + uiIco('ajustes');
     foot.insertBefore(btn, foot.firstChild);
+    uiAtualizaSyncPerfil();
   }
 
   function uiPerfil() {
@@ -1864,6 +1917,7 @@
       + '</div>'
       + '<div class="tm-lbl">Conta e dados</div>'
       + '<a class="tm-row" href="app.html#/sync"><span>↻ Conta, sincronização e backup</span><small>' + (conta && conta.email ? escTxt(conta.email) : 'entrar ou exportar') + ' ›</small></a>'
+      + (window.TrackerMedCopias ? '<button type="button" class="tm-row" data-copias><span>🛟 Cópias de segurança</span><small>automáticas, neste aparelho ›</small></button>' : '')
       + '<button type="button" class="tm-row danger" data-reset><span>🗑 Recomeçar do zero</span><small>apaga tudo, com confirmação dupla</small></button>'
       + '<div class="tm-modal-actions"><button type="button" class="tm-btn ghost" data-x>Fechar</button><button type="button" class="tm-btn" data-salvar>Salvar</button></div>',
       'Seu perfil');
@@ -1886,10 +1940,11 @@
       m.fechar();
     };
     el.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-tema],[data-reset],[data-salvar]') : null;
+      var t = e.target.closest ? e.target.closest('[data-tema],[data-reset],[data-salvar],[data-copias]') : null;
       if (!t) return;
       if (t.hasAttribute('data-tema')) { setMode(t.getAttribute('data-tema')); marcaTema(); }
       else if (t.hasAttribute('data-reset')) { m.fechar(); resetRun(); }
+      else if (t.hasAttribute('data-copias')) { m.fechar(); window.TrackerMedCopias.abrir(); }
       else if (t.hasAttribute('data-salvar')) salvar();
     });
     el.querySelector('#tmNome').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); salvar(); } });
@@ -2036,6 +2091,7 @@
     uiMobileNav();
     if (uiInit.feito) return;
     uiInit.feito = true;
+    ['tmsync', 'tmsync-pendentes', 'online', 'offline'].forEach(function (ev) { window.addEventListener(ev, uiAtualizaSyncPerfil); });
     document.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('[data-tm]') : null;
       if (!t) return;
