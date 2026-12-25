@@ -221,6 +221,12 @@
   .sheet .btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 16px; }
   .sheet .btns button { min-height: 48px; border-radius: 10px; background: rgba(250,240,238,0.08); border: 1px solid rgba(250,240,238,0.15); color: var(--paper); font: 600 11px 'Inter Tight', sans-serif; letter-spacing: 0.06em; text-transform: uppercase; }
   .sheet .btns .go { background: var(--acid); border-color: var(--acid); color: var(--ink); font-weight: 700; }
+  body.timer-open .sheet.resto { display: none; }
+  body.resto-open .sheet.resto { display: block; }
+  body.resto-open .fab { display: none; }
+  .sheet.resto p { margin: 10px 0 14px; font-size: 13px; line-height: 1.45; color: rgba(250,240,238,0.7); }
+  .sheet.resto .op { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 8px; border-radius: 10px; background: rgba(250,240,238,0.08); border: 1px solid rgba(250,240,238,0.15); color: var(--paper); font: 600 13px 'Inter Tight', sans-serif; text-decoration: none; }
+  .sheet.resto .op.go { background: var(--acid); border-color: var(--acid); color: var(--ink); font-weight: 700; }
 </style>
 <script defer src="theme.js"></script>
 <script defer src="pwa.js"></script>
@@ -267,6 +273,20 @@
     </div>
   </div>
 
+  <div class="sheet resto" id="restoSheet" role="dialog" aria-labelledby="rsT">
+    <div class="head">
+      <div>
+        <div class="kicker">Parou antes do planejado</div>
+        <div class="disc" id="rsT">Faltou tempo</div>
+      </div>
+      <button type="button" class="close" onclick="fecharResto()" aria-label="Fechar e deixar em aberto">×</button>
+    </div>
+    <p>O que você fez já está registrado. E o restante?</p>
+    <a class="op go" id="rsOutra" href="historico.html">Marcar outra etapa</a>
+    <button type="button" class="op" onclick="fecharResto()">Deixar em aberto</button>
+    <button type="button" class="op" id="rsFim">Encerrar assim</button>
+  </div>
+
 </div>
 
 <script>
@@ -290,7 +310,9 @@ function todayKey() { return dateKey(nowCuiaba()); }
 function weekKey(d) { return dateKey(startOfWeek(d)); }
 function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate()+n); return x; }
 function esc(s) { return String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-function getPlannedMin(b) { return b.minutos || Math.round((parseTime(b.fim)-parseTime(b.ini))*60) || 0; }
+// Etapa de uma sessão dividida vale o que o site reservou pra ela, mesmo 0 (o que
+// passou do planejado não aumenta o planejado).
+function getPlannedMin(b) { if ((b.etapaDe || b.dividida) && b.minutos != null) return b.minutos; return b.minutos || Math.round((parseTime(b.fim)-parseTime(b.ini))*60) || 0; }
 function getStudiedMin(b) { if (b.minutosFeitos != null) return b.minutosFeitos; return b.feito ? getPlannedMin(b) : 0; }
 function fmtHM(m) { return Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'); }
 function fmtRange(m) { const h = Math.floor(m/60), mm = m%60; return h > 0 ? h+'h'+String(mm).padStart(2,'0') : mm+'min'; }
@@ -325,13 +347,26 @@ function blocosDeHoje() {
   const plan = loadJSON(PLAN_KEY, {});
   const hoje = nowCuiaba();
   const wk = weekKey(hoje);
-  return { wk, blocos: (plan[wk] || []).filter(b => b.dia === hoje.getDay()) };
+  // `semEtapa`: raiz de uma sessão dividida que só guarda o plano (theme.js).
+  return { wk, blocos: (plan[wk] || []).filter(b => b.dia === hoje.getDay() && !b.semEtapa) };
+}
+// Sessões divididas em etapas: as contas são do motor da agenda (theme.js).
+const AGE = () => window.TrackerMedAgenda && window.TrackerMedAgenda.sessao ? window.TrackerMedAgenda : null;
+const sessaoDe = id => { const A = AGE(); return A ? A.sessao(id) : null; };
+// Quantas sessões há nesses blocos e quantas estão feitas: a dividida conta uma
+// vez, por mais etapas que tenha no dia.
+function contaSessoes(blocos) {
+  const A = AGE(), ie = A ? A.indice(loadJSON(PLAN_KEY, {})) : null, m = {};
+  blocos.forEach(b => { const s = ie ? A.sessaoIE(b.id, ie) : null; m[s ? s.id : b.id] = s ? s.fechada : !!b.feito; });
+  const l = Object.values(m);
+  return { n: l.length, feitas: l.filter(Boolean).length };
 }
 function resumoHoje() {
   const { blocos } = blocosDeHoje();
   const feitoMin = blocos.reduce((s, b) => s + getStudiedMin(b), 0);
   const planMin = blocos.reduce((s, b) => s + getPlannedMin(b), 0);
-  return { blocos, feitoMin, planMin, feitas: blocos.filter(b => b.feito).length };
+  const c = contaSessoes(blocos);
+  return { blocos, feitoMin, planMin, feitas: c.feitas, nSess: c.n };
 }
 function calcStreak() {
   const plan = loadJSON(PLAN_KEY, {});
@@ -371,7 +406,8 @@ function nomeBloco(b, discById) {
 function motivoBloco(b) {
   const isRev = b.tipo === 'revisao' || b.revisao;
   if (isRev) return 'revisão espaçada' + (b.revisaoOrdem ? ' · '+b.revisaoOrdem+'/'+(b.revisaoTotal || '?') : '');
-  return b.conteudo || '';
+  const A = AGE(), et = A ? A.rotuloEtapa(b.id) : '';
+  return [et, b.conteudo].filter(Boolean).join(' · ');
 }
 
 // ===== Telas ==================================================================
@@ -380,7 +416,7 @@ const screenEl = document.getElementById('screen');
 function renderHome() {
   const nome = localStorage.getItem(NOME_KEY) || '';
   const prova = loadJSON(PROVA_KEY, {});
-  const { feitoMin, planMin, blocos, feitas } = resumoHoje();
+  const { feitoMin, planMin, blocos, feitas, nSess } = resumoHoje();
   const streak = calcStreak();
 
   let provaHTML;
@@ -411,7 +447,7 @@ function renderHome() {
   }
 
   const hojeSub = blocos.length
-    ? `${feitas} de ${blocos.length} ${blocos.length === 1 ? 'sessão' : 'sessões'} · ${planMin > 0 ? Math.round(feitoMin/planMin*100) : 0}% da meta`
+    ? `${feitas} de ${nSess} ${nSess === 1 ? 'sessão' : 'sessões'} · ${planMin > 0 ? Math.round(feitoMin/planMin*100) : 0}% da meta`
     : 'nada planejado pra hoje';
 
   const atalhosExt = [
@@ -559,6 +595,26 @@ function renderDash() {
     </div>`;
 }
 
+// Sessões divididas com tempo que ainda não tem horário: dá pra continuar agora
+// (o tempo vira mais uma etapa) ou marcar quando.
+function abertasHTML(blocos, discById) {
+  const vistas = {};
+  return blocos.map(b => {
+    const s = sessaoDe(b.id);
+    if (!s || vistas[s.id] || !s.semHorarioMin) return '';
+    vistas[s.id] = 1;
+    return `<div class="sess">
+      <div style="min-width:0">
+        <div class="hora">sem horário</div>
+        <div class="nome">${esc(nomeBloco(s.b, discById))}</div>
+        <div class="motivo">falta ${fmtRange(s.semHorarioMin)} de ${fmtRange(s.previstoMin)} · <a href="historico.html?etapas=${encodeURIComponent(s.id)}" style="color:var(--cobalt);font-weight:600">marcar etapa</a></div>
+      </div>
+      <div class="right"><span class="mins">${s.semHorarioMin >= 60 ? fmtHM(s.semHorarioMin) : s.semHorarioMin+'min'}</span>
+        <button type="button" class="play" onclick="continuarSessao('${esc(s.id)}')" aria-label="Continuar a sessão no cronômetro">▶</button></div>
+    </div>`;
+  }).join('');
+}
+
 function renderHist() {
   const disc = loadJSON(DISC_KEY, []);
   const discById = Object.fromEntries(disc.map(d => [d.id, d]));
@@ -570,14 +626,19 @@ function renderHist() {
     ? `<div class="empty">Nada planejado pra hoje. <a href="plannerstudy.html">Planejar →</a><br>O botão <b>Estudar agora</b> abre um cronômetro de estudo extra.</div>`
     : blocos.slice().sort((a, b) => parseTime(a.ini)-parseTime(b.ini)).map(b => {
         const isRev = b.tipo === 'revisao' || b.revisao;
-        const planned = getPlannedMin(b);
+        const ses = isRev ? null : sessaoDe(b.id);
         const studied = getStudiedMin(b);
+        // Etapa: a barra é a dela; o que falta da sessão vai na linha de baixo.
+        const planned = ses ? (b.feito ? studied : AGE().duracao(b)) : getPlannedMin(b);
         const mins = b.feito || studied > 0 ? studied : planned;
         const pct = planned > 0 ? Math.min(100, Math.round(studied/planned*100)) : (b.feito ? 100 : 0);
         const over = b.feito && studied > planned;
         const motivo = b.feito
-          ? (over ? 'concluída · +'+fmtRange(studied-planned)+' além do planejado' : 'concluída')
+          ? (ses ? motivoBloco(b) : over ? 'concluída · +'+fmtRange(studied-planned)+' além do planejado' : 'concluída')
           : motivoBloco(b);
+        const rodape = ses
+          ? `sessão: ${fmtRange(ses.feitoMin)} de ${fmtRange(ses.previstoMin)}${ses.encerrada ? ' · encerrada' : ses.alemMin >= AGE().AG_TOL ? ' · +'+fmtRange(ses.alemMin) : ''}`
+          : `${studied}min de ${planned}min planejados`;
         return `<div class="sess ${isRev ? 'rev' : ''} ${b.feito ? 'done' : ''}">
           <div style="min-width:0">
             <div class="hora">${esc(b.ini || '')}${b.fim ? '—'+esc(b.fim) : ''}</div>
@@ -592,10 +653,10 @@ function renderHist() {
           </div>
           <div class="prog">
             <div class="bar"><i class="${b.feito ? 'ok' : ''}" style="width:${pct}%"></i></div>
-            <div class="lbl"><span>${studied}min de ${planned}min planejados</span><span>${pct}%</span></div>
+            <div class="lbl"><span>${rodape}</span><span>${pct}%</span></div>
           </div>
         </div>`;
-      }).join('');
+      }).join('') + abertasHTML(blocos, discById);
 
   const mapa = minutosPorDia();
   const hoje = nowCuiaba();
@@ -665,7 +726,7 @@ function syncStatusTxt() {
 function renderSync() {
   const disc = loadJSON(DISC_KEY, []);
   const erros = loadJSON(ERR_KEY, []);
-  const { blocos } = blocosDeHoje();
+  const nSess = contaSessoes(blocosDeHoje().blocos).n;
   const chaves = backupKeys();
   const S = window.TrackerMedSync;
   const st = S ? S.state() : 'carregando';
@@ -720,7 +781,7 @@ function renderSync() {
 
     <div class="card lg">
       <div class="kicker">Neste aparelho</div>
-      <div style="font-size:12.5px;color:var(--ink2);line-height:1.55;margin-top:8px">${disc.length} disciplina${disc.length !== 1 ? 's' : ''} · ${blocos.length} sess${blocos.length !== 1 ? 'ões' : 'ão'} hoje · ${erros.length} erro${erros.length !== 1 ? 's' : ''} no caderno · ${chaves.length} chaves de dados</div>
+      <div style="font-size:12.5px;color:var(--ink2);line-height:1.55;margin-top:8px">${disc.length} disciplina${disc.length !== 1 ? 's' : ''} · ${nSess} sess${nSess !== 1 ? 'ões' : 'ão'} hoje · ${erros.length} erro${erros.length !== 1 ? 's' : ''} no caderno · ${chaves.length} chaves de dados</div>
     </div>
 
     <div class="card lg">
@@ -947,9 +1008,19 @@ function startBloco(wk, blocoId) {
     blocoId, wk,
     nome: nomeBloco(b, discById),
     motivo: motivoBloco(b),
-    plannedMin: getPlannedMin(b),
+    plannedMin: sessaoDe(b.id) ? AGE().duracao(b) : getPlannedMin(b),
     startedAt: Date.now(), baseSec: 0
   };
+  saveTimer();
+  openSheet();
+}
+// Continua agora uma sessão que ficou em aberto: o tempo vira mais uma etapa.
+function continuarSessao(raizId) {
+  if (timer && elapsedSec() > 0 && !confirm('Já tem um cronômetro em andamento. Substituir?')) return;
+  const s = sessaoDe(raizId);
+  if (!s) return;
+  const discById = Object.fromEntries(loadJSON(DISC_KEY, []).map(d => [d.id, d]));
+  timer = { blocoId: null, etapaDe: s.id, wk: null, nome: nomeBloco(s.b, discById), motivo: 'continuação · ' + (s.b.conteudo || 'etapa ' + (s.etapas.length + 1)), plannedMin: s.semHorarioMin || s.faltaMin, startedAt: Date.now(), baseSec: 0 };
   saveTimer();
   openSheet();
 }
@@ -991,7 +1062,11 @@ function finishTimer() {
   if (!timer) return;
   const studied = Math.max(1, Math.floor(elapsedSec()/60));
   const plan = loadJSON(PLAN_KEY, {});
-  if (timer.blocoId) {
+  const raizId = finishEtapa(plan, studied);
+  if (raizId) {
+    // Sessão planejada parada antes do fim, ou etapa de uma sessão dividida.
+    saveJSON(PLAN_KEY, plan);
+  } else if (timer.blocoId) {
     // Sessão planejada: acumula o tempo e marca concluída (mesmo shape que o
     // Histórico grava: feito + minutosFeitos + data). Procura em todas as
     // semanas — o bloco pode ter sido movido.
@@ -1036,10 +1111,75 @@ function finishTimer() {
   saveTimer();
   hideSheet();
   route();
+  if (raizId) perguntarResto(raizId);
 }
+// Grava o tempo do cronômetro numa etapa, se for o caso, e devolve o id da
+// sessão (null: sessão comum, segue o caminho de sempre). Vale pra etapa já
+// marcada, pra continuação de uma sessão em aberto e pra sessão planejada que
+// parou antes do fim — essa vira etapa 1 e o restante fica em aberto.
+function finishEtapa(plan, studied) {
+  const A = AGE();
+  if (!A) return null;
+  const hoje = todayKey(), now = nowCuiaba();
+  const agoraH = now.getHours() + now.getMinutes()/60;
+  if (timer.etapaDe) {
+    if (!A.sessao(timer.etapaDe, plan)) return null;
+    const n = A.novaEtapa(plan, timer.etapaDe, { data: hoje, ini: toHHMM(Math.max(0, agoraH - studied/60)), fim: toHHMM(agoraH), feita: true, feitoMin: studied });
+    if (!n) return null;
+    A.ajustarSessao(plan, n.id);
+    return timer.etapaDe;
+  }
+  const f = timer.blocoId ? A.achar(plan, timer.blocoId) : null;
+  if (!f || !A.planejada(f.b)) return null;
+  const b = f.b, s = A.sessao(b.id, plan);
+  const total = (Number(b.minutosFeitos) || 0) + studied;
+  if (!s) {
+    if (getPlannedMin(b) - total < A.AG_TOL) return null;
+    if (!A.dividir(plan, b.id)) return null;
+  }
+  const ini = b.ini || toHHMM(Math.max(0, agoraH - total/60));
+  A.por(plan, b, hoje, ini, toHHMM(Math.min(23.98, parseTime(ini) + total/60)));
+  A.etapaFeita(b, { feitoMin: total, mods: [...new Set([...(b.modalidades || []), ...(b.modalidadesPrev || [])])], outra: b.modalidadeOutra || b.modalidadePrevOutra });
+  A.ajustarSessao(plan, b.id);
+  return s ? s.id : b.id;
+}
+// "Faltou 1h das 2h planejadas": o que fazer com o restante. Fechar sem escolher
+// deixa em aberto (nada se perde).
+function perguntarResto(raizId) {
+  const s = sessaoDe(raizId);
+  const el = document.getElementById('restoSheet');
+  if (!s || s.fechada || !el) return;
+  if (!s.semHorarioMin) {
+    const p = s.etapas.find(e => e.aberta), U = window.TrackerMedUI;
+    if (p && U && U.toast) U.toast(`${fmtRange(s.feitoMin)} de ${fmtRange(s.previstoMin)} cumpridas · próxima etapa ${p.data === todayKey() ? 'hoje' : p.data.slice(8, 10)+'/'+p.data.slice(5, 7)}${p.ini ? ' às '+p.ini : ''}`);
+    return;
+  }
+  document.getElementById('rsT').textContent = `Faltou ${fmtRange(s.semHorarioMin)} das ${fmtRange(s.previstoMin)} planejadas`;
+  document.getElementById('rsOutra').href = 'historico.html?etapas=' + encodeURIComponent(s.id);
+  document.getElementById('rsFim').textContent = `Encerrar com ${fmtRange(s.feitoMin)}`;
+  document.getElementById('rsFim').onclick = () => {
+    const A = AGE(), plan = A.lerPlano(), sairam = A.encerrarSessao(plan, s.id);
+    A.gravarPlano(plan);
+    A.tarefasParaRaiz(sairam, s.id);
+    fecharResto();
+    route();
+  };
+  document.body.classList.add('resto-open');
+}
+function fecharResto() { document.body.classList.remove('resto-open'); }
 function desmarcar(wk, blocoId) {
-  if (!confirm('Desmarcar esta sessão como concluída?')) return;
+  const ses = sessaoDe(blocoId);
+  if (!confirm(ses ? 'Reabrir esta etapa? O tempo registrado continua.' : 'Desmarcar esta sessão como concluída?')) return;
   const plan = loadJSON(PLAN_KEY, {});
+  if (ses) {
+    const A = AGE(), f = A.achar(plan, blocoId), r = A.achar(plan, ses.id);
+    if (f) f.b.feito = false;
+    if (r) delete r.b.sessaoEncerradaEm;
+    A.ajustarSessao(plan, blocoId);
+    saveJSON(PLAN_KEY, plan);
+    route();
+    return;
+  }
   let alvo = null;
   plan[wk] = (plan[wk] || []).map(b => {
     if (b.id !== blocoId) return b;

@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
-<script src="theme.js?v=16"></script>
+<script src="theme.js?v=17"></script>
 <style>
 .greet-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; margin-bottom: 36px; align-items: start; }
 .greet .kicker-sm { font-size: 11px; letter-spacing: 0.2em; color: var(--muted); font-weight: 700; text-transform: uppercase; }
@@ -415,7 +415,13 @@ function addDays(d,n) { const x=new Date(d); x.setDate(x.getDate()+n); return x;
 function fmtH(m) { const h=Math.floor(m/60), mm=m%60; return `${h}<span>h${String(mm).padStart(2,'0')}</span>`; }
 function fmtHrange(m) { const h=Math.floor(m/60), mm=m%60; return h>0 ? `${h}h${String(mm).padStart(2,'0')}` : `${mm}min`; }
 function esc(s) { return String(s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-function getPlannedMin(b) { return b.minutos || Math.round((parseTime(b.fim)-parseTime(b.ini))*60); }
+// Etapa de uma sessão dividida vale o que o site reservou pra ela, mesmo 0 (o que
+// passou do planejado não aumenta o planejado).
+function getPlannedMin(b) { if ((b.etapaDe || b.dividida) && b.minutos != null) return Number(b.minutos) || 0; return b.minutos || Math.round((parseTime(b.fim)-parseTime(b.ini))*60); }
+// Sessões divididas em etapas: as contas são do motor da agenda (theme.js).
+const AGE = window.TrackerMedAgenda && window.TrackerMedAgenda.sessaoIE ? window.TrackerMedAgenda : null;
+const indiceEtapas = plan => AGE ? AGE.indice(plan) : null;
+const sessaoDe = (b, ie) => ie ? AGE.sessaoIE(b.id, ie) : null;
 function getStudiedMin(b) {
   if (b.minutosFeitos != null) return b.minutosFeitos;
   return b.feito ? getPlannedMin(b) : 0;
@@ -552,13 +558,18 @@ function render() {
   }
 
   // Blocos de hoje
-  const blocosHoje = (plan[wk]||[]).filter(b => b.dia === hojeDia);
+  const ieHoje = indiceEtapas(plan);
+  const blocosHoje = (plan[wk]||[]).filter(b => b.dia === hojeDia && !b.semEtapa);
   const hojeMin = blocosHoje.reduce((s,b)=>s+getStudiedMin(b),0);
   const planMin = blocosHoje.reduce((s,b)=>s+getPlannedMin(b),0);
+  // Sessão dividida conta uma vez, por mais etapas que tenha hoje.
+  const sessHoje = {};
+  blocosHoje.forEach(b => { const s = sessaoDe(b, ieHoje); sessHoje[s ? s.id : b.id] = s ? s.fechada : !!b.feito; });
+  const nSessHoje = Object.keys(sessHoje).length, nFeitasHoje = Object.values(sessHoje).filter(Boolean).length;
   document.getElementById('kHoje').innerHTML = fmtH(hojeMin);
   const pctHoje = planMin > 0 ? Math.round(hojeMin/planMin*100) : 0;
   document.getElementById('kHojeSub').textContent = blocosHoje.length
-    ? `${blocosHoje.filter(b=>b.feito).length} de ${blocosHoje.length} sessões · ${pctHoje}% da meta${hojeMin>planMin?' · +'+fmtHrange(hojeMin-planMin):''}`
+    ? `${nFeitasHoje} de ${nSessHoje} sessões · ${pctHoje}% da meta${hojeMin>planMin?' · +'+fmtHrange(hojeMin-planMin):''}`
     : 'nada planejado pra hoje';
 
   // Meme do dia (kpi card)
@@ -668,15 +679,16 @@ function render() {
     const discById = Object.fromEntries(disc.map(d => [d.id, d]));
     tEl.innerHTML = blocosHoje.sort((a,b)=>parseTime(a.ini)-parseTime(b.ini)).slice(0,6).map(b => {
       const d = discById[b.discId];
-      const planned = getPlannedMin(b);
+      const et = ieHoje && AGE.rotuloEtapa(b.id, ieHoje);
+      const planned = et ? AGE.duracao(b) : getPlannedMin(b);
       const studied = getStudiedMin(b);
       const showMins = b.feito || studied > 0 ? studied : planned;
-      const over = b.feito && studied > planned;
+      const over = b.feito && !et && studied > planned;
       const h = Math.floor(showMins/60), m = showMins%60;
       const overTag = over ? ` <span style="color:#2E7D32;font-style:normal;font-size:11px;font-weight:700">+${fmtHrange(studied-planned)}</span>` : '';
       return `<div class="today-item ${b.feito?'done':''}">
         <div class="hora">${b.ini}—${b.fim}</div>
-        <div class="nome">${esc(d?d.nome:'Estudo')}</div>
+        <div class="nome">${esc(d?d.nome:'Estudo')}${et ? ` <small style="opacity:.65;font-size:11px">${esc(et)}</small>` : ''}</div>
         <div class="mins">${h>0?h+'h':''}${String(m).padStart(2,'0')}${overTag}</div>
       </div>`;
     }).join('');
@@ -884,6 +896,7 @@ function metricasDoPlan(planData, hoje) {
     min7:0, minPrev7:0, dias14:new Set(), diasEstudo:new Set(),
     semTotal:0, semBatidas:0
   };
+  const ie = indiceEtapas(planData), vistas = new Set();
   for (const wk in planData) {
     let wkPlan = 0, wkFeito = 0, temBloco = false;
     for (const b of (planData[wk] || [])) {
@@ -893,11 +906,26 @@ function metricasDoPlan(planData, hoje) {
       if (!date) continue;
       const pm = getPlannedMin(b), sm = getStudiedMin(b);
       temBloco = true;
-      m.blocosTotal++; m.planejadoTotal += pm; m.feitoTotal += sm;
+      // Sessão dividida em etapas conta uma vez, no dia em que foi planejada; é
+      // pendência se sobrou etapa (ou tempo sem horário) de um dia que já passou.
+      const s = sessaoDe(b, ie);
+      if (s && !vistas.has(s.id)) {
+        vistas.add(s.id);
+        m.blocosTotal++;
+        if (s.data <= hojeKey) {
+          m.blocosAteHoje++;
+          if (s.fechada) m.blocosFeitos++;
+          else if ((s.data < hojeKey && s.semHorarioMin > 0) || s.etapas.some(e => e.aberta && e.data < hojeKey)) m.atrasados++;
+        }
+      }
+      if (!s) m.blocosTotal++;
+      m.planejadoTotal += pm; m.feitoTotal += sm;
       wkPlan += pm; wkFeito += sm;
       if (date <= hojeKey) {
-        m.blocosAteHoje++; m.planejadoAteHoje += pm; m.feitoAteHoje += sm;
-        if (b.feito) m.blocosFeitos++;
+        if (!s) m.blocosAteHoje++;
+        m.planejadoAteHoje += pm; m.feitoAteHoje += sm;
+        if (s) { /* contada acima */ }
+        else if (b.feito) m.blocosFeitos++;
         else if (date < hojeKey && sm < pm) m.atrasados++;
         if (sm > 0) { m.diasEstudo.add(date); if (date >= ini14) m.dias14.add(date); }
         if (date >= ini7) m.min7 += sm;

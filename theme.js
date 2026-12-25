@@ -934,6 +934,9 @@
   // estudados = minutosFeitos (ou o planejado, se marcado feito sem registro).
   function matPlannedMin(b) {
     if (!b) return 0;
+    // Etapa de uma sessão dividida: vale o que o site reservou pra ela, mesmo 0
+    // (o que passou do planejado não aumenta o planejado).
+    if ((b.etapaDe || b.dividida) && b.minutos != null) return Math.max(0, Math.round(matNum0(b.minutos)));
     if (matNum0(b.minutos) > 0) return Math.round(matNum0(b.minutos));
     var mi = matHHMMtoMin(b.ini), mf = matHHMMtoMin(b.fim);
     if (!isNaN(mi) && !isNaN(mf)) return Math.max(0, Math.round(mf - mi));
@@ -1500,7 +1503,7 @@
   }
   function agPlanejado(b) {
     var m = parseInt(b && b.minutos, 10);
-    if (m > 0) return m;
+    if (m > 0 || (m === 0 && (b.etapaDe || b.dividida))) return m;
     var a = agMin(b && b.ini), z = agMin(b && b.fim);
     return (isFinite(a) && isFinite(z) && z > a) ? z - a : 0;
   }
@@ -1557,7 +1560,7 @@
     if (p && p.data) return p;
     return {
       data: agDataBloco(wk, b), ini: b.horaEstimada ? '' : (b.ini || ''), fim: b.horaEstimada ? '' : (b.fim || ''),
-      minutos: agPlanejado(b), conteudo: b.conteudo || '', conteudoId: b.conteudoId || null, topicoId: b.topicoId || null,
+      minutos: b.etapaDe ? agDur(b) : agPlanejado(b), conteudo: b.conteudo || '', conteudoId: b.conteudoId || null, topicoId: b.topicoId || null,
       discId: b.discId || null, matNome: b.matNome || null
     };
   }
@@ -1573,6 +1576,351 @@
     ['ini', 'fim', 'conteudo', 'conteudoId', 'topicoId', 'discId', 'matNome'].forEach(function (k) { if (p[k]) out[k] = p[k]; });
     if (out.data) b.previsto = out;
     return b;
+  }
+
+  // ---- Sessão dividida em etapas ------------------------------------------
+  // Uma sessão planejada pode ser cumprida em pedaços (parou no meio e deixou o
+  // resto pra mais tarde): cada pedaço é uma ETAPA, com dia, horário, tempo e
+  // atividade próprios, e o planejado continua um só.
+  //   etapa 1 = o próprio bloco planejado (raiz), que ganha `dividida: true` e
+  //             tem o plano da sessão inteira guardado em `previsto`;
+  //   demais  = blocos comuns de estudo com `etapaDe: <id da raiz>`.
+  // A ligação mora na etapa, não numa lista na raiz: na sincronização cada bloco
+  // é um registro, então registrar a etapa 1 num aparelho e a 2 no outro não
+  // sobrescreve nada. O tempo estudado é o de cada bloco (como sempre): somar os
+  // blocos dá o total, uma vez só.
+  // Outros campos: `modalidadesPrev`/`modalidadePrevOutra` (o que pretende fazer
+  // numa etapa ainda não feita), `sessaoEncerradaEm` na raiz (encerrada sem
+  // cumprir tudo) e `semEtapa` na raiz (a etapa 1 foi apagada ou foi pra outro
+  // dia: ela só guarda o plano, com tempo zero, e não aparece nas listas).
+  // `minutos` (reservado) das etapas é ajustado pra que a soma da sessão seja o
+  // planejado: o que falta e ainda não tem horário fica na última etapa feita.
+  // Sessão sem esses campos é uma etapa só: nada muda pras antigas.
+  var AG_TOL = 5;   // diferença (min) que não conta como "faltou"
+
+  function agIndiceEtapas(blocos) {
+    var ie = { id: {}, filhos: {} };
+    (blocos || []).forEach(function (x) { if (x && x.b && x.b.id) ie.id[x.b.id] = x; });
+    (blocos || []).forEach(function (x) {
+      var r = x && x.b ? agRaizX(x, ie) : null;
+      if (r) (ie.filhos[r.b.id] = ie.filhos[r.b.id] || []).push(x);
+    });
+    return ie;
+  }
+  // A raiz de uma etapa (null se não é etapa ou se a sessão original sumiu —
+  // aí ela segue como uma sessão comum). A continuação do "Reagendar" de antes
+  // das etapas (`reagendadoDe`) também vale como etapa quando ficou no mesmo
+  // dia do original: senão o previsto do dia contaria o restante duas vezes.
+  function agRaizX(x, ie) {
+    var r = null, y = x;
+    for (var i = 0; i < 8; i++) {
+      var pai = ie.id[y.b.etapaDe || y.b.reagendadoDe];
+      if (!pai || pai === y || pai === x || !agPlanejada(pai.b) || !agPlanejada(y.b)) break;
+      if (!y.b.etapaDe && (!(pai.b.previsto && pai.b.previsto.data) || agDataBloco(y.wk, y.b) !== pai.b.previsto.data)) break;
+      r = y = pai;
+    }
+    return r;
+  }
+  function agIE(ctx) { return ctx._ie || (ctx._ie = agIndiceEtapas(ctx.blocos)); }
+  function agPlanoIE(plan) {
+    var l = [];
+    Object.keys(plan || {}).forEach(function (wk) { if (Array.isArray(plan[wk])) plan[wk].forEach(function (b) { if (b && b.id) l.push({ wk: wk, b: b }); }); });
+    return agIndiceEtapas(l);
+  }
+  function agDur(b) {
+    var a = agMin(b.ini), z = agMin(b.fim);
+    return (isFinite(a) && isFinite(z) && z > a) ? z - a : agPlanejado(b);
+  }
+  // A sessão a que o bloco pertence, com as etapas em ordem e as contas:
+  //   { id, wk, b (raiz), data, ini, fim, conteudo, previstoMin, feitoMin,
+  //     marcadoMin, semHorarioMin, faltaMin, alemMin, encerrada, fechada,
+  //     etapas: [{ n, id, wk, b, data, dia, ini, fim, dur, feitoMin, feito, aberta, movida }] }
+  // null pra sessão que não foi dividida.
+  function agSessao(id, ie) {
+    var x = ie.id[id];
+    if (!x) return null;
+    var r = agRaizX(x, ie) || x, filhos = ie.filhos[r.b.id] || [];
+    if (!agPlanejada(r.b) || (!r.b.dividida && !filhos.length)) return null;
+    var p = agPrevistoDe(r.wk, r.b);
+    var etapas = [r].concat(filhos).filter(function (y) { return !y.b.semEtapa; }).map(function (y) {
+      var b = y.b, feitoMin = agFeitoMin(b), movida = !b.feito && !!b.transferidoPara, data = agDataBloco(y.wk, b);
+      // `dia`: o dia em que a etapa conta nos afazeres. A etapa 1 fica no dia da
+      // sessão; as outras, no dia em que foram marcadas.
+      return { id: b.id, wk: y.wk, b: b, raiz: y === r, data: data, dia: y === r ? p.data : (agPrevistoDe(y.wk, b).data || data),
+               ini: b.horaEstimada ? '' : (b.ini || ''), fim: b.horaEstimada ? '' : (b.fim || ''),
+               dur: agDur(b), feitoMin: feitoMin, feito: !!b.feito, movida: movida, aberta: !b.feito && !movida };
+    });
+    etapas.sort(function (a, b) {
+      // Etapa registrada sem horário (o do bloco é só um lugar na grade) vai
+      // depois das que têm, na ordem em que foi lançada.
+      return String(a.data).localeCompare(String(b.data)) || ((a.b.horaEstimada ? 1 : 0) - (b.b.horaEstimada ? 1 : 0))
+        || (a.b.horaEstimada ? String(a.b.criadoEm || '').localeCompare(String(b.b.criadoEm || '')) : (agMin(a.b.ini) || 0) - (agMin(b.b.ini) || 0)) || (a.raiz ? -1 : b.raiz ? 1 : 0);
+    });
+    var s = { id: r.b.id, wk: r.wk, b: r.b, prev: p, data: p.data, ini: p.ini || '', fim: p.fim || '', conteudo: p.conteudo || '', previstoMin: p.minutos || 0,
+              feitoMin: 0, marcadoMin: 0, etapas: etapas, encerrada: !!r.b.sessaoEncerradaEm };
+    var abertas = 0;
+    etapas.forEach(function (e, i) {
+      e.n = i + 1;
+      s.feitoMin += e.feitoMin;
+      if (!e.feito) s.marcadoMin += Math.max(0, e.dur - e.feitoMin);
+      if (e.aberta) abertas++;
+    });
+    s.faltaMin = Math.max(0, s.previstoMin - s.feitoMin);
+    s.alemMin = Math.max(0, s.feitoMin - s.previstoMin);
+    s.semHorarioMin = s.encerrada ? 0 : Math.max(0, s.previstoMin - s.feitoMin - s.marcadoMin);
+    if (s.semHorarioMin < AG_TOL) s.semHorarioMin = 0;
+    s.fechada = s.encerrada || (!abertas && !s.semHorarioMin && s.feitoMin > 0 && !etapas.some(function (e) { return e.movida; }));
+    return s;
+  }
+  function agSessaoDe(id, plan) { return agSessao(id, agPlanoIE(plan || agLerPlano())); }
+  function agLerPlano() { var p = jparse(lsGet(AG_PLAN), {}); return p && typeof p === 'object' && !Array.isArray(p) ? p : {}; }
+  function agGravarPlano(p) { lsSet(AG_PLAN, JSON.stringify(p)); agAvisar(); }
+
+  // As funções abaixo mexem no objeto do plano recebido (quem chama grava).
+  function agAchar(plan, id) {
+    var wks = Object.keys(plan);
+    for (var i = 0; i < wks.length; i++) {
+      var arr = plan[wks[i]] || [];
+      for (var j = 0; j < arr.length; j++) if (arr[j] && arr[j].id === id) return { wk: wks[i], i: j, b: arr[j] };
+    }
+    return null;
+  }
+  function agTirar(plan, id) { var f = agAchar(plan, id); if (f) plan[f.wk].splice(f.i, 1); return f; }
+  // Põe o bloco num dia (e na semana certa) com o horário dado.
+  function agPor(plan, b, data, ini, fim) {
+    agTirar(plan, b.id);
+    var wk = agSemana(data);
+    b.data = data; b.dia = agParse(data).getDay();
+    if (ini) b.ini = ini;
+    if (fim) b.fim = fim;
+    if (!Array.isArray(plan[wk])) plan[wk] = [];
+    plan[wk].push(b);
+    return b;
+  }
+  // id da sessão (raiz) de um bloco; o próprio, se não é etapa de outra.
+  function agRaizId(plan, id) {
+    var ie = agPlanoIE(plan), x = ie.id[id], r = x ? agRaizX(x, ie) : null;
+    return r ? r.b.id : id;
+  }
+  // Marca a sessão como dividida (e congela o plano dela). Devolve a raiz.
+  // Etapa cuja sessão original sumiu vira ela mesma uma sessão.
+  function agDividir(plan, id) {
+    var f = agAchar(plan, agRaizId(plan, id));
+    if (!f || !agPlanejada(f.b) || (!f.b.feito && f.b.transferidoPara)) return null;
+    delete f.b.etapaDe;
+    if (!f.b.dividida) {
+      agGarantirPrevisto(f.b, f.wk, true);
+      f.b.dividida = true;
+    }
+    return f.b;
+  }
+  function agMods(b, mods, outra, campo, campoOutra) {
+    var l = (mods || []).filter(function (k) { return AG_MOD[k]; });
+    if (l.length) b[campo] = l; else delete b[campo];
+    if (l.indexOf('outro') >= 0 && outra) b[campoOutra] = outra; else delete b[campoOutra];
+  }
+  // Etapa nova de uma sessão. e = { data, ini, fim, feita?, feitoMin?, mods?, outra? }
+  function agNovaEtapa(plan, raizId, e) {
+    var r = agDividir(plan, raizId);
+    if (!r) return null;
+    delete r.sessaoEncerradaEm;
+    var b = { id: agUid(), tipo: 'estudo', etapaDe: r.id, discId: r.discId || null, conteudo: r.conteudo || '', conteudoId: r.conteudoId || null, topicoId: r.topicoId || null,
+              feito: false, auto: false, manual: true, criadoEm: new Date().toISOString() };
+    if (r.matNome) b.matNome = r.matNome;
+    if (!b.conteudo && r.previsto && r.previsto.conteudo) { b.conteudo = r.previsto.conteudo; b.conteudoId = r.previsto.conteudoId || null; b.topicoId = r.previsto.topicoId || null; }
+    agPor(plan, b, e.data, e.ini, e.fim);
+    b.minutos = agDur(b);
+    if (e.feita) agEtapaFeita(b, e);
+    else agMods(b, e.mods, e.outra, 'modalidadesPrev', 'modalidadePrevOutra');
+    return b;
+  }
+  function agEtapaFeita(b, e) {
+    b.feito = true;
+    b.minutosFeitos = e.feitoMin > 0 ? Math.round(e.feitoMin) : agDur(b);
+    b.encerradoEm = new Date().toISOString();
+    agMods(b, (e.mods || []).filter(function (k) { return AG_MOD[k] && !AG_MOD[k].q; }), e.outra, 'modalidades', 'modalidadeOutra');
+    delete b.modalidadesPrev; delete b.modalidadePrevOutra; delete b.horaEstimada;
+  }
+  // Tira a etapa 1 da raiz, que passa a só guardar o plano da sessão.
+  function agEsvaziarRaiz(plan, r) {
+    var p = r.previsto || {};
+    ['modalidades', 'modalidadeOutra', 'modalidadesPrev', 'modalidadePrevOutra', 'notas', 'recurso', 'encerradoEm', 'horaEstimada', 'horarioManual', 'transferidoPara', 'transferidoEm', 'reagendadoPara', 'revisar'].forEach(function (k) { delete r[k]; });
+    r.materialId = null;
+    r.feito = false; r.minutosFeitos = 0; r.minutos = 0; r.semEtapa = true;
+    var ini = p.ini || r.ini || '00:00';
+    agPor(plan, r, p.data || r.data, ini, ini);
+  }
+  // Move (ou muda o horário de) uma etapa. A etapa 1 ainda não feita que vai pra
+  // outro dia vira uma etapa própria: o plano da sessão fica no dia original.
+  // `semAjuste`: quem chama ainda vai mexer em outras etapas e ajusta no fim.
+  function agMoverEtapa(plan, id, data, ini, fim, semAjuste) {
+    var f = agAchar(plan, id);
+    if (!f) return null;
+    var b = f.b, r = b.dividida ? b : null;
+    if (r && !b.feito && !agFeitoMin(b) && r.previsto && r.previsto.data && r.previsto.data !== data) {
+      var nova = agNovaEtapa(plan, r.id, { data: data, ini: ini, fim: fim, mods: b.modalidadesPrev, outra: b.modalidadePrevOutra });
+      if (b.materialId) nova.materialId = b.materialId;
+      agEsvaziarRaiz(plan, r);
+      b = nova;
+    } else {
+      agPor(plan, b, data, ini, fim);
+      delete b.horaEstimada;
+      if (!b.feito && !r && !agFeitoMin(b)) delete b.previsto;
+    }
+    if (!semAjuste) agAjustar(plan, b.id);
+    return b;
+  }
+  // Arruma a sessão depois de uma mudança: reservado das etapas somando o
+  // planejado, e sessão sem etapa nenhuma (volta ao plano original) ou só com a
+  // primeira, por fazer e do tamanho do plano, deixa de ser dividida.
+  function agAjustar(plan, id) {
+    var s = agSessao(id, agPlanoIE(plan));
+    if (!s) return null;
+    var r = s.b;
+    var unica = s.etapas.length === 1 ? s.etapas[0] : null;
+    if (!s.etapas.length || (unica && unica.raiz && !unica.feito && !unica.feitoMin && !s.semHorarioMin)) {
+      agDesfazerDivisao(plan, r, !unica);
+      return null;
+    }
+    if (r.semEtapa) { r.minutos = 0; r.minutosFeitos = 0; }
+    var saldo = s.previstoMin, sobra = Math.max(0, s.previstoMin - s.feitoMin - s.marcadoMin), ultima = null;
+    s.etapas.forEach(function (e) {
+      e.res = e.dur;
+      if (!e.feito) return;
+      e.res = Math.min(e.feitoMin, saldo);
+      saldo -= e.res; ultima = e;
+    });
+    ultima = ultima || s.etapas.filter(function (e) { return e.raiz; })[0] || s.etapas[0];
+    s.etapas.forEach(function (e) {
+      if (e.movida) return;
+      var m = e.res + (e === ultima ? sobra : 0);
+      if (e.b.minutos !== m) e.b.minutos = m;
+      if (e.feito && e.b.minutosFeitos == null) e.b.minutosFeitos = e.feitoMin;
+    });
+    return s;
+  }
+  function agDesfazerDivisao(plan, r, restaurar) {
+    var p = r.previsto;
+    ['dividida', 'semEtapa', 'sessaoEncerradaEm', 'minutosFeitos', 'modalidadesPrev', 'modalidadePrevOutra', 'encerradoEm', 'horarioManual'].forEach(function (k) { delete r[k]; });
+    r.feito = false;
+    if (!restaurar) { r.minutos = agDur(r); delete r.previsto; return; }
+    if (p && p.data) {
+      if (p.minutos) r.minutos = p.minutos; else delete r.minutos;
+      if (p.conteudo) { r.conteudo = p.conteudo; r.conteudoId = p.conteudoId || null; r.topicoId = p.topicoId || null; }
+      agPor(plan, r, p.data, p.ini || r.ini, p.fim || r.fim);
+      if (!p.ini) r.horaEstimada = true;
+      delete r.previsto;
+    }
+  }
+  // Apaga uma etapa: só ela sai; o tempo dela volta a faltar.
+  function agApagarEtapa(plan, id, semAjuste) {
+    var f = agAchar(plan, id);
+    if (!f) return false;
+    var raizId = agRaizId(plan, id);
+    agDividir(plan, raizId);
+    if (raizId !== id) agTirar(plan, id); else agEsvaziarRaiz(plan, f.b);
+    var r = agAchar(plan, raizId), s = agSessao(raizId, agPlanoIE(plan));
+    if (r && s && !s.feitoMin) delete r.b.sessaoEncerradaEm;
+    if (!semAjuste) agAjustar(plan, raizId);
+    return true;
+  }
+  // Encerra a sessão com o que foi feito: as etapas marcadas e não começadas
+  // saem da agenda. Devolve os ids que saíram.
+  function agEncerrarSessao(plan, id) {
+    var r = agDividir(plan, id);
+    if (!r) return [];
+    var s = agSessao(r.id, agPlanoIE(plan)), sairam = [];
+    s.etapas.forEach(function (e) {
+      if (!e.aberta) return;
+      if (e.feitoMin > 0) { e.b.feito = true; return; }
+      sairam.push(e.id);
+      if (e.raiz) agEsvaziarRaiz(plan, r); else agTirar(plan, e.id);
+    });
+    r.sessaoEncerradaEm = new Date().toISOString();
+    agAjustar(plan, r.id);
+    return sairam;
+  }
+  // Reabre: sem o que falta, a última etapa volta a ficar em aberto (o tempo fica).
+  function agReabrirSessao(plan, id) {
+    var s = agSessao(id, agPlanoIE(plan));
+    if (!s) return false;
+    delete s.b.sessaoEncerradaEm;
+    s = agSessao(id, agPlanoIE(plan));
+    if (s.fechada) { var u = s.etapas[s.etapas.length - 1]; u.b.feito = false; if (u.b.minutosFeitos == null) u.b.minutosFeitos = u.feitoMin; }
+    agAjustar(plan, s.id);
+    return true;
+  }
+  // Traz pra um dia o que ficou sem fazer: etapas marcadas (mudam de dia, sem
+  // perder a ligação) e o tempo que ainda não tinha horário (vira etapa).
+  //   o = { etapas: [ids], semHorario: [ids de raiz] } → { n, cursor }
+  function agTrazerEtapas(plan, o, destino, cursor) {
+    var n = 0, ultima = {};   // última etapa trazida de cada sessão: { b, fim }
+    function vaga(dur) {
+      dur = Math.max(AG_TOL, Math.min(dur, 24 * 60 - 1));
+      var ini = Math.max(0, Math.min(cursor, 24 * 60 - 1 - dur));
+      cursor = ini + dur;
+      return { ini: agHHMM(ini), fim: agHHMM(ini + dur) };
+    }
+    (o.etapas || []).forEach(function (id) {
+      var f = agAchar(plan, id);
+      if (!f || f.b.feito) return;
+      var b = f.b, feitoMin = agFeitoMin(b), falta = agDur(b) - feitoMin, raizId = agRaizId(plan, id);
+      if (falta <= 0) { b.feito = true; agAjustar(plan, raizId); return; }
+      var v = vaga(falta);
+      if (feitoMin > 0) {
+        b.feito = true;
+        b = agNovaEtapa(plan, raizId, { data: destino, ini: v.ini, fim: v.fim, mods: b.modalidadesPrev, outra: b.modalidadePrevOutra });
+        agAjustar(plan, raizId);
+      } else b = agMoverEtapa(plan, id, destino, v.ini, v.fim);
+      ultima[raizId] = { b: b, fim: cursor };
+      n++;
+    });
+    (o.semHorario || []).forEach(function (id) {
+      var s = agSessao(id, agPlanoIE(plan));
+      if (!s || s.fechada || !s.semHorarioMin) return;
+      var u = ultima[id], v = vaga(s.semHorarioMin);
+      // Logo depois de uma etapa da mesma sessão: é a mesma etapa, mais comprida.
+      if (u && agMin(v.ini) === u.fim) u.b.fim = v.fim;
+      else { agNovaEtapa(plan, id, { data: destino, ini: v.ini, fim: v.fim }); n++; }
+      agAjustar(plan, id);
+    });
+    return { n: n, cursor: cursor };
+  }
+  // O que ficou por fazer antes de `hoje` nas sessões divididas (pra
+  // transferência do Planejamento): uma linha por sessão.
+  function agEtapasPendentes(plan, hoje, dispensados) {
+    var ie = agPlanoIE(plan), out = [], vistos = {};
+    dispensados = dispensados || {};
+    Object.keys(ie.id).forEach(function (id) {
+      var s = agSessao(id, ie);
+      if (!s || vistos[s.id]) return;
+      vistos[s.id] = 1;
+      if (s.fechada) return;
+      var ab = s.etapas.filter(function (e) { return e.aberta && e.data < hoje && !dispensados[e.id] && e.dur > e.feitoMin; });
+      var semH = s.data < hoje && !dispensados[s.id] ? s.semHorarioMin : 0;
+      var falta = ab.reduce(function (t, e) { return t + e.dur - e.feitoMin; }, 0) + semH;
+      if (falta > 0) out.push({ sessao: s, data: s.data, faltaMin: falta, etapas: ab.map(function (e) { return e.id; }), semHorario: semH ? [s.id] : [] });
+    });
+    return out;
+  }
+  // 'etapa 2 de 3' ('etapa 1', se por enquanto só há uma) de um bloco, dado o plano a que ele pertence ('' se não é).
+  function agRotuloEtapa(id, plan) {
+    var s = agSessao(id, plan && plan.filhos ? plan : agPlanoIE(plan || agLerPlano()));
+    if (!s) return '';
+    var e = s.etapas.filter(function (y) { return y.id === id; })[0];
+    return e ? 'etapa ' + e.n + (s.etapas.length > 1 ? ' de ' + s.etapas.length : '') : '';
+  }
+  // Tarefas ligadas a etapas que saíram passam pra sessão (não ficam órfãs).
+  function agTarefasParaRaiz(ids, raizId) {
+    var set = {}, mudou = false;
+    (ids || []).forEach(function (id) { if (id !== raizId) set[id] = 1; });
+    var arr = tarLoad();
+    arr.forEach(function (t) {
+      if (!t.vinculo || !set[t.vinculo.blocoId]) return;
+      t.vinculo = Object.assign({}, t.vinculo, { blocoId: raizId });
+      mudou = true;
+    });
+    if (mudou) tarSave(arr);
   }
 
   // Tudo o que as contas de um dia precisam, lido uma vez.
@@ -1670,26 +2018,59 @@
     });
     return out;
   }
+  // Sessão dividida do bloco (null se não foi dividida). Guardada no contexto.
+  function agSess(id, ctx) {
+    var ie = agIE(ctx), x = ie.id[id];
+    if (!x) return null;
+    var r = agRaizX(x, ie) || x, c = ctx._sess || (ctx._sess = {});
+    if (!(r.b.id in c)) c[r.b.id] = agSessao(r.b.id, ie);
+    return c[r.b.id];
+  }
+  // `faltaMin`: quanto deste bloco ainda está por fazer no dia dele. Na sessão
+  // dividida a raiz responde também pelo tempo que ficou sem horário.
   function agBlocoInfo(x, ctx) {
-    var b = x.b;
-    return { id: b.id, wk: x.wk, b: b, prev: agPlanejada(b) ? agPrevistoDe(x.wk, b) : null, data: x.data,
+    var b = x.b, s = agPlanejada(b) ? agSess(b.id, ctx) : null, e = null;
+    if (s) e = s.etapas.filter(function (y) { return y.id === b.id; })[0] || null;
+    var bi = { id: b.id, wk: x.wk, b: b, prev: agPlanejada(b) ? agPrevistoDe(x.wk, b) : null, data: x.data,
              feitoMin: agFeitoMin(b), feito: !!b.feito, transferido: !b.feito && !!b.transferidoPara,
-             sims: ctx.simsPorBloco[b.id] || [] };
+             sims: ctx.simsPorBloco[b.id] || [], sessao: s, etapa: e, raiz: !!s && s.id === b.id };
+    if (s) {
+      bi.transferido = !!(e && e.movida);
+      bi.faltaMin = s.fechada ? 0 : ((e && e.aberta ? Math.max(0, e.dur - e.feitoMin) : 0) + (bi.raiz ? s.semHorarioMin : 0));
+      bi.aberto = !s.fechada && ((e && e.aberta) || (bi.raiz && s.semHorarioMin > 0));
+    } else {
+      bi.aberto = !bi.feito && !bi.transferido;
+      bi.faltaMin = bi.aberto && bi.prev ? Math.max(0, (bi.prev.minutos || 0) - bi.feitoMin) : 0;
+    }
+    return bi;
   }
   function agItemEstudo(gr, D, ctx) {
     var blocos = gr.est.map(function (x) { return agBlocoInfo(x, ctx); })
       .sort(function (a, b) { return (agMin(a.prev.ini) || 0) - (agMin(b.prev.ini) || 0); });
-    var previstoMin = 0, feitoMin = 0, abertos = 0, feitos = 0;
+    // Sessão dividida: as etapas do dia dela somam no realizado, mas o previsto
+    // é só o plano original. A que foi pra outro dia conta lá (com o tempo
+    // dela), e aqui aparece como parte da sessão.
+    var previstoMin = 0, feitoMin = 0, abertos = 0, feitos = 0, adiados = 0, feitoOutroDia = 0, sessoes = [], nSessoes = 0;
     blocos.forEach(function (bi) {
-      previstoMin += bi.prev.minutos || 0;
+      var s = bi.sessao, dela = !!s && !bi.raiz && s.data === D;
+      if (!dela) { previstoMin += bi.prev.minutos || 0; nSessoes++; }
       feitoMin += bi.feitoMin;
-      if (bi.feito) feitos++; else if (!bi.transferido) abertos++;
+      if (bi.aberto) abertos++; else if (bi.feito && !bi.b.semEtapa) feitos++;
+      if (s && bi.raiz) {
+        sessoes.push(s);
+        s.etapas.forEach(function (e) {
+          if (e.dia === D) return;
+          feitoOutroDia += e.feitoMin;
+          if (e.aberta) adiados++;
+        });
+        if (s.fechada) feitos++;
+      }
     });
-    var estado = abertos ? (feitoMin > 0 ? 'parcial' : 'pendente') : (feitos ? 'feito' : 'transferido');
+    var estado = abertos ? (feitoMin > 0 ? 'parcial' : 'pendente') : adiados ? (feitos ? 'parcial' : 'transferido') : (feitos ? 'feito' : 'transferido');
     var extrasMin = gr.extras.reduce(function (s, x) { return s + agFeitoMin(x.b); }, 0);
     return { id: agIdDe(D, 'e', gr.key), auto: true, tipo: 'estudo', data: D, key: gr.key, discId: gr.discId, matNome: gr.matNome, nome: gr.nome,
              texto: 'Estudo de ' + gr.nome, estado: estado, feito: estado === 'feito', previstoMin: previstoMin, feitoMin: feitoMin,
-             livre: false, blocos: blocos, extras: gr.extras.map(function (x) { return agBlocoInfo(x, ctx); }), extrasMin: extrasMin };
+             feitoOutroDiaMin: feitoOutroDia, sessoes: sessoes, nSessoes: nSessoes, aberto: abertos > 0, livre: false, blocos: blocos, extras: gr.extras.map(function (x) { return agBlocoInfo(x, ctx); }), extrasMin: extrasMin };
   }
   function agItemRevisao(gr, D, ctx) {
     var livre = !gr.prog.length;
@@ -1720,10 +2101,7 @@
       var dk = agMaisDias(D, -i);
       agDoDia(dk, ctx).forEach(function (it) {
         if (it.feito || it.estado === 'transferido' || it.livre) return;
-        if (it.tipo === 'estudo') {
-          var abertos = it.blocos.filter(function (bi) { return !bi.feito && !bi.transferido && !ctx.pendDisp[bi.id] && (bi.prev.minutos || 0) > bi.feitoMin; });
-          if (!abertos.length) return;
-        }
+        if (it.tipo === 'estudo' && !it.blocos.some(function (bi) { return bi.aberto && !ctx.pendDisp[bi.id] && bi.faltaMin > 0; })) return;
         out.push(it);
       });
     }
@@ -1751,6 +2129,8 @@
   // original fica no dia dela, marcada como transferida, e uma nova (só com o
   // que faltava) entra no dia de destino, depois da última sessão (ou às 19h).
   // Nada é contado duas vezes. Devolve quantas sessões foram transferidas.
+  // Sessão dividida em etapas não vira outra sessão: a etapa que faltou muda de
+  // dia (ou o tempo sem horário ganha uma) e segue ligada ao mesmo plano.
   function agTransferir(item, destino) {
     if (!item || item.tipo !== 'estudo' || !destino) return 0;
     var plan = jparse(lsGet(AG_PLAN), {});
@@ -1768,9 +2148,16 @@
       });
     });
     if (fimMax >= 0) cursor = Math.max(7 * 60, fimMax);
-    var ids = {};
-    item.blocos.forEach(function (bi) { if (!bi.feito && !bi.transferido && !pendDisp[bi.id]) ids[bi.id] = 1; });
-    var n = 0, agora = new Date().toISOString();
+    var ids = {}, et = { etapas: [], semHorario: [] };
+    item.blocos.forEach(function (bi) {
+      if (!bi.aberto || pendDisp[bi.id]) return;
+      if (!bi.sessao) { ids[bi.id] = 1; return; }
+      if (bi.etapa && bi.etapa.aberta) et.etapas.push(bi.id);
+      if (bi.raiz && bi.sessao.semHorarioMin > 0) et.semHorario.push(bi.id);
+    });
+    var tr = agTrazerEtapas(plan, et, destino, cursor);
+    cursor = tr.cursor;
+    var n = tr.n, agora = new Date().toISOString();
     if (!Array.isArray(plan[wkT])) plan[wkT] = [];
     var novos = [];
     Object.keys(plan).forEach(function (wk) {
@@ -1804,7 +2191,7 @@
     if (!item || item.tipo !== 'estudo') return;
     var l = jparse(lsGet(AG_PEND), []);
     if (!Array.isArray(l)) l = [];
-    item.blocos.forEach(function (bi) { if (!bi.feito && !bi.transferido && l.indexOf(bi.id) < 0) l.push(bi.id); });
+    item.blocos.forEach(function (bi) { if (bi.aberto && l.indexOf(bi.id) < 0) l.push(bi.id); });
     lsSet(AG_PEND, JSON.stringify(l));
     agAvisar();
   }
@@ -1887,6 +2274,14 @@
     return out.join('');
   }
 
+  // O que se pretende fazer numa etapa marcada.
+  function agPrevModsHTML(b, cls) {
+    var mods = Array.isArray(b && b.modalidadesPrev) ? b.modalidadesPrev : [];
+    return AG_MODALIDADES.filter(function (m) { return mods.indexOf(m.k) >= 0; }).map(function (m) {
+      return '<span class="' + (cls || 'tm-mod') + '">' + m.icon + ' ' + escTxt(m.k === 'outro' && b.modalidadePrevOutra ? b.modalidadePrevOutra : m.nome) + '</span>';
+    }).join('');
+  }
+
   window.TrackerMedAgenda = {
     MODALIDADES: AG_MODALIDADES,
     MOD: AG_MOD,
@@ -1909,7 +2304,36 @@
     modalidadesHTML: agModalidadesHTML,
     fmtSim: agFmtSim,
     fmtMin: agFmtMin,
-    norm: agNorm
+    norm: agNorm,
+    // etapas de uma sessão (ver "Sessão dividida em etapas")
+    sessao: agSessaoDe,
+    sessaoCtx: agSess,
+    indice: agPlanoIE,
+    indiceDe: agIndiceEtapas,
+    sessaoIE: agSessao,
+    rotuloEtapa: agRotuloEtapa,
+    raizId: agRaizId,
+    lerPlano: agLerPlano,
+    gravarPlano: agGravarPlano,
+    achar: agAchar,
+    por: agPor,
+    definirMods: agMods,
+    tarefasParaRaiz: agTarefasParaRaiz,
+    dividir: agDividir,
+    novaEtapa: agNovaEtapa,
+    moverEtapa: agMoverEtapa,
+    etapaFeita: agEtapaFeita,
+    ajustarSessao: agAjustar,
+    apagarEtapa: agApagarEtapa,
+    encerrarSessao: agEncerrarSessao,
+    reabrirSessao: agReabrirSessao,
+    trazerEtapas: agTrazerEtapas,
+    etapasPendentes: agEtapasPendentes,
+    prevModsHTML: agPrevModsHTML,
+    barraHTML: agBarraEtapas,
+    AG_TOL: AG_TOL,
+    duracao: agDur,
+    parteDaSessao: function (b) { return !!(b && (b.etapaDe || b.dividida)); }
   };
 
   // ---- Afazeres do dia (lista de tarefas) --------------------------------
@@ -1977,6 +2401,8 @@
     ctx._ib = ib;
     return ib;
   }
+  // Sessão dividida: feita a etapa em que a tarefa estava, ela segue pra próxima
+  // etapa aberta (pode ser em outro dia).
   // → { x: entrada do bloco (atual, depois de transferências/reagendamentos), apagado }
   function tarResolverVinculo(t, ctx) {
     var v = t && t.vinculo;
@@ -1992,6 +2418,11 @@
         if (!prox || prox === x) break;
         x = prox;
       }
+      var s = agPlanejada(x.b) ? agSess(x.b.id, ctx) : null;
+      if (s && !s.fechada && (x.b.feito || x.b.semEtapa)) {
+        var ab = s.etapas.filter(function (e) { return e.aberta; })[0];
+        x = ib.id[s.semHorarioMin > 0 && !(ab && ab.dia === s.data) ? s.id : (ab ? ab.id : s.id)] || x;
+      }
     }
     return { x: x, apagado: false };
   }
@@ -2006,9 +2437,9 @@
   function tarVinculoDe(x, ctx, diaTarefa) {
     var b = x.b, rev = agEhRev(b);
     var p = agPlanejada(b) ? agPrevistoDe(x.wk, b) : null;
-    var dia = x.prev || x.data;
+    var dia = x.prev || x.data, s = p ? agSess(b.id, ctx) : null;
     var v = { blocoId: b.id, tipo: rev ? 'revisao' : 'estudo', nome: agNome(b, ctx.ix), conteudo: b.conteudo || (p && p.conteudo) || '',
-              data: dia, junto: !b.feito || dia === diaTarefa };
+              data: dia, junto: !(s ? s.fechada : b.feito) || dia === diaTarefa };
     var ini = p ? p.ini : (b.horaEstimada ? '' : (b.ini || ''));
     if (ini) v.ini = ini;
     if (b.revHistId) v.revHistId = b.revHistId;
@@ -2033,14 +2464,18 @@
       return t;
     });
   }
-  // Tarefas que são parte de uma sessão (pro registro dela).
+  // Tarefas que são parte de uma sessão (pro registro dela). Numa sessão
+  // dividida valem pra ela inteira: aparecem no registro de qualquer etapa.
   function tarDaSessao(blocoId, ctx) {
     ctx = ctx || tarCtx();
     if (!ctx || !blocoId) return [];
+    var s = agSess(blocoId, ctx), ids = {};
+    ids[blocoId] = 1;
+    if (s) { ids[s.id] = 1; s.etapas.forEach(function (e) { ids[e.id] = 1; }); }
     return tarOrdenar(tarLoad().filter(function (t) {
       if (!tarVisivel(t) || !t.vinculo || !t.vinculo.junto) return false;
       var r = tarResolverVinculo(t, ctx);
-      return !!(r && r.x && r.x.b.id === blocoId);
+      return !!(r && r.x && ids[r.x.b.id]);
     }));
   }
   // Onde cada tarefa aparece no dia D: solta ("Suas tarefas"), pendente de um
@@ -2257,6 +2692,18 @@
     // o card fechado (verde) não risca nem pinta as tarefas que ainda estão em aberto
     '.tm-todo-item.tm-auto .tm-sub-item .tm-todo-check input:not(:checked)+span{border-color:var(--cobalt,#C2255C)}',
     '.tm-sub-item:not(.done) .tm-todo-txt{text-decoration:none;color:inherit}',
+    '.tm-et{margin-top:6px;display:flex;flex-direction:column;gap:4px;font-size:12.5px}',
+    '.tm-et div{display:flex;gap:3px 8px;align-items:center;flex-wrap:wrap}',
+    '.tm-et .tm-mod{margin:0}',
+    '.tm-et .n{font-weight:700;min-width:52px}',
+    '.tm-et .h{color:var(--muted,#7E6577);font-variant-numeric:tabular-nums}',
+    '.tm-et .s{color:var(--muted,#7E6577)}',
+    '.tm-et .s.ok{color:#2E7D32;font-weight:600}',
+    '.tm-et-bar{display:flex;height:6px;max-width:320px;margin-top:8px;border-radius:999px;overflow:hidden;background:rgba(43,15,38,.10)}',
+    '.tm-et-bar .f{background:#43A047}',
+    '.tm-et-bar .m{background:repeating-linear-gradient(45deg,var(--cobalt,#C2255C) 0 4px,#E9A9BF 4px 8px)}',
+    '[data-theme="dark"] .tm-et .s.ok{color:#81C784}',
+    '[data-theme="dark"] .tm-et-bar{background:rgba(255,255,255,.12)}',
     '.tm-vsel{margin:10px 0 4px;background:var(--card,#fff);border:1px solid var(--line,#E3C6CE);border-radius:12px;box-shadow:0 10px 30px rgba(43,15,38,.12);padding:12px 14px;font-size:13px}',
     '.tm-vsel-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}',
     '.tm-vsel-h b{font-size:13.5px;overflow-wrap:anywhere}',
@@ -2350,36 +2797,65 @@
     if (q > 0 && a >= 0) out.push('<span class="tm-mod">📝 ' + a + '/' + q + ' (' + Math.round(a / q * 100) + '%)</span>');
     return out.join('');
   }
+  // Barra de uma sessão dividida: feito (cheio) e marcado (listrado).
+  function agBarraEtapas(feito, marcado, previsto, cls) {
+    var tot = Math.max(previsto, feito + marcado) || 1;
+    return '<div class="' + (cls || 'tm-et-bar') + '"><i class="f" style="width:' + (feito / tot * 100).toFixed(1) + '%"></i><i class="m" style="width:' + (marcado / tot * 100).toFixed(1) + '%"></i></div>';
+  }
+  // As etapas de uma sessão, uma por linha (dentro do card do afazer).
+  function agEtapasHTML(s, D, ctx) {
+    return '<div class="tm-et">' + s.etapas.map(function (e) {
+      var hor = e.ini && e.fim ? e.ini + '–' + e.fim : '';
+      return '<div><span class="n">Etapa ' + e.n + '</span>'
+        + '<span class="h">' + escTxt((e.data !== D ? tarFmtDia(e.data) + ' ' : '') + hor) + '</span>'
+        + (e.feito ? agModalidadesHTML(e.b, ctx.simsPorBloco[e.id]) : agPrevModsHTML(e.b))
+        + (e.feito ? '<span class="s ok">✓ ' + agFmtMin(e.feitoMin) + '</span>'
+          : e.movida ? '<span class="s">transferida</span>'
+          : '<span class="s">' + (e.feitoMin > 0 ? agFmtMin(e.feitoMin) + ' de ' + agFmtMin(e.dur) : agFmtMin(e.dur) + ' por fazer') + '</span>') + '</div>';
+    }).join('') + (s.semHorarioMin > 0 ? '<div><span class="n">Falta</span><span class="s">' + agFmtMin(s.semHorarioMin) + ' sem horário ainda</span></div>' : '') + '</div>';
+  }
   function agLinhas(it, ctx) {
     var l = [];
     if (it.tipo === 'estudo') {
-      var prev = it.blocos.map(function (bi) { return bi.prev; });
+      // Etapa do dia da própria sessão não é outra sessão: o previsto é o do plano.
+      var proprias = it.blocos.filter(function (bi) { return !bi.sessao || bi.raiz || bi.sessao.data !== it.data; });
+      var prev = proprias.map(function (bi) { return bi.prev; });
       var p = ['Previsto: <b>' + agFmtMin(it.previstoMin) + '</b>'];
       var hor = prev.filter(function (x) { return x.ini && x.fim; }).map(function (x) { return x.ini + '–' + x.fim; });
       if (hor.length) p.push(escTxt(hor.join(', ')));
       var contsPrev = agUniq(prev.map(function (x) { return x.conteudo; }));
       if (contsPrev.length) p.push(escTxt(contsPrev.join(', ')));
-      if (it.blocos.length > 1) p.push(it.blocos.length + ' sessões');
+      if (proprias.length > 1) p.push(proprias.length + ' sessões');
+      var ie = agIE(ctx);
+      proprias.forEach(function (bi) { if (bi.sessao && !bi.raiz) p.push(agRotuloEtapa(bi.id, ie) + ' da sessão de ' + escTxt(tarFmtDia(bi.sessao.data))); });
       l.push('<div class="tm-auto-l">' + p.join(' · ') + '</div>');
       var feitos = it.blocos.filter(function (bi) { return bi.feito || bi.feitoMin > 0; });
-      if (feitos.length || it.extrasMin > 0) {
+      if (feitos.length || it.extrasMin > 0 || it.feitoOutroDiaMin > 0) {
         var r = [(it.feito ? 'Realizado: ' : 'Realizado até agora: ') + '<b>' + agFmtMin(it.feitoMin) + '</b>'];
         var dias = agUniq(feitos.map(function (bi) { return bi.data; }).filter(function (d) { return d && d !== it.data; }));
         if (dias.length) r.push('em ' + escTxt(dias.map(tarFmtDia).join(', ')));
         var normPrev = contsPrev.map(agNorm);
         var contsFeitos = agUniq(feitos.map(function (bi) { return bi.b.conteudo; })).filter(function (c) { return normPrev.indexOf(agNorm(c)) < 0; });
         if (contsFeitos.length) r.push('estudou: ' + escTxt(contsFeitos.join(', ')));
+        if (it.feitoOutroDiaMin > 0) r.push('+ <b>' + agFmtMin(it.feitoOutroDiaMin) + '</b> em outro dia');
         if (it.extrasMin > 0) r.push('+ ' + agFmtMin(it.extrasMin) + ' fora do planejado');
-        var pills = feitos.map(function (bi) { return agModalidadesHTML(bi.b, bi.sims); }).join('')
+        it.sessoes.forEach(function (s) {
+          if (s.encerrada && s.faltaMin >= AG_TOL) r.push('encerrada com ' + agFmtMin(s.feitoMin) + ' de ' + agFmtMin(s.previstoMin));
+          else if (!s.fechada && s.faltaMin > 0) r.push('falta <b>' + agFmtMin(s.faltaMin) + '</b>' + (it.sessoes.length > 1 && s.ini ? ' da sessão das ' + escTxt(s.ini) : ''));
+          else if (s.alemMin >= AG_TOL) r.push('+' + agFmtMin(s.alemMin) + ' além do planejado');
+        });
+        // as da sessão dividida aparecem na linha de cada etapa
+        var pills = feitos.map(function (bi) { return bi.sessao && bi.sessao.data === it.data ? '' : agModalidadesHTML(bi.b, bi.sims); }).join('')
           + it.extras.map(function (bi) { return agModalidadesHTML(bi.b, bi.sims); }).join('');
         l.push('<div class="tm-auto-l ok">' + r.join(' · ') + (pills ? ' ' + pills : '') + '</div>');
       }
-      var reag = agUniq(it.blocos.map(function (bi) { return bi.b.reagendadoPara; }));
+      it.sessoes.forEach(function (s) { l.push(agEtapasHTML(s, it.data, ctx)); });
+      var reag = agUniq(it.blocos.map(function (bi) { return bi.sessao ? '' : bi.b.reagendadoPara; }));
       if (reag.length) l.push('<div class="tm-auto-l">Restante reagendado pra ' + escTxt(reag.map(tarFmtDia).join(', ')) + '</div>');
-      var transf = it.blocos.filter(function (bi) { return bi.transferido; });
+      var transf = proprias.filter(function (bi) { return bi.transferido; });
       if (transf.length) {
         var para = agUniq(transf.map(function (bi) { return agDataTransf(bi.b); }));
-        l.push('<div class="tm-auto-l">' + (it.blocos.length > 1 ? transf.length + ' de ' + it.blocos.length + ' sessões transferidas' : 'Transferido') + (para.length ? ' pra ' + escTxt(para.map(tarFmtDia).join(', ')) : '') + '</div>');
+        l.push('<div class="tm-auto-l">' + (proprias.length > 1 ? transf.length + ' de ' + proprias.length + ' sessões transferidas' : 'Transferido') + (para.length ? ' pra ' + escTxt(para.map(tarFmtDia).join(', ')) : '') + '</div>');
       }
     } else if (!it.livre) {
       var n = it.blocos.length;
@@ -2438,6 +2914,10 @@
     ctx.blocos.forEach(function (x) {
       var b = x.b;
       if (b.transferidoPara && !b.feito) return;
+      // Sessão dividida: uma opção só pra ela; à parte, só a etapa de outro dia.
+      var s = agPlanejada(b) ? agSess(b.id, ctx) : null;
+      if (s && s.id !== b.id && (x.prev || x.data) === s.data) return;
+      if (s && s.id === b.id && b.semEtapa && !s.etapas.some(function (e) { return e.dia === s.data; }) && !s.semHorarioMin) return;
       var d = x.prev || x.data;
       if (!d) return;
       if (d === D || x.data === D) dia.push(x);
@@ -2461,8 +2941,11 @@
     if (agProgramada(b) && b.revisaoOrdem) sub.push(escTxt('revisão programada ' + b.revisaoOrdem + '/' + (b.revisaoTotal || '?') + (b.revisaoOffset ? ' (' + b.revisaoOffset + ')' : '')));
     var cont = b.conteudo || (p && p.conteudo) || '';
     if (cont) sub.push(escTxt(cont));
-    var fm = agFeitoMin(b), est;
-    if (b.feito) est = '<span class="ok">' + ((agPlanejada(b) || agProgramada(b)) ? 'feito' : 'registrado no Histórico') + '</span>';
+    var s = p ? agSess(b.id, ctx) : null, raiz = s && s.id === b.id;
+    if (raiz) sub.push('dividida em ' + s.etapas.length + (s.etapas.length === 1 ? ' etapa' : ' etapas'));
+    else if (s) sub.push(escTxt(agRotuloEtapa(b.id, agIE(ctx)) + ' de ' + tarFmtDia(s.data)));
+    var fm = raiz ? s.feitoMin : agFeitoMin(b), est;
+    if (raiz ? s.fechada : b.feito) est = '<span class="ok">' + ((agPlanejada(b) || agProgramada(b)) ? 'feito' : 'registrado no Histórico') + '</span>';
     else if (fm > 0) est = 'em andamento';
     else est = d < ctx.hoje ? 'não feito' : 'em aberto';
     sub.push(est);
@@ -2539,9 +3022,10 @@
   }
   function agItemHTML(it, ctx, pendente, tarefas) {
     var futuro = it.data > ctx.hoje;
-    var pct = it.previstoMin > 0 ? Math.round(it.feitoMin / it.previstoMin * 100) : null;
+    var total = it.feitoMin + (it.feitoOutroDiaMin || 0), div = it.sessoes && it.sessoes.length;
+    var pct = it.previstoMin > 0 ? Math.round(total / it.previstoMin * 100) : null;
     var dir;
-    if (it.estado === 'transferido') dir = '⇢<small>transferido</small>';
+    if (it.estado === 'transferido') dir = '⇢<small>' + (div ? 'outro dia' : 'transferido') + '</small>';
     else if (pct != null) dir = pct + '%<small>do previsto</small>';
     else dir = (it.feito ? '✓' : '—') + '<small>sem tempo previsto</small>';
     var cls = 'tm-todo-item tm-auto' + (it.tipo === 'revisao' ? ' rev' : '') + (it.feito ? ' done' : '') + (it.estado === 'parcial' ? ' parcial' : '') + (it.estado === 'transferido' ? ' transf' : '') + (pendente ? ' late' : '');
@@ -2549,13 +3033,14 @@
     var tituloCk = futuro ? 'Esse dia ainda não chegou' : (it.estado === 'transferido' ? 'Transferido pra outro dia' : (it.feito ? 'Reabrir' : (it.tipo === 'estudo' ? 'Registrar e concluir' : 'Registrar a revisão')));
     var acts = '';
     if (pendente) {
-      if (it.tipo === 'estudo') acts = '<button type="button" data-act="auto-trazer" title="Trazer o que faltou pra hoje (a sessão original fica no dia dela, marcada como transferida)">→ hoje</button>'
+      if (it.tipo === 'estudo') acts = '<button type="button" data-act="auto-trazer" title="' + (div ? 'Trazer o que faltou pra hoje, ainda como etapa da mesma sessão' : 'Trazer o que faltou pra hoje (a sessão original fica no dia dela, marcada como transferida)') + '">→ hoje</button>'
         + '<button type="button" data-act="auto-dispensar-pend" title="Não vou fazer: tira da lista de pendentes">✕</button>';
       else acts = '<button type="button" data-act="auto-abrir" title="Registrar esta revisão">registrar</button>';
     } else if (it.livre && !it.feito && !futuro) {
       acts = '<button type="button" data-act="auto-dispensar" title="Dispensar esta revisão ' + (it.data === ctx.hoje ? 'hoje' : 'nesse dia') + '">✕</button>';
     }
-    var barra = (pct != null && it.feitoMin > 0) ? '<div class="tm-auto-bar"><i style="width:' + Math.min(100, pct) + '%"></i></div>' : '';
+    var barra = div ? agBarraEtapas(total, it.sessoes.reduce(function (t, s) { return t + (s.fechada ? 0 : s.marcadoMin); }, 0), it.previstoMin)
+      : (pct != null && it.feitoMin > 0) ? '<div class="tm-auto-bar"><i style="width:' + Math.min(100, pct) + '%"></i></div>' : '';
     return '<li class="' + cls + '" data-auto="' + escTxt(it.id) + '">'
       + '<label class="tm-todo-check" title="' + escTxt(tituloCk) + '"><input type="checkbox" data-act="auto-toggle"' + (it.feito ? ' checked' : '') + (bloq ? ' disabled' : '') + ' aria-label="' + escTxt(tituloCk + ': ' + it.texto) + '"><span></span></label>'
       + '<div class="tm-auto-body">'
@@ -2601,6 +3086,7 @@
     if (acao === 'trazer') {
       var n = agTransferir(it, tzTodayKey());
       tarRefresh(el);
+      if (n && UI && UI.toast && it.blocos.every(function (bi) { return bi.sessao; })) { UI.toast('O que faltou de "' + it.texto + '" veio pra hoje, ainda como etapa da mesma sessão'); return; }
       if (UI && UI.toast) UI.toast(n ? '"' + it.texto + '" veio pra hoje · a sessão de ' + tarFmtDia(it.data) + ' ficou marcada como transferida' : 'Nada pra transferir (a sessão já foi feita ou transferida).');
       return;
     }

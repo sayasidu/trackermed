@@ -5,8 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
-<script src="theme.js?v=16"></script>
+<script src="theme.js?v=17"></script>
 <script src="simulados.js?v=4"></script>
+<script src="etapas.js?v=1"></script>
 <script src="revisoes.js?v=4"></script>
 <style>
 .hoje-head { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; margin-bottom: 20px; }
@@ -348,6 +349,68 @@ html[data-theme="dark"] .rg-ativ-sub { color: var(--text-soft); }
 #rgAtiv .tms-at-lista:not(:empty) + .tms-at-add { display: flex; margin-top: 8px; }
 html[data-theme="dark"] .rg-mod { background: var(--surface); color: var(--text-soft); border-color: var(--border); }
 html[data-theme="dark"] .rg-mod.active { background: var(--cobalt); color: #fff; border-color: var(--cobalt); }
+/* Sessão dividida em etapas */
+.blk-item.et:hover { transform: none; }
+.blk-item.et.done { opacity: 1; background: #E8F5E9; }
+.blk-item.et.done .nome { text-decoration: none; }
+.blk-item.et .et-de2 { color: #7D6B77; font-size: 13px; }
+.et-de { color: var(--cobalt); font-weight: 600; }
+.et-bar { display: flex; height: 9px; background: rgba(43,15,38,.10); border-radius: 999px; overflow: hidden; }
+.et-bar .f { background: #43A047; }
+.et-bar .m { background: repeating-linear-gradient(45deg, var(--cobalt) 0 4px, #E9A9BF 4px 8px); }
+.blk-item.et .blk-prog .lbl { font-size: 12px; flex-wrap: wrap; }
+.blk-item.et .blk-prog .lbl b { color: var(--text); font-weight: 600; }
+.et-rows { grid-column: 1 / -1; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 2px 12px; }
+.et-row { display: grid; grid-template-columns: 66px minmax(88px, auto) 1fr auto auto; gap: 4px 10px; align-items: center; padding: 8px 0; font-size: 13px; }
+.et-row + .et-row { border-top: 1px dashed var(--line); }
+.et-n { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cobalt); white-space: nowrap; }
+.et-row.ok .et-n, .et-row.ok .et-t { color: #2E7D32; }
+.et-h { font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.et-d { font-size: 12px; color: #7D6B77; min-width: 0; overflow-wrap: anywhere; }
+.et-d .tm-mod { margin: 1px 2px 1px 0; }
+.et-t { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.et-b { display: flex; gap: 4px; align-items: center; justify-content: flex-end; }
+.et-mini { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 6px 10px; font: 600 12px Inter, sans-serif; color: var(--cobalt); cursor: pointer; white-space: nowrap; }
+.et-mini:hover { border-color: var(--cobalt); }
+.et-mini.p { background-image: var(--grad-brand); background-color: var(--cobalt); color: #fff; border-color: transparent; }
+.et-mini:focus-visible, .et-op input:focus-visible { outline: none; box-shadow: var(--ring); }
+.et-pe { grid-column: 1 / -1; margin-top: -4px; }
+.et-pe .et-mini { padding: 4px 10px; font-size: 11.5px; }
+/* "Faltou 1h": o que fazer com o restante (registro) */
+.et-falta { border: 1.5px solid var(--cobalt); border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; background: var(--card); }
+.et-falta h4 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.et-falta h4 b { color: var(--cobalt); }
+.et-falta.erro { box-shadow: 0 0 0 3px rgba(214,51,108,.25); }
+.et-op { display: flex; gap: 9px; align-items: flex-start; font-size: 13px; padding: 5px 0; line-height: 1.4; cursor: pointer; }
+.et-op input { accent-color: var(--cobalt); width: 17px; height: 17px; margin: 1px 0 0; flex: none; }
+.et-op small { color: #7D6B77; font-size: 12px; }
+.et-in { margin: 4px 0 6px 26px; padding: 10px 12px 12px; background: var(--paper); border-radius: 10px; }
+.et-in .mfield { margin-bottom: 10px; min-width: 0; }
+.et-in .mfield input { background: var(--card); padding: 8px 10px; min-width: 0; }
+html[data-theme="dark"] .blk-item.et .et-de2, html[data-theme="dark"] .et-d, html[data-theme="dark"] .et-op small { color: var(--text-mute); }
+html[data-theme="dark"] .blk-item.et.done { background: rgba(67,160,71,.16); }
+html[data-theme="dark"] .et-rows, html[data-theme="dark"] .et-mini:not(.p), html[data-theme="dark"] .et-falta { background: var(--surface); }
+html[data-theme="dark"] .et-rows, html[data-theme="dark"] .et-mini { border-color: var(--border); }
+html[data-theme="dark"] .et-in { background: var(--surface-soft); }
+html[data-theme="dark"] .et-in .mfield input { background: var(--surface); }
+html[data-theme="dark"] .et-row.ok .et-n, html[data-theme="dark"] .et-row.ok .et-t { color: #81C784; }
+html[data-theme="dark"] .et-bar { background: rgba(250,240,238,.14); }
+@media (max-width: 640px) {
+  /* card da sessão dividida: horário e botões em cima, matéria e tempo embaixo */
+  .blk-item.et { grid-template-columns: 1fr auto auto; gap: 8px 10px; }
+  .blk-item.et > .horario { grid-area: 1 / 1; }
+  .blk-item.et > .horario + div { grid-area: 2 / 1; }
+  .blk-item.et > .mins { grid-area: 2 / 2 / 3 / 4; }
+  .blk-item.et > .et-mini { grid-area: 1 / 2; }
+  .blk-item.et > .check-btn { grid-area: 1 / 3; }
+  .et-row { grid-template-columns: auto 1fr auto; }
+  .et-row .et-d { grid-column: 1 / -1; order: 4; }
+  .et-row .et-d:empty { display: none; }
+  .et-row .et-b { grid-column: 1 / -1; order: 5; }
+  .et-row .et-b:empty { display: none; }
+  .et-mini { padding: 8px 12px; }
+  .et-in { margin-left: 0; }
+}
 /* Vínculo com a sessão planejada (afazer "Estudo de X") */
 .rg-vinc { margin: 0 0 14px; padding: 10px 12px; border: 1px dashed var(--cobalt); border-radius: 10px; background: var(--card); font-size: 12.5px; line-height: 1.45; color: var(--text); }
 .rg-vinc b { color: var(--cobalt); }
@@ -863,6 +926,21 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
         <input type="text" id="rgModOutra" maxlength="80" placeholder="Qual? ex: aula prática, discussão de caso" aria-label="Outra modalidade" style="display:none" oninput="rgAtualizar()">
         <div id="rgAtiv"></div>
       </div>
+      <!-- Parou antes do fim do planejado: o que fazer com o restante. -->
+      <div class="et-falta" id="rgFalta" style="display:none" role="radiogroup" aria-labelledby="rgFaltaT">
+        <h4 id="rgFaltaT"></h4>
+        <label class="et-op"><input type="radio" name="rgResto" value="outra" onchange="rgRestoOpcao(this.value)"><span><b>Marcar outra etapa</b> <small>· escolha o dia e o horário do que falta</small></span></label>
+        <div class="et-in" id="rgRestoIn" style="display:none">
+          <div class="te-3">
+            <div class="mfield"><label for="rgRestoData">Dia</label><input type="date" id="rgRestoData" oninput="rgRestoMudou()"></div>
+            <div class="mfield"><label for="rgRestoIni">Início</label><input type="time" id="rgRestoIni" oninput="rgRestoMudou('ini')"></div>
+            <div class="mfield"><label for="rgRestoFim">Término</label><input type="time" id="rgRestoFim" oninput="rgRestoMudou('fim')"></div>
+          </div>
+          <div class="mfield" style="margin-bottom:0"><label>O que pretende fazer (opcional)</label><div id="rgRestoMods"></div></div>
+        </div>
+        <label class="et-op"><input type="radio" name="rgResto" value="aberto" onchange="rgRestoOpcao(this.value)"><span><b>Deixar em aberto</b> <small>· sem horário por enquanto; o afazer continua em andamento</small></span></label>
+        <label class="et-op"><input type="radio" name="rgResto" value="encerrar" onchange="rgRestoOpcao(this.value)"><span><b>Encerrar assim</b> <small id="rgFaltaFim"></small></span></label>
+      </div>
       <button type="button" class="rg-toggle" id="rgDetToggle" onclick="rgToggleDetalhes()">+ Detalhes opcionais — progresso num material, conteúdo, anotações, reserva…</button>
       <div id="rgDetalhes" style="display:none">
         <div class="mfield"><label>Progresso num material (livro, aula, lista)</label><select id="rgMaterial" onchange="rgMaterialChange()"></select></div>
@@ -896,7 +974,7 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
           <div class="ma-qtd-row"><input type="number" id="rgPlanMin" min="0" max="720" step="5" placeholder="= tempo estudado" oninput="rgPlanInput()"><span class="ma-unid">min</span></div>
         </div>
         <div class="mfield">
-          <label>Sessão encerrada?</label><select id="rgFeito" onchange="rgAtualizar()"><option value="sim">Sim</option><option value="nao">Não — continuo depois</option></select>
+          <label for="rgFeito">Sessão encerrada?</label><select id="rgFeito" onchange="rgAtualizar()"><option value="sim">Sim</option><option value="nao">Não — continuo depois</option></select>
         </div>
       </div>
       <div class="live-preview" id="rgPreview">Informe a matéria, a data e o tempo.</div>
@@ -1117,7 +1195,9 @@ function blocoDate(wk, b) {
   return dateKey(addDays(monday, offset));
 }
 function plural(n, singular, plural_) { return n === 1 ? singular : plural_; }
-function getPlannedMin(b) { return b.minutos || Math.round((parseTime(b.fim)-parseTime(b.ini))*60); }
+// Etapa de sessão dividida: vale o reservado pra ela, mesmo 0 (o que passou do
+// planejado não aumenta o planejado).
+function getPlannedMin(b) { if ((b.etapaDe || b.dividida) && b.minutos != null) return b.minutos; return b.minutos || Math.round((parseTime(b.fim)-parseTime(b.ini))*60); }
 function getStudiedMin(b) {
   if (b.minutosFeitos != null) return b.minutosFeitos;
   return b.feito ? getPlannedMin(b) : 0;
@@ -1156,16 +1236,22 @@ function planData(planoId, focoId) {
 function histCollect() {
   const planos = loadPlanos();
   const focoId = planoFocoId();
-  const plans = [], items = [];
+  const plans = [], items = [], sessoes = [];   // sessoes: as divididas em etapas
   const seenFoco = planos.some(p => p.id === focoId);
-  const addBloco = (p, cor, wk, b, discMap) => {
+  const addBloco = (p, cor, wk, b, discMap, ie) => {
     const isRev = b.tipo === 'revisao' || b.revisao;
     if (b.tipo !== 'estudo' && !isRev) return false;
     const date = blocoDate(wk, b);
     if (!date) return false;
     const d = b.discId ? discMap[b.discId] : null;
     const discNome = d ? d.nome : (b.matNome || (isRev ? 'Revisão' : 'Estudo'));
-    items.push({ b, wk, date, isRev, planoId: p.id, planoNome: p.nome, planoCor: cor, planoTipo: p.tipo, discNome, foco: p.foco });
+    const it = { b, wk, date, isRev, planoId: p.id, planoNome: p.nome, planoCor: cor, planoTipo: p.tipo, discNome, foco: p.foco };
+    if (ie && !isRev) {
+      it.sess = AG.sessaoIE(b.id, ie);
+      if (it.sess && it.sess.id === b.id) sessoes.push({ ...it, s: it.sess, date: it.sess.data });
+      if (b.semEtapa) return false;   // só guarda o plano da sessão: não é uma etapa
+    }
+    items.push(it);
     return (b.feito || getStudiedMin(b) > 0);
   };
   const coletar = (p) => {
@@ -1173,7 +1259,8 @@ function histCollect() {
     const cor = planoCor(p.tipo);
     const discMap = {}; for (const d of (disc||[])) discMap[d.id] = d;
     let temEstudo = false;
-    for (const wk in plan) for (const b of (plan[wk] || [])) { if (addBloco(p, cor, wk, b, discMap)) temEstudo = true; }
+    const ie = AG && AG.indice ? AG.indice(plan) : null;
+    for (const wk in plan) for (const b of (plan[wk] || [])) { if (addBloco(p, cor, wk, b, discMap, ie)) temEstudo = true; }
     plans.push({ id: p.id, nome: p.nome, tipo: p.tipo, cor, temEstudo });
   };
   for (const p of planos) coletar({ ...p, foco: p.id === focoId });
@@ -1187,11 +1274,12 @@ function histCollect() {
       const syn = { id: '__foco__', nome: 'Meu plano atual', tipo: 'semestre', foco: true };
       let temEstudo = false;
       const cor = planoCor(syn.tipo);
-      for (const wk in plan) for (const b of (plan[wk] || [])) { if (addBloco(syn, cor, wk, b, discMap)) temEstudo = true; }
+      const ie = AG && AG.indice ? AG.indice(plan) : null;
+      for (const wk in plan) for (const b of (plan[wk] || [])) { if (addBloco(syn, cor, wk, b, discMap, ie)) temEstudo = true; }
       plans.push({ id: syn.id, nome: syn.nome, tipo: syn.tipo, cor, temEstudo });
     }
   }
-  return { plans, items, focoId };
+  return { plans, items, sessoes, focoId };
 }
 
 function planoTagHTML(it, plansCount) {
@@ -1199,18 +1287,12 @@ function planoTagHTML(it, plansCount) {
   return `<span class="plano-tag" title="${escHtml(it.planoNome)}"><span class="dot" style="background:${it.planoCor}"></span>${escHtml(it.planoNome)}</span>`;
 }
 
-// Renderiza um item de "hoje". Interativo (▶/✓/✎) só no plano em foco;
-// os demais aparecem em modo leitura com o plano de origem marcado.
-function renderTodayItem(it, plansCount) {
-  const b = it.b, wk = it.wk, isRev = it.isRev, interactive = it.foco;
-  const mins = getPlannedMin(b);
-  const studiedMin = getStudiedMin(b);
-  const parcial = !b.feito && studiedMin > 0;
-  const excedeu = b.feito && studiedMin > mins;
-  const discNome = it.discNome;
-  const discNomeAttr = JSON.stringify(discNome).replace(/"/g,'&quot;');
-  const horarioTxt = b.horaEstimada ? '<span class="sem-hora">sem horário</span>' : `${escHtml(b.ini)}—${escHtml(b.fim)}`;
-  let conteudoLine = b.conteudo ? ` · ${escHtml(b.conteudo)}` : '';
+// O que foi feito numa sessão (ou etapa): conteúdo, material, modalidades,
+// simulados, anotação e o ✓ de conteúdo concluído. Devolve HTML com ' · ' antes
+// de cada parte. `semConteudo`: quem chama já mostrou o conteúdo.
+function detalhesSessao(it, semConteudo) {
+  const b = it.b, isRev = it.isRev, discNome = it.discNome;
+  let conteudoLine = (b.conteudo && !semConteudo) ? ` · ${escHtml(b.conteudo)}` : '';
   // Atividade/etapa ligada à sessão (ou, no legado, o recurso gravado) + avanço.
   const matLig = (b.materialId && MAT) ? MAT.get(b.materialId) : null;
   if (matLig) {
@@ -1226,7 +1308,7 @@ function renderTodayItem(it, plansCount) {
   // Como estudou (modalidades marcadas no registro).
   if (!isRev && AG && Array.isArray(b.modalidades) && b.modalidades.length) conteudoLine += ` · <span class="sess-mods">${AG.modalidadesHTML(b, [])}</span>`;
   // Sessão planejada pra outro dia e feita neste.
-  if (!isRev && b.previsto && b.previsto.data && it.date && b.previsto.data !== it.date) conteudoLine += ` · planejada pra ${escHtml(fmtDiaCurto(b.previsto.data))}`;
+  if (!isRev && b.previsto && b.previsto.data && it.date && b.previsto.data !== it.date && !(it.sess && it.sess.id === b.id)) conteudoLine += ` · planejada pra ${escHtml(fmtDiaCurto(b.previsto.data))}`;
   // Simulados / blocos de questões lançados nesta sessão (lidos de Simulados).
   if (!isRev) {
     const S = window.TrackerMedSimulados;
@@ -1243,7 +1325,26 @@ function renderTodayItem(it, plansCount) {
       ? ` · <a class="rev-flag cfg" href="revisoes.html?filtro=configuradas" title="Conteúdo concluído; as revisões já foram configuradas">✓ concluído · revisões configuradas</a>`
       : ` · <a class="rev-flag pend" href="revisoes.html?configurar=${escHtml(encodeURIComponent(fe.id))}" title="Conteúdo concluído; falta configurar as revisões">✓ concluído · configurar revisões</a>`;
   }
+  return conteudoLine;
+}
+
+// Renderiza um item de "hoje". Interativo (▶/✓/✎) só no plano em foco;
+// os demais aparecem em modo leitura com o plano de origem marcado.
+function renderTodayItem(it, plansCount) {
+  const b = it.b, wk = it.wk, isRev = it.isRev, interactive = it.foco;
+  // Etapa de uma sessão de outro dia: aparece no dia dela, com o tempo dela.
+  const et = it.sess ? it.sess.etapas.find(e => e.id === b.id) : null;
+  const mins = !et ? getPlannedMin(b) : !et.feito ? et.dur : ((b.etapaDe && b.previsto && b.previsto.minutos) || et.feitoMin);
+  const studiedMin = getStudiedMin(b);
+  const parcial = !b.feito && studiedMin > 0;
+  const excedeu = b.feito && studiedMin > mins;
+  const discNome = it.discNome;
+  const discNomeAttr = JSON.stringify(discNome).replace(/"/g,'&quot;');
+  const horarioTxt = b.horaEstimada ? '<span class="sem-hora">sem horário</span>' : `${escHtml(b.ini)}—${escHtml(b.fim)}`;
+  let conteudoLine = detalhesSessao(it);
   if (b.reagendadoPara) conteudoLine += ` · restante reagendado pra ${escHtml(fmtDiaCurto(b.reagendadoPara))}`;
+  if (et && !et.feito && AG.prevModsHTML(b)) conteudoLine += ` · <span class="sess-mods">${AG.prevModsHTML(b)}</span>`;
+  if (et) conteudoLine = ` · <a href="#" class="et-de" onclick="event.preventDefault(); selecionarDia('${it.sess.data}')" title="Ver a sessão inteira">etapa ${et.n}${it.sess.etapas.length > 1 ? ' de ' + it.sess.etapas.length : ''} da sessão de ${escHtml(fmtDiaCurto(it.sess.data))}</a>` + conteudoLine;
   const tag = planoTagHTML(it, plansCount);
   let motivoBase;
   if (isRev) {
@@ -1289,9 +1390,11 @@ function renderTodayItem(it, plansCount) {
     const editBtn = isRev
       ? `<button class="edit-btn" onclick="abrirSessaoRevisao('${bId}')" title="${(b.feito || studiedMin > 0) ? 'Corrigir a revisão: data, tempo, o que revisou e as atividades' : 'Registrar a revisão sem o cronômetro: data, tempo, o que revisou e as atividades'}">✎</button>`
       : `<button class="edit-btn" onclick="abrirRegistro({ wk: '${wkA}', blocoId: '${bId}' })" title="Corrigir registro (tempo, data, atividade, quantidade)">✎</button>`;
-    const reagBtn = (isRev || b.feito) ? '' : `<button class="edit-btn" onclick="abrirReagendar('${wkA}','${bId}')" title="Reagendar pra outro dia">⇄</button>`;
+    const reagBtn = (isRev || b.feito) ? '' : et
+      ? `<button class="edit-btn" onclick="abrirEtapas('${bId}')" title="Mudar o dia ou o horário desta etapa">⇄</button>`
+      : `<button class="edit-btn" onclick="abrirReagendar('${wkA}','${bId}')" title="Reagendar pra outro dia">⇄</button>`;
     // Sessão que ainda não começou (nada estudado) pode ser removida daqui mesmo.
-    const delBtn = (b.feito || isRev || studiedMin > 0) ? '' : `<button class="edit-btn" onclick="apagarBloco('${wkA}','${bId}')" title="Remover essa sessão do planejamento">🗑</button>`;
+    const delBtn = (b.feito || isRev || studiedMin > 0) ? '' : et ? `<button class="edit-btn" onclick="apagarEtapa('${bId}')" title="Apagar só esta etapa">🗑</button>` : `<button class="edit-btn" onclick="apagarBloco('${wkA}','${bId}')" title="Remover essa sessão do planejamento">🗑</button>`;
     // ▶ vale pra disciplina cadastrada e pra matéria avulsa (só matNome).
     const discIdArg = b.discId ? `'${escHtml(b.discId)}'` : 'null';
     // Revisão pendente também tem ▶: o tempo vai pra ela (mesmo fluxo do ▶ da página Revisões).
@@ -1299,13 +1402,18 @@ function renderTodayItem(it, plansCount) {
     const playBtn = ((!isRev || (!b.feito && b.revHistId)) && (b.discId || b.matNome))
       ? `<button class="play-btn" onclick="abrirPlayDuracao(${discIdArg}, ${discNomeAttr}, '${bId}', ${revHistArg})" title="${isRev ? 'Iniciar o cronômetro desta revisão' : 'Iniciar cronômetro'}">▶</button>`
       : '<div></div>';
+    // Sessão do planejamento ainda aberta (ou encerrada antes do previsto): dá
+    // pra cumprir em etapas.
+    const faltou = !isRev && b.feito && b.previsto && (Number(b.previsto.minutos) || 0) - studiedMin >= (AG ? AG.AG_TOL : 5) && !b.reagendadoPara;
+    const divBtn = (ETAPAS && !isRev && !et && (!b.feito || faltou) && AG.planejada(b) && (b.feito || !b.transferidoPara))
+      ? `<div class="et-pe"><button type="button" class="et-mini" onclick="abrirEtapas('${bId}')" title="Cumprir esta sessão em mais de um horário, sem criar outro planejamento">Dividir em etapas</button></div>` : '';
     return `<div class="blk-item ${cls}">
       <div class="horario">${horarioTxt}</div>
       <div><div class="nome">${prefix}${escHtml(discNome)}${tag}</div><div class="motivo">${motivoBase}${b.extra && !isRev?' · extra':''}${conteudoLine}</div></div>
       <div class="mins"><span class="mins-wrap">${minsLabel}${editBtn}${reagBtn}${delBtn}</span></div>
       ${playBtn}
-      <button class="check-btn" onclick="toggleFeito('${wkA}', '${bId}')" title="${isRev?'Marcar revisão como feita':(b.feito?'Reabrir sessão':'Encerrar sessão')}">${b.feito?'✓':'○'}</button>
-      ${progHTML}
+      <button class="check-btn" onclick="toggleFeito('${wkA}', '${bId}')" title="${isRev?'Marcar revisão como feita':et?(b.feito?'Reabrir etapa':'Registrar etapa'):(b.feito?'Reabrir sessão':'Encerrar sessão')}">${b.feito?'✓':'○'}</button>
+      ${progHTML}${divBtn}
     </div>`;
   }
   return `<div class="blk-item ${cls}">
@@ -1314,6 +1422,84 @@ function renderTodayItem(it, plansCount) {
     <div class="mins">${minsLabel}</div>
     <div></div><div></div>
     ${progHTML}
+  </div>`;
+}
+
+// ===== Sessão dividida em etapas ==============================================
+// Um card só no dia da sessão, com o planejado, o que já foi cumprido, o que
+// está marcado e o que falta; dentro dele, uma linha por etapa. A etapa de outro
+// dia também aparece no dia dela, como um item comum.
+const ETAPAS = window.TrackerMedEtapas || null;
+function abrirEtapas(blocoId, opts) {
+  if (!ETAPAS) { alert('Atualize a página (recarregar) pra carregar a divisão em etapas.'); return; }
+  ETAPAS.abrir(blocoId, Object.assign({ aoSalvar: render, editarRegistro: id => { const f = findBloco(id); if (f) abrirRegistro({ wk: f.wk, blocoId: id }); } }, opts || {}));
+}
+function apagarEtapa(id) { if (ETAPAS && ETAPAS.apagarEtapa(id)) render(); }
+// ○/✓ do card: encerra com o que foi feito ou reabre. Sem nada feito, registra a primeira etapa.
+function alternarSessao(id) {
+  const s = AG.sessao(id);
+  if (!s || !ETAPAS) return;
+  if (s.fechada) { if (confirm('Reabrir a sessão? O tempo registrado continua.') && ETAPAS.reabrir(id)) render(); return; }
+  if (s.feitoMin > 0) { if (ETAPAS.encerrar(id)) render(); return; }
+  registrarEtapa(id);
+}
+// Registra a próxima etapa aberta ou, sem nenhuma, uma nova com o que falta.
+function registrarEtapa(raizId, blocoId) {
+  const s = AG.sessao(raizId);
+  if (!s) return;
+  const e = blocoId ? s.etapas.find(x => x.id === blocoId) : s.etapas.find(x => x.aberta);
+  if (e) {
+    const hojeK = todayKey();
+    abrirRegistro({ wk: e.wk, blocoId: e.id, modo: 'concluir', minutos: e.feitoMin || e.dur, data: e.data > hojeK ? hojeK : e.data });
+  } else abrirRegistro({ etapaDe: s.id, modo: 'concluir', data: todayKey(), minutos: s.semHorarioMin });
+}
+function continuarSessao(raizId) {
+  const s = AG.sessao(raizId);
+  if (s) abrirPlayDuracao(s.b.discId || null, rgNomeMateriaDoBloco(s.b), null, null, s.id);
+}
+function renderSessaoDividida(ss, plansCount) {
+  const s = ss.s, b = ss.b, ok = ss.foco && !!ETAPAS, id = escHtml(s.id);
+  const nomeAttr = JSON.stringify(ss.discNome).replace(/"/g, '&quot;'), discArg = b.discId ? `'${escHtml(b.discId)}'` : 'null';
+  const cumprido = `${fmtHrange(s.feitoMin)}`;
+  const situacao = s.encerrada ? 'encerrada' : s.fechada ? 'concluído' : s.feitoMin > 0 ? 'em andamento' : 'planejado';
+  const n = s.etapas.length;
+  const prox = s.etapas.filter(e => e.aberta);
+  const quando = e => `${e.data !== s.data ? escHtml(fmtDiaCurto(e.data)) + (e.ini ? ', ' : '') : ''}${e.ini ? 'às ' + escHtml(e.ini) : ''}`;
+  let dir;
+  if (s.fechada) dir = s.alemMin >= AG.AG_TOL ? `100% · <b>+${fmtHrange(s.alemMin)}</b> além do planejado` : s.faltaMin >= AG.AG_TOL ? `encerrada com ${Math.round(s.feitoMin / (s.previstoMin || 1) * 100)}% do planejado` : '100% · concluído';
+  else {
+    const partes = [];
+    if (s.faltaMin > 0) partes.push(`falta <b>${fmtHrange(s.faltaMin)}</b>`);
+    if (prox.length) partes.push(prox.length === 1 ? `marcada ${quando(prox[0])}` : `${prox.length} etapas marcadas`);
+    if (s.semHorarioMin > 0) partes.push(`${fmtHrange(s.semHorarioMin)} sem horário`);
+    dir = partes.join(' · ');
+  }
+  const linha = e => {
+    const eId = escHtml(e.id), it = { b: e.b, date: e.data, isRev: false, discNome: ss.discNome, sess: s };
+    const mesmoConteudo = AG.norm(e.b.conteudo) === AG.norm(s.conteudo || b.conteudo);
+    let det = detalhesSessao(it, mesmoConteudo).replace(/^ · /, '');
+    if (!e.feito) det = [AG.prevModsHTML(e.b), det].filter(Boolean).join(' · ');
+    const hor = `${e.data !== s.data ? `<b>${escHtml(fmtDiaCurto(e.data))}</b> ` : ''}${e.ini ? `${escHtml(e.ini)}–${escHtml(e.fim)}` : 'sem horário'}`;
+    const tempo = e.feito ? fmtHrange(e.feitoMin) : e.feitoMin > 0 ? `${fmtHrange(e.feitoMin)} / ${fmtHrange(e.dur)}` : fmtHrange(e.dur);
+    let bts = '';
+    if (ok && e.feito) bts = `<button type="button" class="edit-btn" onclick="abrirRegistro({ wk: '${escHtml(e.wk)}', blocoId: '${eId}' })" title="Corrigir o registro desta etapa" aria-label="Corrigir a etapa ${e.n}">✎</button>`;
+    else if (ok && e.aberta) bts = `<button type="button" class="et-mini p" onclick="abrirPlayDuracao(${discArg}, ${nomeAttr}, '${eId}', null)" title="Iniciar o cronômetro desta etapa" aria-label="Iniciar o cronômetro da etapa ${e.n}">▶</button>`
+      + `<button type="button" class="et-mini" onclick="registrarEtapa('${id}', '${eId}')" title="Registrar o que fez nesta etapa">Registrar</button>`
+      + `<button type="button" class="edit-btn" onclick="abrirEtapas('${eId}')" title="Mudar dia, horário ou atividade" aria-label="Mudar a etapa ${e.n}">✎</button>`
+      + `<button type="button" class="edit-btn" onclick="apagarEtapa('${eId}')" title="Apagar só esta etapa" aria-label="Apagar a etapa ${e.n}">🗑</button>`;
+    return `<div class="et-row${e.feito ? ' ok' : ''}"><span class="et-n">${e.feito ? '✓ ' : ''}Etapa ${e.n}</span><span class="et-h">${hor}</span><span class="et-d">${det}${e.movida ? ' transferida' : ''}</span><span class="et-t">${tempo}</span><span class="et-b">${bts}</span></div>`;
+  };
+  const resto = s.semHorarioMin > 0 ? `<div class="et-row"><span class="et-n">Falta</span><span class="et-h">sem horário</span><span class="et-d"></span><span class="et-t">${fmtHrange(s.semHorarioMin)}</span><span class="et-b">${ok
+    ? `<button type="button" class="et-mini p" onclick="continuarSessao('${id}')" title="Continuar agora, no cronômetro" aria-label="Continuar a sessão no cronômetro">▶</button><button type="button" class="et-mini" onclick="abrirEtapas('${id}', { nova: true })" title="Escolher dia e horário pro que falta">Marcar</button>` : ''}</span></div>` : '';
+  return `<div class="blk-item et${s.fechada ? ' done' : ''}${ok ? '' : ' readonly'}">
+    <div class="horario">${s.ini && s.fim ? `${escHtml(s.ini)}—${escHtml(s.fim)}` : '<span class="sem-hora">sem horário</span>'}</div>
+    <div><div class="nome">${escHtml(ss.discNome)}${planoTagHTML(ss, plansCount)}</div><div class="motivo">${situacao} · ${n === 1 ? '1 etapa' : `dividido em ${n} etapas`}${(s.conteudo || b.conteudo) ? ' · ' + escHtml(s.conteudo || b.conteudo) : ''}${ok ? '' : ' · <a href="planos.html" title="Trocar o plano em foco pra editar" style="color:var(--cobalt);font-weight:600">focar pra editar</a>'}</div></div>
+    <div class="mins">${s.fechada && s.faltaMin < AG.AG_TOL ? cumprido : `${cumprido}<span class="et-de2"> / ${fmtHrange(s.previstoMin)}</span>`}</div>
+    ${ok ? `<button type="button" class="et-mini" onclick="abrirEtapas('${id}', { nova: ${s.fechada ? 'false' : 'true'} })" title="${s.fechada ? 'Ver e mudar as etapas' : 'Marcar mais uma etapa'}">${s.fechada ? 'etapas' : '+ etapa'}</button>
+    <button class="check-btn" onclick="alternarSessao('${id}')" title="${s.fechada ? 'Reabrir a sessão' : s.feitoMin > 0 ? 'Encerrar a sessão com o que foi feito' : 'Registrar a primeira etapa'}">${s.fechada ? '✓' : '○'}</button>` : '<div></div><div></div>'}
+    <div class="blk-prog">${AG.barraHTML(s.feitoMin, s.fechada ? 0 : s.marcadoMin, s.previstoMin, 'et-bar')}
+      <div class="lbl"><span><b>${cumprido}</b> <span class="sep">de</span> ${fmtHrange(s.previstoMin)} cumpridas</span><span>${dir}</span></div></div>
+    <div class="et-rows">${s.etapas.map(linha).join('')}${resto}</div>
   </div>`;
 }
 
@@ -1353,7 +1539,7 @@ function pickMeme(seed, lista) {
 
 // Timer state
 function makeTimerState() {
-  return { discId: null, discNome: '', conteudo: '', conteudoId: null, topicoId: null, focusSec: 0, pauseSec: 0, sections: 1, currentSection: 1, mode: 'focus', leftSec: 0, running: false, intervalId: null, anchorMs: null, anchorSec: 0, fracMs: 0, linkedBlocoId: null, fromModal: false, revisar: false, studiedSec: 0, freeMode: false, elapsedSec: 0, revHistId: null, extraFlow: false, plannedTotalMin: 0, pomodoroMin: 0, accumStudiedMin: 0, accumStudiedSec: 0 };
+  return { etapaDe: null, discId: null, discNome: '', conteudo: '', conteudoId: null, topicoId: null, focusSec: 0, pauseSec: 0, sections: 1, currentSection: 1, mode: 'focus', leftSec: 0, running: false, intervalId: null, anchorMs: null, anchorSec: 0, fracMs: 0, linkedBlocoId: null, fromModal: false, revisar: false, studiedSec: 0, freeMode: false, elapsedSec: 0, revHistId: null, extraFlow: false, plannedTotalMin: 0, pomodoroMin: 0, accumStudiedMin: 0, accumStudiedSec: 0 };
 }
 let timerState = makeTimerState();
 function beep() {
@@ -1366,6 +1552,7 @@ function timerOpen(discId, discNome, mins, linkedBlocoId, opts) {
   const sections = Math.max(1, Math.min(5, parseInt(opts.sections) || 1));
   const pauseMins = sections > 1 ? Math.max(0, parseInt(opts.pauseMins) || 0) : 0;
   timerState = {
+    etapaDe: opts.etapaDe || null,   // continuação de uma sessão: o tempo vira uma etapa dela
     discId, discNome,
     conteudo: opts.conteudo || '',
     conteudoId: opts.conteudoId || null, topicoId: opts.topicoId || null,
@@ -1396,6 +1583,7 @@ function timerOpenFree(discId, discNome, linkedBlocoId, opts) {
   if (timerState.running && !confirm('Já tem um cronômetro rodando. Substituir?')) return;
   timerStop();
   timerState = {
+    etapaDe: opts.etapaDe || null,   // continuação de uma sessão: o tempo vira uma etapa dela
     discId, discNome,
     conteudo: opts.conteudo || '',
     conteudoId: opts.conteudoId || null, topicoId: opts.topicoId || null,
@@ -1705,6 +1893,17 @@ function timerFinish(auto) {
       revHistId: sessaoRevHistId
     });
     savePlan(plan);
+  } else if (timerState.etapaDe && AG && AG.sessao(timerState.etapaDe)) {
+    // Continuação de uma sessão dividida que não tinha horário marcado pro que
+    // faltava: o tempo entra como mais uma etapa dela.
+    const plan = loadPlan(), now = nowCuiaba();
+    const fimMin = Math.max(1, now.getHours() * 60 + now.getMinutes()), iniMin = Math.max(0, fimMin - studied);
+    const nova = AG.novaEtapa(plan, timerState.etapaDe, { data: todayKey(), ini: minToHHMM(iniMin), fim: minToHHMM(fimMin) });
+    nova.minutosFeitos = studied; nova.fromTimer = true;
+    if (sessaoConteudo) { nova.conteudo = sessaoConteudo; nova.conteudoId = sessaoConteudoId; nova.topicoId = sessaoTopicoId; }
+    AG.ajustarSessao(plan, nova.id);
+    savePlan(plan);
+    estudoBlocoRef = { wk: weekKey(now), id: nova.id };
   } else {
     // Novo bloco (apenas para estudos avulsos). O tempo estudado entra como
     // progresso (minutosFeitos); a conclusão fica aguardando a confirmação no
@@ -2114,8 +2313,24 @@ function toggleFeito(wk, blocoId) {
   // preenchido com o planejado, pra confirmar (ou corrigir) o tempo e, se
   // quiser, o avanço — um passo só. Com tempo já registrado, encerra na hora.
   // Reabrir (✓ → ○) e blocos de revisão seguem o caminho direto.
+  // Etapa de uma sessão dividida: sempre pelo registro dela.
+  const sess = (!isRevAtual && AG) ? AG.sessao(blocoId, plan) : null;
+  if (sess && !atual.feito) { registrarEtapa(sess.id, blocoId); return; }
+  if (sess) {
+    if (!confirm('Reabrir esta etapa? O tempo registrado continua.')) return;
+    atual.feito = false;
+    AG.ajustarSessao(plan, blocoId);
+    savePlan(plan);
+    render();
+    return;
+  }
   if (!isRevAtual && !atual.feito && getStudiedMin(atual) <= 0) {
     abrirRegistro({ wk, blocoId, modo: 'concluir', minutos: getPlannedMin(atual) });
+    return;
+  }
+  // Parou no meio do planejado: o registro pergunta o que fazer com o restante.
+  if (!isRevAtual && !atual.feito && AG && AG.planejada(atual) && getPlannedMin(atual) - getStudiedMin(atual) >= AG.AG_TOL) {
+    abrirRegistro({ wk, blocoId, modo: 'concluir' });
     return;
   }
   // Revisão (○ → ✓) sem tempo nenhum: abre o registro da sessão, pra que o
@@ -2507,8 +2722,8 @@ function setPausa(m) {
     b.classList.toggle('active', parseInt(b.dataset.pausa) === m);
   });
 }
-function abrirPlayDuracao(discId, discNome, blocoId, revHistId) {
-  durCtx = { modo: 'play', discId, discNome, blocoId, sections: 1, pauseMins: 5, revHistId: revHistId || null };
+function abrirPlayDuracao(discId, discNome, blocoId, revHistId, etapaDe) {
+  durCtx = { modo: 'play', discId, discNome, blocoId, sections: 1, pauseMins: 5, revHistId: revHistId || null, etapaDe: etapaDe || null };
   document.getElementById('durTitulo').innerHTML = 'Iniciar <i>cronômetro</i>';
   document.getElementById('durSub').textContent = `Quanto tempo pra "${discNome}"?`;
   document.getElementById('durCustom').value = '';
@@ -2522,7 +2737,7 @@ function abrirPlayDuracao(discId, discNome, blocoId, revHistId) {
   // em outra weekKey). Texto livre antigo é casado com o cadastro por nome.
   const plan = loadPlan();
   let bloco = null;
-  for (const wk of Object.keys(plan)) { const f = (plan[wk]||[]).find(b => b.id === blocoId); if (f) { bloco = f; break; } }
+  for (const wk of Object.keys(plan)) { const f = (plan[wk]||[]).find(b => b.id === (blocoId || etapaDe)); if (f) { bloco = f; break; } }
   durHier.montar(discId, bloco ? { conteudoId: bloco.conteudoId, topicoId: bloco.topicoId, texto: bloco.conteudo || '' } : {});
   setSecoes(1);
   setPausa(5);
@@ -2546,10 +2761,10 @@ function abrirEditarDuracao(wk, blocoId, discNome, minsAtual) {
 }
 function fecharDur() { document.getElementById('durModal').classList.remove('open'); durCtx = null; }
 function iniciarPlayCom(mins) {
-  const { discId, discNome, blocoId, sections, pauseMins, revHistId } = durCtx;
+  const { discId, discNome, blocoId, sections, pauseMins, revHistId, etapaDe } = durCtx;
   const cont = durHier.ler();
   fecharDur();
-  timerOpen(discId, discNome, mins, blocoId, { sections, pauseMins, conteudo: cont.conteudo, conteudoId: cont.conteudoId, topicoId: cont.topicoId, revisar: !!revHistId, revHistId });
+  timerOpen(discId, discNome, mins, blocoId, { sections, pauseMins, conteudo: cont.conteudo, conteudoId: cont.conteudoId, topicoId: cont.topicoId, revisar: !!revHistId, revHistId, etapaDe });
 }
 function escolherDur(mins) {
   if (!durCtx) return;
@@ -2571,10 +2786,10 @@ function escolherDurCustom() {
 }
 function escolherDurLivre() {
   if (!durCtx || durCtx.modo !== 'play') return;
-  const { discId, discNome, blocoId, revHistId } = durCtx;
+  const { discId, discNome, blocoId, revHistId, etapaDe } = durCtx;
   const cont = durHier.ler();
   fecharDur();
-  timerOpenFree(discId, discNome, blocoId, { conteudo: cont.conteudo, conteudoId: cont.conteudoId, topicoId: cont.topicoId, revisar: !!revHistId, revHistId });
+  timerOpenFree(discId, discNome, blocoId, { conteudo: cont.conteudo, conteudoId: cont.conteudoId, topicoId: cont.topicoId, revisar: !!revHistId, revHistId, etapaDe });
 }
 function aplicarEdicaoDuracao(mins) {
   const { wk, blocoId } = durCtx;
@@ -2668,6 +2883,10 @@ function render() {
   if (histFiltro !== 'todos' && !coll.plans.some(p => p.id === histFiltro)) histFiltro = 'todos';
   const plansCount = coll.plans.length;
   const selItems = coll.items.filter(it => histFiltro === 'todos' || it.planoId === histFiltro);
+  // Sessões divididas: um card no dia da sessão, com todas as etapas dentro. A
+  // etapa que caiu em outro dia aparece lá também, como item.
+  const sessoesDia = coll.sessoes.filter(x => x.date === yyyy && (histFiltro === 'todos' || x.planoId === histFiltro));
+  const noCard = it => !!(it.sess && it.sess.data === yyyy);
   const todayItems = selItems.filter(it => it.date === yyyy)
     .sort((a,b) => parseTime(a.b.ini||'00:00') - parseTime(b.b.ini||'00:00'));
   // Aulas fixas pra hoje (das disciplinas)
@@ -2687,13 +2906,16 @@ function render() {
   document.getElementById('totHoje').innerHTML = fmtH(feitosMin/60);
   const revSub = revHojeItems.length > 0 ? ` · ${revHojeItems.filter(it=>it.b.feito).length}/${revHojeItems.length} revisões${revFeitosMin > 0 ? ` (${fmtHrange(revFeitosMin)})` : ''}` : '';
   const excedenteSub = (planMin > 0 && feitosMin > planMin) ? ` · +${fmtHrange(feitosMin - planMin)} além da meta` : '';
-  document.getElementById('subHoje').textContent = `${estudoHojeItems.filter(it=>it.b.feito).length} de ${estudoHojeItems.length} ${plural(estudoHojeItems.length, 'sessão', 'sessões')}${revSub}${excedenteSub}`;
+  const soltas = estudoHojeItems.filter(it => !noCard(it));
+  const nSess = soltas.length + sessoesDia.length;
+  const nFeitas = soltas.filter(it=>it.b.feito).length + sessoesDia.filter(x=>x.s.fechada).length;
+  document.getElementById('subHoje').textContent = `${nFeitas} de ${nSess} ${plural(nSess, 'sessão', 'sessões')}${revSub}${excedenteSub}`;
   document.getElementById('totPlan').innerHTML = fmtH(planMin/60);
   const SIMH = window.TrackerMedSimulados;
   const simAgHoje = SIMH && SIMH.statusDe ? simuladosDoDia(yyyy).filter(s => SIMH.statusDe(s) === 'agendado') : [];
   const simSub = simAgHoje.length ? `📅 ${SIMH.rotuloAgendados(simAgHoje)}` : '';
-  document.getElementById('subPlan').textContent = todayItems.length
-    ? `${estudoHojeItems.filter(it=>!it.b.feito).length} pendentes${revHojeItems.length>0?` · ${revHojeItems.filter(it=>!it.b.feito).length} revisões`:''}${simSub ? ' · ' + simSub : ''}`
+  document.getElementById('subPlan').textContent = (todayItems.length || sessoesDia.length)
+    ? `${nSess - nFeitas} pendentes${revHojeItems.length>0?` · ${revHojeItems.filter(it=>!it.b.feito).length} revisões`:''}${simSub ? ' · ' + simSub : ''}`
     : (simSub || 'nada agendado');
 
   // Banner meme: cumpriu ou superou meta diária
@@ -2738,7 +2960,7 @@ function render() {
   const sess = loadSess();
   // Simulados, provas e testes agendados para o dia ou feitos nele.
   const simsDia = simuladosDoDia(yyyy, new Set(coll.items.map(it => it.b.id)));
-  if (todayItems.length === 0 && aulasHoje.length === 0 && simsDia.length === 0) {
+  if (todayItems.length === 0 && sessoesDia.length === 0 && aulasHoje.length === 0 && simsDia.length === 0) {
     plEl.innerHTML = `<div class="empty-state">Nada ${ehHoje ? 'planejado pra hoje' : 'registrado nesse dia'}. <br><a href="#" onclick="event.preventDefault(); abrirRegistro({ data: selectedDay })">Registrar um estudo</a>, <a href="#" onclick="event.preventDefault(); abrirManual({ data: selectedDay })">reservar uma sessão</a> ou <a href="plannerstudy.html">ir ao planejamento →</a></div>`;
   } else {
     const itens = [];
@@ -2753,7 +2975,8 @@ function render() {
     });
     // blocos de estudo, revisões agendadas (de todos os planos) e simulados do
     // dia, na ordem do horário (simulado sem horário vai pro fim).
-    const linhasDia = todayItems.map((it, i) => ({ t: parseTime(it.b.ini || '00:00'), i, html: renderTodayItem(it, plansCount) }));
+    const linhasDia = todayItems.filter(it => !noCard(it)).map((it, i) => ({ t: parseTime(it.b.ini || '00:00'), i, html: renderTodayItem(it, plansCount) }));
+    sessoesDia.forEach((x, i) => linhasDia.push({ t: parseTime(x.s.ini || '00:00'), i: 500 + i, html: renderSessaoDividida(x, plansCount) }));
     const S = window.TrackerMedSimulados;
     simsDia.forEach((s, i) => {
       const h = S.statusDe(s) === 'agendado' ? S.horaDe(s) : '';
@@ -2773,6 +2996,7 @@ function render() {
     const key = dateKey(d);
     const blocos = blocosByDate[key] || [];
     const mins = blocos.reduce((s,it)=>s+getStudiedMin(it.b),0);
+    const nBl = new Set(blocos.map(it => it.sess ? it.planoId + it.sess.id : it.planoId + it.b.id)).size;   // etapas do dia = uma sessão
     // Agrupa os minutos por plano (cor), preservando a ordem de aparição.
     const byCor = {}, ordem = [];
     blocos.forEach(it => {
@@ -2791,7 +3015,7 @@ function render() {
       if (avancosDia.length > 2) parts.push(`+${avancosDia.length - 2}`);
       matDetail = (blocos.length > 0 ? ' · ' : '') + parts.join(' · ');
     }
-    const detail = (blocos.length > 0 ? dots+blocos.length+' '+plural(blocos.length, 'sessão', 'sessões') : (avancosDia.length ? '' : 'nada')) + matDetail;
+    const detail = (blocos.length > 0 ? dots+nBl+' '+plural(nBl, 'sessão', 'sessões') : (avancosDia.length ? '' : 'nada')) + matDetail;
     linhas.push(`<div class="hist-row">
       <div class="data">${label}<b>${detail}</b></div>
       <div class="bar">${segs}</div>
@@ -2870,7 +3094,9 @@ function renderSemanaStrip(coll) {
     const est = dia.filter(it => !it.isRev);
     const plan = est.reduce((s, it) => s + getPlannedMin(it.b), 0);
     const done = dia.reduce((s, it) => s + getStudiedMin(it.b), 0);   // estudo + revisões
-    const pend = est.filter(it => !it.b.feito && getPlannedMin(it.b) > getStudiedMin(it.b)).length;
+    const pend = est.filter(it => !it.sess && !it.b.feito && getPlannedMin(it.b) > getStudiedMin(it.b)).length
+      + est.filter(it => it.sess && !it.sess.fechada && it.sess.etapas.some(e => e.id === it.b.id && e.aberta)).length
+      + coll.sessoes.filter(x => x.date === k && !x.s.fechada && x.s.semHorarioMin > 0 && (histFiltro === 'todos' || x.planoId === histFiltro)).length;
     const revs = dia.filter(it => it.isRev && !it.b.feito).length;
     const simsAg = simAgPorDia[k] || [];
     const pct = plan > 0 ? Math.min(100, Math.round(done / plan * 100)) : (done > 0 ? 100 : 0);
@@ -2999,6 +3225,9 @@ function rgPlanInput() { rgSyncFim(); rgAtualizar(); }
 let rgFimAuto = true;
 function rgSlotMin() {
   const min = Math.max(0, parseInt(rgEl('rgMin').value) || 0);
+  // Parou antes do fim (ou é uma etapa): o término é o de verdade, não o da reserva.
+  const base = rgRestoBase();
+  if (min > 0 && base && (base.s || base.total - min >= AG.AG_TOL)) return min;
   const plan = parseInt(rgEl('rgPlanMin').value);
   return Math.max(min, (!isNaN(plan) && plan > 0) ? plan : 0);
 }
@@ -3108,11 +3337,18 @@ function abrirRegistro(opts) {
   if (!MAT || !MAT.atividades) { alert('Atualize a página (Ctrl+F5 / recarregar) pra carregar o motor de atividades.'); return; }
   let bloco = null, wk = null;
   if (opts.blocoId) { const f = findBloco(opts.blocoId, opts.wk); if (f) { bloco = f.b; wk = f.wk; } }
+  // Etapa nova de uma sessão: herda a matéria e o conteúdo dela.
+  const raiz = (!bloco && opts.etapaDe) ? (findBloco(opts.etapaDe) || {}).b : null;
+  if (raiz) opts = Object.assign({ discId: raiz.discId, matNome: raiz.matNome, conteudo: raiz.conteudo || '', conteudoId: raiz.conteudoId, topicoId: raiz.topicoId }, opts);
+  const dividida = !!(AG && (raiz || (bloco && AG.sessao(bloco.id))));
   const entry = bloco ? (MAT.logPorBloco(bloco.id)[0] || null) : null;
   rgCtx = { wk, blocoId: bloco ? bloco.id : null, modo: opts.modo || (bloco ? 'editar' : 'novo'), segundos: opts.segundos || 0, entry, feitoOriginal: bloco ? !!bloco.feito : false,
-            dataOriginal: bloco ? (blocoDate(wk, bloco) || null) : null, feed: null, adotavel: null };
-  rgEl('rgTitulo').innerHTML = rgCtx.modo === 'concluir' ? 'Encerrar <i>sessão</i>' : (bloco ? 'Editar <i>registro</i>' : 'Registrar <i>estudo</i>');
-  rgEl('rgSub').textContent = rgCtx.modo === 'concluir'
+            dataOriginal: bloco ? (blocoDate(wk, bloco) || null) : null, feed: null, adotavel: null,
+            etapaDe: raiz ? raiz.id : null, dividida, planMinIni: null, resto: null };
+  rgEl('rgTitulo').innerHTML = dividida && !(bloco && bloco.feito) ? 'Registrar <i>etapa</i>' : dividida ? 'Editar <i>etapa</i>' : rgCtx.modo === 'concluir' ? 'Encerrar <i>sessão</i>' : (bloco ? 'Editar <i>registro</i>' : 'Registrar <i>estudo</i>');
+  rgEl('rgSub').textContent = dividida
+    ? 'O horário, o tempo e a atividade são só desta etapa. O site soma com as outras.'
+    : rgCtx.modo === 'concluir'
     ? 'Confirme (ou ajuste) o tempo e, se quiser, informe até onde chegou na atividade. Fechar sem salvar mantém o tempo registrado e a sessão em aberto.'
     : (bloco ? 'Corrija o que precisar — totais, progresso e previsões são recalculados.' : 'Só o essencial: matéria, data e tempo. O resto é opcional.');
   rgEl('rgWk').value = wk || '';
@@ -3127,11 +3363,17 @@ function abrirRegistro(opts) {
   else if (avulsa) sel.value = '__outra__';
   rgEl('rgDiscOutra').value = avulsa || '';
   rgEl('rgDiscOutraWrap').style.display = sel.value === '__outra__' ? '' : 'none';
+  sel.disabled = rgEl('rgDiscOutra').disabled = dividida;   // a matéria é a da sessão
   // data, horário e tempo (horário antes do tempo: rgSetMin sincroniza o término)
-  rgEl('rgData').value = (bloco && blocoDate(wk, bloco)) || opts.data || todayKey();
-  rgEl('rgPlanMin').value = bloco ? (getPlannedMin(bloco) || '') : '';
-  const temHorario = !!(bloco && !bloco.horaEstimada && bloco.ini);
-  rgFimAuto = !(bloco && bloco.horarioManual);
+  const dataBloco = bloco ? blocoDate(wk, bloco) : null;
+  // Etapa marcada pra frente e feita antes: vale o dia de hoje, sem o horário marcado.
+  const antecipada = !!(dividida && bloco && opts.data && dataBloco && opts.data !== dataBloco);
+  rgEl('rgData').value = (!antecipada && dataBloco) || opts.data || todayKey();
+  rgEl('rgPlanMin').value = (bloco && !dividida) ? (getPlannedMin(bloco) || '') : '';
+  rgCtx.planMinIni = rgEl('rgPlanMin').value;
+  rgEl('rgPlanMin').closest('.mfield').style.display = dividida ? 'none' : '';
+  const temHorario = !!(bloco && !bloco.horaEstimada && bloco.ini && !antecipada);
+  rgFimAuto = !(bloco && (bloco.horarioManual || (dividida && bloco.feito)));
   rgEl('rgIni').value = temHorario ? bloco.ini : (opts.ini || '');
   rgEl('rgFim').value = (temHorario && bloco.fim) ? bloco.fim : (opts.fim || '');
   const min = bloco ? (getStudiedMin(bloco) || opts.minutos || 0) : (opts.minutos || 0);
@@ -3148,7 +3390,7 @@ function abrirRegistro(opts) {
   rgCtx.feedConfigurado = cfgFeed;
   rgEl('rgNotas').value = (bloco && bloco.notas) || '';
   // conteúdo + atividade
-  rgHier.montar(rgDiscAtual(), bloco ? { conteudoId: bloco.conteudoId, topicoId: bloco.topicoId, texto: bloco.conteudo || '' } : (opts.conteudo ? { texto: opts.conteudo } : {}));
+  rgHier.montar(rgDiscAtual(), bloco ? { conteudoId: bloco.conteudoId, topicoId: bloco.topicoId, texto: bloco.conteudo || '' } : (opts.conteudo ? { texto: opts.conteudo, conteudoId: opts.conteudoId, topicoId: opts.topicoId } : {}));
   rgEl('rgNovoNome').value = ''; rgEl('rgNovoTotal').value = '';
   const matSel = opts.materialId || (entry && entry.material.id) || (bloco && bloco.materialId) || '';
   rgMontarMateriais(matSel);
@@ -3157,6 +3399,7 @@ function abrirRegistro(opts) {
   rgEl('rgDel').style.display = bloco ? '' : 'none';
   rgAtivMontar(bloco);
   rgModsMontar(bloco);
+  rgRestoMontar(bloco);
   rgEl('rgTarefas').innerHTML = '';   // marcações de um registro anterior não passam pra este
   rgVinculoMontar();
   rgAtualizar();
@@ -3217,6 +3460,15 @@ function rgModsMontar(bloco) {
   if (!AG) { box.style.display = 'none'; return; }
   rgModsSel = new Set((bloco && Array.isArray(bloco.modalidades) ? bloco.modalidades : []).filter(k => AG.MOD[k] && !AG.MOD[k].q));
   rgEl('rgModOutra').value = (bloco && bloco.modalidadeOutra) || '';
+  // Etapa marcada com atividade: já vem escolhida (e com os campos de questões abertos).
+  if (bloco && !bloco.feito && !rgModsSel.size && Array.isArray(bloco.modalidadesPrev)) {
+    bloco.modalidadesPrev.forEach(k => {
+      if (!AG.MOD[k]) return;
+      if (!AG.MOD[k].q) rgModsSel.add(k);
+      else if (rgAtivCtl && !rgModsLinhas(k).length) rgAtivCtl.adicionar(k);
+    });
+    if (bloco.modalidadePrevOutra) rgEl('rgModOutra').value = bloco.modalidadePrevOutra;
+  }
   box.innerHTML = AG.MODALIDADES.map(m => `<button type="button" class="rg-mod" data-mod="${m.k}" aria-pressed="false">${m.icon} ${escHtml(m.nome)}</button>`).join('');
   rgModsSync();
 }
@@ -3291,6 +3543,8 @@ function rgVinculoMontar() {
     rgCtx.adotavel = null;
     const f = findBloco(rgCtx.blocoId, rgCtx.wk);
     if (!f || !AG.planejada(f.b)) { esconder(); return; }
+    const s = AG.sessao(f.b.id);
+    if (s) { rgVinculoEtapa(box, s, f.b.id); return; }
     const p = AG.previstoDe(f.wk, f.b);
     if (!p || !p.data) { esconder(); return; }
     const nome = rgNomeMateriaDoBloco(f.b) || discNome || 'a matéria';
@@ -3300,31 +3554,166 @@ function rgVinculoMontar() {
     rgTarefasMontar();
     return;
   }
+  if (rgCtx.etapaDe) {
+    const s = AG.sessao(rgCtx.etapaDe);
+    if (s) rgVinculoEtapa(box, s, null); else esconder();
+    return;
+  }
   // Registro novo: sessão planejada (aberta, sem tempo) da mesma matéria nesse dia?
   const discId = rgDiscAtual();
   const alvoNome = AG.norm(discNome);
   if (!data || (!discId && !alvoNome)) { esconder(); return; }
   const plan = loadPlan();
-  const cands = [];
+  const cands = [], ie = AG.indice(plan);
   Object.keys(plan).forEach(wk => (plan[wk] || []).forEach(b => {
-    if (!b || !AG.planejada(b) || b.feito || b.transferidoPara || getStudiedMin(b) > 0) return;
-    const p = AG.previstoDe(wk, b);
+    if (!b || !AG.planejada(b) || b.transferidoPara) return;
+    // Sessão dividida: a etapa aberta do dia ou, com tempo ainda sem horário, mais uma.
+    const s = AG.sessaoIE(b.id, ie), e = s && s.etapas.find(x => x.id === b.id && x.aberta);
+    const mais = !!(s && s.id === b.id && s.semHorarioMin > 0 && !s.etapas.some(x => x.aberta && x.data === data));
+    if (s ? !(mais || e) : b.feito) return;
+    if (!mais && getStudiedMin(b) > 0) return;
+    const p = mais ? { data: s.data, minutos: s.semHorarioMin } : e ? { data: e.data, ini: e.ini, fim: e.fim, minutos: e.dur, conteudo: b.conteudo } : AG.previstoDe(wk, b);
     if (!p || p.data !== data) return;
     const mesma = discId ? (b.discId === discId || (!b.discId && AG.norm(b.matNome) === alvoNome && alvoNome))
                          : (!b.discId && AG.norm(b.matNome) === alvoNome);
-    if (mesma) cands.push({ wk, b, p });
+    if (mesma) cands.push({ wk, b, p, s, e, mais });
   }));
   if (!cands.length) { esconder(); return; }
   cands.sort((a, b) => String(a.p.ini || '99').localeCompare(String(b.p.ini || '99')));
   const c = cands[0];
   const marcado = !rgCtx.adotavel || rgCtx.adotavel.id !== c.b.id || !rgEl('rgAdotar') || rgEl('rgAdotar').checked;
-  rgCtx.adotavel = { id: c.b.id, wk: c.wk };
+  rgCtx.adotavel = { id: c.b.id, wk: c.wk, mais: c.mais };
   const nome = discNome || 'a matéria';
-  box.innerHTML = `<label><input type="checkbox" id="rgAdotar"${marcado ? ' checked' : ''} onchange="rgTarefasMontar(); rgAtualizar()"><span>`
-    + `É a <b>sessão planejada</b> de ${escHtml(nome)} pra esse dia (${rgVinculoFmt(c.p)}${cands.length > 1 ? ` · 1 de ${cands.length}` : ''}): `
-    + `o registro fecha o afazer “Estudo de ${escHtml(nome)}”. Desmarque se foi um estudo a mais.</span></label>`;
+  box.innerHTML = `<label><input type="checkbox" id="rgAdotar"${marcado ? ' checked' : ''} onchange="rgTarefasMontar(); rgSyncFim(); rgAtualizar()"><span>`
+    + (c.s ? (c.mais ? `É <b>mais uma etapa</b> da sessão de ${escHtml(nome)} desse dia, que ainda tem ${fmtHrange(c.p.minutos)} sem horário.` : `É a <b>etapa ${c.e.n}</b> da sessão de ${escHtml(nome)} (${rgVinculoFmt(c.p)}).`) + ' Desmarque se foi um estudo a mais.</span></label>'
+    : `É a <b>sessão planejada</b> de ${escHtml(nome)} pra esse dia (${rgVinculoFmt(c.p)}${cands.length > 1 ? ` · 1 de ${cands.length}` : ''}): `
+    + `o registro fecha o afazer “Estudo de ${escHtml(nome)}”. Desmarque se foi um estudo a mais.</span></label>`);
   box.style.display = '';
   rgTarefasMontar();
+}
+
+// Registro de uma etapa: de qual sessão ela é e quanto já foi cumprido.
+function rgVinculoEtapa(box, s, blocoId) {
+  const e = s.etapas.find(x => x.id === blocoId);
+  const outras = s.feitoMin - (e ? e.feitoMin : 0);
+  box.innerHTML = `📌 <b>${e ? `Etapa ${e.n}${s.etapas.length > 1 ? ' de ' + s.etapas.length : ''}` : 'Mais uma etapa'}</b> da sessão de ${rgVinculoFmt(s.prev)}.<br>`
+    + (outras > 0 ? `As outras etapas já somam <b>${fmtHrange(outras)}</b> de ${fmtHrange(s.previstoMin)}.` : `Planejado pra sessão toda: ${fmtHrange(s.previstoMin)}.`)
+    + (e && !e.feito && e.ini ? ` Esta foi marcada pra ${e.data !== s.data ? escHtml(fmtDiaCurto(e.data)) + ', ' : ''}${escHtml(e.ini)}–${escHtml(e.fim)}.` : '');
+  box.style.display = '';
+  if (rgCtx) rgCtx.adotavel = null;
+  rgTarefasMontar();
+}
+
+// ---- "Faltou 1h": o que fazer com o restante do planejado ----
+// Aparece quando o tempo registrado fica abaixo do planejado da sessão e o que
+// falta não está marcado em outra etapa. Marcar outra etapa e deixar em aberto
+// dividem a sessão (mesmo planejamento, mesmo afazer); encerrar assim fecha com
+// o que foi feito.
+function rgIdSessao() {
+  if (!rgCtx) return null;
+  if (rgCtx.blocoId || rgCtx.etapaDe) return rgCtx.blocoId || rgCtx.etapaDe;
+  return (rgCtx.adotavel && rgEl('rgAdotar') && rgEl('rgAdotar').checked) ? rgCtx.adotavel.id : null;
+}
+// { s (sessão dividida ou null), total, outros (min das outras etapas, feitos ou marcados), abertas }
+function rgRestoBase() {
+  if (!AG || !ETAPAS) return null;
+  const id = rgIdSessao();
+  if (!id) return null;
+  const plan = loadPlan(), s = AG.sessao(id, plan);
+  if (s) {
+    const nova = !!(rgCtx.etapaDe || (!rgCtx.blocoId && rgCtx.adotavel.mais));
+    const e = nova ? null : s.etapas.find(x => x.id === id);
+    const feitoOutros = s.feitoMin - (e ? e.feitoMin : 0);
+    const marcado = s.marcadoMin - (e && !e.feito ? Math.max(0, e.dur - e.feitoMin) : 0);
+    return { s, total: s.previstoMin, feitoOutros, outros: feitoOutros + marcado, abertas: s.etapas.filter(x => x.aberta && x !== e) };
+  }
+  const f = AG.achar(plan, id);
+  if (!f || !AG.planejada(f.b) || f.b.reagendadoPara || (f.b.transferidoPara && !f.b.feito)) return null;
+  const digitado = parseInt(rgEl('rgPlanMin').value);
+  const total = (digitado > 0 && String(digitado) !== String(rgCtx.planMinIni)) ? digitado : (AG.previstoDe(f.wk, f.b).minutos || 0);
+  return { s: null, total, feitoOutros: 0, outros: 0, abertas: [] };
+}
+function rgRestoMontar(bloco) {
+  const box = rgEl('rgFalta');
+  box.style.display = 'none';
+  if (!ETAPAS || !AG) return;
+  ETAPAS.estilo();
+  // Corrigindo um registro: vem marcado como está hoje. Ao concluir, a escolha é dela.
+  const s = bloco ? AG.sessao(bloco.id) : null;
+  const op = rgCtx.modo !== 'editar' || !bloco ? null : s ? (s.encerrada ? 'encerrar' : bloco.feito && s.semHorarioMin > 0 ? 'aberto' : null) : (bloco.feito ? 'encerrar' : 'aberto');
+  rgCtx.resto = { op, tocado: false, visivel: false, falta: 0, chips: ETAPAS.chips(rgEl('rgRestoMods'), { rotulo: 'O que pretende fazer', aoMudar: rgAtualizar }) };
+  box.querySelectorAll('input[name="rgResto"]').forEach(i => { i.checked = i.value === op; });
+}
+function rgRestoOpcao(v) {
+  if (!rgCtx || !rgCtx.resto) return;
+  rgCtx.resto.op = v;
+  rgEl('rgFalta').classList.remove('erro');
+  rgAtualizar();
+}
+function rgRestoMudou(qual) {
+  const r = rgCtx && rgCtx.resto;
+  if (!r) return;
+  // Mudou só o início: o término acompanha, com o mesmo tempo que falta.
+  const ini = hhmmToMin(rgEl('rgRestoIni').value);
+  if (qual === 'ini' && !r.fimTocado && !isNaN(ini) && ini + r.falta < 24 * 60) rgEl('rgRestoFim').value = minToHHMM(ini + r.falta);
+  if (qual === 'fim') r.fimTocado = true;
+  r.tocado = true;
+  rgAtualizar();
+}
+function rgRestoAtualizar() {
+  const box = rgEl('rgFalta'), r = rgCtx && rgCtx.resto;
+  if (!box || !r) return null;
+  const min = Math.max(0, parseInt(rgEl('rgMin').value) || 0);
+  const base = rgRestoBase();
+  const falta = base ? base.total - base.outros - min : 0;
+  r.visivel = !!(base && min > 0 && falta >= AG.AG_TOL);
+  box.style.display = r.visivel ? '' : 'none';
+  const feitoEl = rgEl('rgFeito');
+  feitoEl.parentElement.style.display = (r.visivel || (base && base.s)) ? 'none' : '';
+  if (r.visivel) feitoEl.value = 'sim';
+  if (!r.visivel) return base;
+  if (falta !== r.falta) { r.falta = falta; if (!r.tocado) r.sugerido = false; }
+  const tot = base.feitoOutros + min;
+  rgEl('rgFaltaT').innerHTML = `${falta === 60 || falta >= 60 && falta < 120 ? 'Faltou' : 'Faltaram'} <b>${fmtHrange(falta)}</b> das ${fmtHrange(base.total)} planejadas${base.abertas.length ? ', além do que já está marcado' : ''}. O que fazer com o restante?`;
+  rgEl('rgFaltaFim').textContent = `· fica concluída com ${fmtHrange(tot)} de ${fmtHrange(base.total)}${base.abertas.length ? (base.abertas.length === 1 ? '; a etapa já marcada sai da agenda' : `; as ${base.abertas.length} etapas já marcadas saem da agenda`) : ''}`;
+  const outra = r.op === 'outra';
+  rgEl('rgRestoIn').style.display = outra ? '' : 'none';
+  if (outra && !r.sugerido) {
+    const id = rgIdSessao(), f = findBloco(id), p = base.s || (f ? AG.previstoDe(f.wk, f.b) : {});
+    const sug = ETAPAS.sugerir(falta, { id, data: p.data || todayKey(), ini: p.ini || '', fim: p.fim || '' }, [{ data: rgEl('rgData').value, ini: rgEl('rgIni').value, fim: rgEl('rgFim').value }]);
+    rgEl('rgRestoData').value = sug.data; rgEl('rgRestoIni').value = sug.ini; rgEl('rgRestoFim').value = sug.fim;
+    r.sugerido = true;
+  }
+  return base;
+}
+// Lê a escolha: null (não se aplica), { op, … } ou { erro, el }.
+function rgRestoLer() {
+  const r = rgCtx && rgCtx.resto;
+  if (!r || !r.visivel) return null;
+  if (!r.op) return { erro: 'Escolha o que fazer com o tempo que faltou: marcar outra etapa, deixar em aberto ou encerrar assim.', el: rgEl('rgFalta').querySelector('input') };
+  if (r.op !== 'outra') return { op: r.op };
+  const data = rgEl('rgRestoData').value, ini = rgEl('rgRestoIni').value, fim = rgEl('rgRestoFim').value;
+  if (!manualParseDate(data)) return { erro: 'Informe o dia da próxima etapa.', el: rgEl('rgRestoData') };
+  if (isNaN(hhmmToMin(ini)) || isNaN(hhmmToMin(fim))) return { erro: 'Informe o início e o término da próxima etapa.', el: rgEl('rgRestoIni') };
+  if (hhmmToMin(fim) <= hhmmToMin(ini)) return { erro: 'O término da próxima etapa precisa ser depois do início.', el: rgEl('rgRestoFim') };
+  const i0 = hhmmToMin(rgEl('rgIni').value), f0 = hhmmToMin(rgEl('rgFim').value);
+  if (data === rgEl('rgData').value && !isNaN(i0) && !isNaN(f0) && hhmmToMin(ini) < f0 && i0 < hhmmToMin(fim)) return { erro: 'A próxima etapa está no mesmo horário desta.', el: rgEl('rgRestoIni') };
+  const c = r.chips.ler();
+  if (c.mods.includes('outro') && !c.outra) return { erro: 'Diga qual é a outra atividade da próxima etapa.', el: rgEl('rgRestoMods').querySelector('input') };
+  return { op: 'outra', data, ini, fim, mods: c.mods, outra: c.outra };
+}
+// Aplica no plano (já com esta sessão/etapa gravada em `plan`). Devolve as etapas que saíram.
+function rgRestoAplicar(plan, id, esc) {
+  if (!AG) return [];
+  const s = AG.sessao(id, plan);
+  if (!esc) { if (s) AG.ajustarSessao(plan, id); return []; }
+  if (esc.op === 'encerrar') return s ? AG.encerrarSessao(plan, id) : [];
+  const r = AG.dividir(plan, id);
+  if (!r) return [];
+  delete r.sessaoEncerradaEm;
+  if (esc.op === 'outra') AG.novaEtapa(plan, id, esc);
+  AG.ajustarSessao(plan, id);
+  return [];
 }
 
 // ---- Tarefas desta sessão ----
@@ -3334,7 +3723,7 @@ function rgTarefasMontar() {
   const box = rgEl('rgTarefas');
   if (!box) return;
   const T = window.TrackerMedTarefas;
-  let blocoId = rgCtx ? rgCtx.blocoId : null;
+  let blocoId = rgCtx ? (rgCtx.blocoId || rgCtx.etapaDe) : null;
   if (rgCtx && !blocoId && rgCtx.adotavel && rgEl('rgAdotar') && rgEl('rgAdotar').checked) blocoId = rgCtx.adotavel.id;
   const lista = (blocoId && T && T.daSessao) ? T.daSessao(blocoId) : [];
   if (!lista.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
@@ -3362,6 +3751,31 @@ function rgTarefasAplicar(dataKey) {
 // Caixa "Concluí este conteúdo": diz de qual data as revisões vão contar (a do
 // estudo, não a de hoje) e, se as revisões já estão configuradas e a data
 // mudou, mostra pra onde as pendentes vão.
+// Numa sessão dividida o conteúdo conclui uma vez só: devolve a entrada do feed
+// em que outra etapa já o marcou como concluído (mesmo conteúdo), ou null.
+function rgConclOutraEtapa() {
+  const id = rgCtx ? (rgCtx.blocoId || rgCtx.etapaDe) : null, s = (AG && id) ? AG.sessao(id) : null;
+  if (!s) return null;
+  const etapas = {}, cont = AG.norm(rgHier.ler().conteudo);
+  s.etapas.forEach(e => { if (e.id !== rgCtx.blocoId) etapas[e.id] = e; });
+  const r = loadHist().find(x => x && x.revisar === true && !x.parentId && etapas[x.blocoId] && AG.norm(x.conteudo) === cont);
+  return r ? { r, e: etapas[r.blocoId] } : null;
+}
+// Passa a conclusão pra esta etapa: a mesma entrada (com as revisões que já
+// tem) troca de bloco, e a etapa de antes fica com uma entrada comum.
+// Devolve a data de conclusão anterior.
+function rgMoverConclusao(outra, blocoId) {
+  const h = loadHist(), a = h.find(x => x && x.id === outra.r.id), meu = h.find(x => x && x.blocoId === blocoId && !x.parentId);
+  const RV = window.TrackerMedRevisoes;
+  if (!a || (meu && meu.revisar)) return null;
+  const antes = (RV && RV.concluidoEmDe(a)) || a.concluidoEm || outra.e.data;
+  const comum = { data: fmtDataBR(manualParseDate(outra.e.data) || nowCuiaba()), materia: a.materia, conteudo: a.conteudo || '', conteudoId: a.conteudoId || null, topicoId: a.topicoId || null, minutos: outra.e.feitoMin, concluido: false, revisar: false, revConfigured: false, auto: true, blocoId: outra.e.id };
+  if (a.discId) comum.discId = a.discId;
+  a.blocoId = blocoId;
+  if (meu) Object.assign(meu, comum); else h.push(Object.assign({ id: uid() }, comum));
+  saveHist(h);
+  return antes;
+}
 function rgAtualizarConcl() {
   const box = rgEl('rgConclBox'), hint = rgEl('rgConclHint');
   if (!box || !rgCtx) return;
@@ -3389,6 +3803,13 @@ function rgAtualizarConcl() {
     hint.innerHTML = html;
     return;
   }
+  const outraEt = rgConclOutraEtapa();
+  if (outraEt) {
+    hint.innerHTML = chk.checked
+      ? `Este conteúdo já estava concluído na etapa ${outraEt.e.n}: ao salvar, a conclusão passa pra esta etapa e as revisões contam de <b>${escHtml(dia)}</b>. Continua um conteúdo só.`
+      : `✓ Já marcado como concluído na <b>etapa ${outraEt.e.n}</b> (${escHtml(fmtDiaCurto(outraEt.e.data))}): as revisões contam de lá, uma vez só. Marque aqui só se terminou nesta etapa.`;
+    return;
+  }
   if (!chk.checked) {
     hint.innerHTML = dt
       ? `Marque se este estudo fechou o conteúdo: ele vai pra <b>Revisões</b> e as datas contam a partir de ${escHtml(dia)}, mesmo lançado depois.`
@@ -3404,6 +3825,7 @@ function rgAtualizarConcl() {
 function rgAtualizar() {
   const box = rgEl('rgPreview');
   if (!box || !rgCtx) return;
+  const base = rgRestoAtualizar();
   rgAtualizarConcl();
   const min = Math.max(0, parseInt(rgEl('rgMin').value) || 0);
   const dataStr = rgEl('rgData').value;
@@ -3449,7 +3871,13 @@ function rgAtualizar() {
   }
   const ml = rgModsLer();
   if (ml && ml.mods.length) partes.push(ml.mods.map(k => `${AG.MOD[k].icon} ${escHtml(k === 'outro' && ml.outra ? ml.outra : AG.MOD[k].nome)}`).join(', '));
-  if (!rgCtx.blocoId && rgCtx.adotavel && rgEl('rgAdotar') && rgEl('rgAdotar').checked) partes.push('fecha a sessão planejada');
+  if (!rgCtx.blocoId && rgCtx.adotavel && rgEl('rgAdotar') && rgEl('rgAdotar').checked) partes.push(base && base.s ? 'conta como etapa da sessão' : 'fecha a sessão planejada');
+  if (base && min > 0) {
+    const tot = base.feitoOutros + min, r = rgCtx.resto;
+    if (base.s) partes.push(`sessão: <b>${fmtHrange(tot)}</b> de ${fmtHrange(base.total)}`);
+    if (tot - base.total >= AG.AG_TOL) partes.push(`+${fmtHrange(tot - base.total)} além do planejado`);
+    if (r && r.visivel && r.op === 'outra' && rgEl('rgRestoIni').value) partes.push(`restante ${escHtml(rgEl('rgRestoData').value === dataStr ? 'às' : fmtDiaCurto(rgEl('rgRestoData').value) + ' às')} ${escHtml(rgEl('rgRestoIni').value)}`);
+  }
   let atvErro = false;
   if (rgAtivCtl) {
     const r = rgAtivCtl.resumo();
@@ -3467,6 +3895,7 @@ function salvarRegistro() {
   if (!rgCtx) return;
   const discVal = rgEl('rgDisc').value;
   let discId = null, matNome = null, discNome;
+  const travada = rgCtx.dividida ? (findBloco(rgCtx.blocoId || rgCtx.etapaDe) || {}).b : null;
   if (discVal === '__outra__') {
     matNome = (rgEl('rgDiscOutra').value || '').trim();
     if (!matNome) { alert('Informe o nome da matéria.'); rgEl('rgDiscOutra').focus(); return; }
@@ -3476,6 +3905,7 @@ function salvarRegistro() {
     if (!d) { alert('Selecione uma matéria.'); return; }
     discId = d.id; discNome = d.nome;
   }
+  if (travada) { discId = travada.discId || null; matNome = discId ? null : (travada.matNome || matNome); discNome = rgNomeMateriaDoBloco(travada) || discNome; }
   const dataKey = rgEl('rgData').value;
   const dt = manualParseDate(dataKey);
   if (!dt) { alert('Informe a data.'); rgEl('rgData').focus(); return; }
@@ -3536,6 +3966,8 @@ function salvarRegistro() {
     if (min <= 0) { alert('Informe o tempo estudado nesta sessão — é nela que o simulado ou o bloco de questões fica registrado.'); rgEl('rgMin').focus(); return; }
     if (minQ > min) { alert(`O tempo de resolução das questões (${fmtHrange(minQ)}) passa do tempo estudado na sessão (${fmtHrange(min)}). Ajuste um dos dois.`); rgEl('rgMin').focus(); return; }
   }
+  const resto = rgRestoLer();
+  if (resto && resto.erro) { rgEl('rgFalta').classList.add('erro'); rgEl('rgFalta').scrollIntoView({ block: 'nearest' }); alert(resto.erro); if (resto.el) resto.el.focus(); return; }
   // valida o avanço ANTES de gravar qualquer coisa
   let av = null;
   const mesmoMaterial = !!(rgCtx.entry && material && rgCtx.entry.material.id === material.id);
@@ -3578,9 +4010,17 @@ function salvarRegistro() {
   // Registro novo que é a sessão planejada do dia: passa a ser o registro dela.
   let adotado = false;
   if (!rgCtx.blocoId && rgCtx.adotavel && rgEl('rgAdotar') && rgEl('rgAdotar').checked && findBloco(rgCtx.adotavel.id, rgCtx.adotavel.wk)) {
-    rgCtx.blocoId = rgCtx.adotavel.id; rgCtx.wk = rgCtx.adotavel.wk; adotado = true;
+    if (rgCtx.adotavel.mais) rgCtx.etapaDe = rgCtx.adotavel.id;
+    else { rgCtx.blocoId = rgCtx.adotavel.id; rgCtx.wk = rgCtx.adotavel.wk; }
+    adotado = true;
   }
   const plan = loadPlan();
+  // Etapa nova de uma sessão que já existe: nasce ligada a ela.
+  let etapaNova = false;
+  if (!rgCtx.blocoId && rgCtx.etapaDe && min > 0) {
+    const n = AG.novaEtapa(plan, rgCtx.etapaDe, { data: dataKey, ini: '00:00', fim: minToHHMM(Math.min(min, 1439)) });
+    if (n) { rgCtx.blocoId = n.id; etapaNova = true; }
+  }
   let bloco = null, wkOld = null;
   if (rgCtx.blocoId) {
     for (const wk of Object.keys(plan)) {
@@ -3591,7 +4031,11 @@ function salvarRegistro() {
   // Sessão do planejamento recebendo tempo (ou concluída) pela 1ª vez: guarda
   // o que estava previsto antes de o registro sobrescrever data, horário e
   // conteúdo. Mudar só o plano (sem tempo) não grava: o afazer acompanha.
-  if (bloco && AG && (min > 0 || feito)) AG.garantirPrevisto(bloco, wkOld);
+  if (bloco && !etapaNova && AG && (min > 0 || feito)) {
+    AG.garantirPrevisto(bloco, wkOld, !!(resto && resto.op !== 'encerrar'));
+    // "Tempo reservado" mudado aqui, antes de dividir: é o novo planejado da sessão.
+    if (resto && resto.op !== 'encerrar' && !rgCtx.dividida && planMin && String(planMin) !== String(rgCtx.planMinIni) && bloco.previsto) bloco.previsto.minutos = planMin;
+  }
   if (adotado && bloco && !cont.conteudo && !cont.conteudoId) {
     cont.conteudo = bloco.conteudo || ''; cont.conteudoId = bloco.conteudoId || null; cont.topicoId = bloco.topicoId || null;
   }
@@ -3613,14 +4057,15 @@ function salvarRegistro() {
   }
   if (criarBloco) {
     const minutosPlan = planMin != null ? planMin : (bloco ? (getPlannedMin(bloco) || min) : min);
-    const slot = Math.max(minutosPlan, min, 5);
+    const parcial = !!(rgCtx.dividida || etapaNova || (resto && resto.op));   // o horário é só o do que foi feito
+    const slot = Math.max(parcial && min > 0 ? min : minutosPlan, min, 5);
     let iniMin, fimMin, horaEstimada = false, horarioManual = false;
     // Início e término digitados valem como estão; só início → término = início + reserva;
     // só término → início = término − reserva.
     if (!isNaN(iniH) && !isNaN(fimH) && !rgFimAuto) { iniMin = iniH; fimMin = fimH; horarioManual = true; }
     else if (!isNaN(iniH)) { iniMin = iniH; fimMin = Math.min(24 * 60, iniMin + slot); }
     else if (!isNaN(fimH)) { fimMin = fimH; iniMin = Math.max(0, fimMin - slot); horarioManual = true; }
-    else if (bloco && bloco.ini && !bloco.horaEstimada && blocoDate(wkOld, bloco) === dataKey) { iniMin = hhmmToMin(bloco.ini); fimMin = Math.min(24 * 60, iniMin + slot); }
+    else if (bloco && bloco.ini && !etapaNova && !bloco.horaEstimada && blocoDate(wkOld, bloco) === dataKey) { iniMin = hhmmToMin(bloco.ini); fimMin = Math.min(24 * 60, iniMin + slot); }
     else if (dataKey === todayKey()) { const n = nowCuiaba(); fimMin = n.getHours() * 60 + n.getMinutes(); iniMin = Math.max(0, fimMin - slot); horaEstimada = true; }
     else { fimMin = Math.min(24 * 60 - 1, 19 * 60 + slot); iniMin = Math.max(0, fimMin - slot); horaEstimada = true; }
     if (isNaN(iniMin)) { iniMin = 19 * 60; fimMin = Math.min(24 * 60, iniMin + slot); horaEstimada = true; }
@@ -3632,6 +4077,7 @@ function salvarRegistro() {
     if (discId) delete novo.matNome; else novo.matNome = matNome;
     if (horaEstimada) novo.horaEstimada = true; else delete novo.horaEstimada;
     if (horarioManual) novo.horarioManual = true; else delete novo.horarioManual;
+    if (feito) { delete novo.modalidadesPrev; delete novo.modalidadePrevOutra; }
     if (notas) novo.notas = notas; else delete novo.notas;
     const ml = rgModsLer();
     if (ml) {
@@ -3648,8 +4094,13 @@ function salvarRegistro() {
     const wkNew = weekKey(dt);
     if (!plan[wkNew]) plan[wkNew] = [];
     plan[wkNew].push(novo);
+    const raizId = AG ? AG.raizId(plan, novo.id) : novo.id;
+    const sairam = rgRestoAplicar(plan, novo.id, resto);
     savePlan(plan);
-    feedRes = upsertHistSessao({ blocoId: novo.id, dataKey, dataAnterior: rgCtx.dataOriginal, materia: discNome, discId, conteudo: cont.conteudo, conteudoId: cont.conteudoId, topicoId: cont.topicoId, minutos: min, revisar, recurso: novo.recurso || null });
+    if (sairam.length) AG.tarefasParaRaiz(sairam, raizId);
+    const conclOutra = revisar ? rgConclOutraEtapa() : null;
+    const dataConcl = conclOutra ? rgMoverConclusao(conclOutra, novo.id) : null;
+    feedRes = upsertHistSessao({ blocoId: novo.id, dataKey, dataAnterior: dataConcl || rgCtx.dataOriginal, materia: discNome, discId, conteudo: cont.conteudo, conteudoId: cont.conteudoId, topicoId: cont.topicoId, minutos: min, revisar, recurso: novo.recurso || null });
     // Simulados / blocos de questões da sessão: um registro cada em Simulados,
     // ligado a este bloco (cria, corrige e tira os que saíram).
     const S = window.TrackerMedSimulados;
@@ -3662,10 +4113,21 @@ function salvarRegistro() {
   const modo = rgCtx.modo;
   fecharRegistro();
   // Mostra o dia onde o registro ficou (lançou ou moveu pra outra data).
-  if (criarBloco && dataKey !== selectedDay) { selectedDay = dataKey; semanaAnchor = null; }
+  // Etapa registrada a partir do card da sessão: continua no dia dela.
+  const sFim = (criarBloco && AG) ? AG.sessao(blocoId) : null;
+  if (criarBloco && dataKey !== selectedDay && !(sFim && sFim.data === selectedDay)) { selectedDay = dataKey; semanaAnchor = null; }
   render();
-  avisoRegistro(feedRes, dataKey, modo);
+  if (sFim && !(feedRes && (feedRes.rebase || feedRes.novoNasRevisoes))) avisoSessao(sFim);
+  else avisoRegistro(feedRes, dataKey, modo);
   avisoAtividades(atvRes, atv);
+}
+// Aviso da sessão dividida: quanto já foi e quando é a próxima etapa.
+function avisoSessao(s) {
+  const UI = window.TrackerMedUI;
+  if (!UI || !UI.toast) return;
+  const prox = s.etapas.find(e => e.aberta);
+  UI.toast(s.fechada ? (s.faltaMin >= AG.AG_TOL ? `Sessão encerrada com ${fmtHrange(s.feitoMin)} de ${fmtHrange(s.previstoMin)}` : `Sessão completa: ${fmtHrange(s.feitoMin)} de ${fmtHrange(s.previstoMin)}`)
+    : `${fmtHrange(s.feitoMin)} de ${fmtHrange(s.previstoMin)} cumpridas` + (prox ? ` · próxima etapa ${prox.data === todayKey() ? 'hoje' : fmtDiaCurto(prox.data)}${prox.ini ? ' às ' + prox.ini : ''}` : ` · ${fmtHrange(s.semHorarioMin)} sem horário`));
 }
 // Aviso das atividades com questões: o que foi pra Simulados (com atalho).
 function avisoAtividades(res, atv) {
@@ -3710,6 +4172,7 @@ function excluirRegistroAtual() {
 function excluirSessao(wk, blocoId) {
   const f = findBloco(blocoId, wk);
   if (!f) return;
+  if (AG && AG.sessao(blocoId)) { apagarEtapa(blocoId); return; }   // só a etapa; a sessão continua
   const studied = getStudiedMin(f.b);
   // Simulados / blocos de questões lançados na sessão saem junto.
   const S = window.TrackerMedSimulados;
@@ -3741,6 +4204,7 @@ let reagCtx = null;
 function abrirReagendar(wk, blocoId) {
   const f = findBloco(blocoId, wk);
   if (!f) return;
+  if (AG && AG.sessao(blocoId)) { abrirEtapas(blocoId); return; }
   const b = f.b;
   reagCtx = { wk: f.wk, blocoId };
   const d = b.discId ? loadDisc().find(x => x.id === b.discId) : null;
@@ -3748,7 +4212,7 @@ function abrirReagendar(wk, blocoId) {
   const planned = getPlannedMin(b), studied = getStudiedMin(b), falta = Math.max(0, planned - studied);
   rgEl('reagNome').textContent = nome + (b.conteudo ? ' · ' + b.conteudo : '') + ' · ' + fmtDiaCurto(blocoDate(f.wk, b));
   rgEl('reagInfo').innerHTML = studied > 0
-    ? `Já estudou <b>${fmtHrange(studied)}</b> de ${fmtHrange(planned)} nessa sessão — isso fica registrado no dia original. Os <b>${fmtHrange(falta)}</b> restantes vão pra nova data.`
+    ? `Já estudou <b>${fmtHrange(studied)}</b> de ${fmtHrange(planned)} nessa sessão — isso fica registrado no dia original. ${falta >= 60 && falta < 120 ? 'A' : 'Os'} <b>${fmtHrange(falta)}</b> que falta${falta >= 60 && falta < 120 ? '' : 'm'} vira${falta >= 60 && falta < 120 ? '' : 'm'} outra etapa desta mesma sessão, no dia que você escolher.`
     : `Sessão de <b>${fmtHrange(planned)}</b> ainda não iniciada — ela é movida inteira pra nova data.`;
   const hoje = todayKey();
   const dataAtual = blocoDate(f.wk, b) || hoje;
@@ -3777,16 +4241,16 @@ function salvarReagendar() {
   const wkNew = weekKey(dt);
   if (!plan[wkNew]) plan[wkNew] = [];
   if (studied > 0) {
-    // Encerra a sessão original com o que foi feito e cria a continuação.
-    if (AG) AG.garantirPrevisto(b, reagCtx.wk, true);   // previsto x realizado
-    arr[idx] = { ...b, feito: true, minutos: studied, encerradoEm: new Date().toISOString(), reagendadoPara: dataKey };
-    const novo = { id: uid(), tipo: 'estudo', discId: b.discId || null, conteudo: b.conteudo || '', conteudoId: b.conteudoId || null, topicoId: b.topicoId || null,
-                   materialId: b.materialId || null, dia: dt.getDay(), data: dataKey, ini: minToHHMM(iniMin), fim: minToHHMM(fimMin), minutos: dur,
-                   feito: false, auto: false, manual: true, reagendadoDe: b.id, criadoEm: new Date().toISOString() };
-    if (b.matNome) novo.matNome = b.matNome;
-    if (b.notas) novo.notas = b.notas;
+    // O que foi feito vira a etapa 1 (no dia e no horário dela) e o restante, a
+    // próxima etapa da mesma sessão.
+    AG.dividir(plan, b.id);
+    const iniB = hhmmToMin(b.ini || ''), fimB = hhmmToMin(b.fim || '');
+    if (!isNaN(iniB) && fimB - iniB > studied) b.fim = minToHHMM(iniB + studied);
+    b.feito = true; b.minutosFeitos = studied; b.encerradoEm = new Date().toISOString();
+    const novo = AG.novaEtapa(plan, b.id, { data: dataKey, ini: minToHHMM(iniMin), fim: minToHHMM(Math.min(fimMin, 1439)) });
+    if (b.materialId) novo.materialId = b.materialId;
     if (!iniStr && b.horaEstimada) novo.horaEstimada = true;
-    plan[wkNew].push(novo);
+    AG.ajustarSessao(plan, b.id);
   } else {
     arr.splice(idx, 1);
     const mov = { ...b, dia: dt.getDay(), data: dataKey, ini: minToHHMM(iniMin), fim: minToHHMM(fimMin), minutos: dur, auto: false, reagendadoEm: new Date().toISOString() };
@@ -3953,11 +4417,37 @@ function abrirBlocoVinculado(blocoId) {
 //   revisão programada → registro da revisão pendente (ou da feita).
 //   revisão livre      → registro de revisão novo, com matéria e conteúdo.
 // Desmarcar reabre as sessões concluídas (com confirmação).
+// A parte das sessões divididas. true = resolvido aqui.
+function afazerEtapas(it, acao) {
+  const hojeK = todayKey();
+  if (acao === 'reabrir') {
+    if (!confirm(`Reabrir "${it.texto}"? O tempo registrado continua.`)) return true;
+    const plan = loadPlan();
+    it.blocos.forEach(bi => {
+      const f = AG.achar(plan, bi.id);
+      if (!f) return;
+      if (bi.sessao && bi.raiz && bi.sessao.fechada) AG.reabrirSessao(plan, bi.id);
+      else if (!bi.sessao && bi.feito) f.b.feito = false;
+      else if (bi.sessao && bi.sessao.data !== it.data && bi.feito) { f.b.feito = false; AG.ajustarSessao(plan, bi.id); }
+    });
+    savePlan(plan);
+    render();
+    return true;
+  }
+  const alvo = it.blocos.find(bi => bi.aberto);
+  if (alvo && !alvo.sessao) return false;
+  if (alvo && it.data <= hojeK) { registrarEtapa(alvo.sessao.id, alvo.etapa && alvo.etapa.aberta ? alvo.id : null); return true; }
+  // Só falta a etapa marcada pra outro dia: marcar registra ela; abrir mostra as etapas.
+  const s = (alvo && alvo.sessao) || it.sessoes[0] || it.blocos.find(bi => bi.sessao).sessao;
+  if (acao === 'concluir' && !s.fechada && it.data <= hojeK) registrarEtapa(s.id); else abrirEtapas(s.id);
+  return true;
+}
 function afazerAcao(it, acao) {
   if (!it) return;
   const hojeK = todayKey();
   if (it.data > hojeK && acao !== 'abrir') return;
-  const abertos = it.blocos.filter(bi => !bi.feito && !bi.transferido);
+  if (it.tipo === 'estudo' && it.sessoes && it.blocos.some(bi => bi.sessao) && afazerEtapas(it, acao)) return;
+  const abertos = it.blocos.filter(bi => bi.sessao ? bi.aberto : (!bi.feito && !bi.transferido));
   const feitos = it.blocos.filter(bi => bi.feito);
   if (acao === 'reabrir') {
     if (!feitos.length) return;
@@ -4127,7 +4617,7 @@ try { if (window.TrackerMedRevisoes) window.TrackerMedRevisoes.reconciliar(); } 
 try { if (AG && AG.completarDisciplinas) AG.completarDisciplinas(); } catch (e) { console.error(e); }
 // historico.html?afazer=<id>&acao=concluir|abrir (vindo da lista do app/Home):
 // abre o dia do afazer e o registro dele.
-const URL_AFAZER = (() => { try { const q = new URLSearchParams(location.search); return { id: q.get('afazer'), acao: q.get('acao') || 'abrir', bloco: q.get('bloco') }; } catch { return {}; } })();
+const URL_AFAZER = (() => { try { const q = new URLSearchParams(location.search); return { id: q.get('afazer'), acao: q.get('acao') || 'abrir', bloco: q.get('bloco'), etapas: q.get('etapas') }; } catch { return {}; } })();
 let afazerDaUrl = null;
 if (URL_AFAZER.id && AG) {
   try { afazerDaUrl = AG.itemPorId(URL_AFAZER.id); } catch (e) { console.error(e); }
@@ -4141,6 +4631,14 @@ if (URL_PEDIDO.data || URL_PEDIDO.registrar) {
 }
 if (URL_AFAZER.bloco && !URL_AFAZER.id) {
   try { abrirBlocoVinculado(URL_AFAZER.bloco); } catch (e) { console.error(e); }
+  try { history.replaceState(null, '', location.pathname); } catch {}
+}
+if (URL_AFAZER.etapas) {   // historico.html?etapas=<id>: abre a divisão da sessão
+  try {
+    const f = findBloco(URL_AFAZER.etapas), s = f && AG ? AG.sessao(f.b.id) : null, d = s ? s.data : (f ? blocoDate(f.wk, f.b) : null);
+    if (d && d !== selectedDay) { selectedDay = d; semanaAnchor = null; render(); }
+    abrirEtapas(URL_AFAZER.etapas, { nova: true });
+  } catch (e) { console.error(e); }
   try { history.replaceState(null, '', location.pathname); } catch {}
 }
 if (URL_AFAZER.id) {

@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
-<script src="theme.js?v=16"></script>
+<script src="theme.js?v=17"></script>
 <style>
 /* ---- Saudação ----------------------------------------------------------- */
 .hm-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px 40px; flex-wrap: wrap; }
@@ -394,7 +394,12 @@ a.hm-sess:hover { transform: translateX(2px); border-color: var(--cobalt); box-s
   function dateKey(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   function weekKey(d) { return dateKey(startOfWeek(d)); }
   function addDays(d,n) { const x=new Date(d); x.setDate(x.getDate()+n); return x; }
-  function getPlannedMin(b) { return b.minutos || Math.max(0, Math.round((parseTime(b.fim) - parseTime(b.ini)) * 60)); }
+  // Etapa de uma sessão dividida vale o que o site reservou pra ela, mesmo 0 (o
+  // que passou do planejado não aumenta o planejado).
+  function getPlannedMin(b) {
+    if ((b.etapaDe || b.dividida) && b.minutos != null) return Number(b.minutos) || 0;
+    return b.minutos || Math.max(0, Math.round((parseTime(b.fim) - parseTime(b.ini)) * 60));
+  }
   function getStudiedMin(b) {
     if (b.minutosFeitos != null) return Number(b.minutosFeitos) || 0;
     return b.feito ? getPlannedMin(b) : 0;
@@ -482,6 +487,8 @@ a.hm-sess:hover { transform: translateX(2px); border-color: var(--cobalt); box-s
     if (window.TrackerMedUI) TrackerMedUI.toast(`Prazer, ${nome}! O painel agora é seu.`, { tipo: 'ok' });
   }
 
+  const AG = window.TrackerMedAgenda && window.TrackerMedAgenda.sessaoIE ? window.TrackerMedAgenda : null;
+
   // Sessões planejadas pra hoje, de todos os planos em andamento.
   function renderHoje(sessoes) {
     const el = document.getElementById('hmHoje');
@@ -492,15 +499,19 @@ a.hm-sess:hover { transform: translateX(2px); border-color: var(--cobalt); box-s
     sessoes.sort((a, b) => String(a.b.ini || '99').localeCompare(String(b.b.ini || '99')));
     // O nome do plano só aparece quando as sessões de hoje vêm de mais de um plano.
     const nPlanos = new Set(sessoes.map(s => (s.p ? s.p.id : ''))).size;
-    el.innerHTML = `<ul class="hm-sess-list">${sessoes.map(({ b, d, p }) => {
-      const plan = getPlannedMin(b), feito = getStudiedMin(b);
+    el.innerHTML = `<ul class="hm-sess-list">${sessoes.map(({ b, d, p, s }) => {
+      // Etapa de uma sessão dividida: a linha mostra o tempo dela.
+      const plan = s ? AG.duracao(b) : getPlannedMin(b), feito = getStudiedMin(b);
+      const et = s ? s.etapas.find(e => e.id === b.id) : null;
       const ok = !!b.feito || feito > 0;
       const tipo = (b.tipo === 'revisao' || b.revisao) ? 'Revisão' : '';
       const titulo = (d && d.nome) || b.nome || b.conteudo || 'Sessão de estudo';
       const subPartes = [];
       if (tipo) subPartes.push(tipo);
+      if (et) subPartes.push(`Etapa ${et.n}${s.etapas.length > 1 ? ' de ' + s.etapas.length : ''}`);
       if (b.conteudo && b.conteudo !== titulo) subPartes.push(b.conteudo);
       if (nPlanos > 1 && p && p.nome) subPartes.push(p.nome);
+      if (et && et.n === s.etapas.length && s.semHorarioMin) subPartes.push(`falta ${fmtDur(s.semHorarioMin)} sem horário`);
       const hora = b.ini && b.fim ? `${esc(b.ini)}–${esc(b.fim)}` : '';
       const selo = ok
         ? `<span class="tm-status done">✓ ${fmtDur(feito || plan)}</span>`
@@ -589,26 +600,31 @@ a.hm-sess:hover { transform: translateX(2px); border-color: var(--cobalt); box-s
       totalDisc += disc.length;
       disc.forEach(d => { if (d && d.status === 'concluida') discConc++; else if (d && emAndamento && (!d.status || d.status === 'em-curso')) discCurso++; });
       const discById = Object.fromEntries(disc.filter(Boolean).map(d => [d.id, d]));
+      const ie = AG ? AG.indice(plan) : null, contadas = {};
       Object.entries(plan).forEach(([wkS, blocos]) => {
         (blocos || []).forEach(b => {
-          if (!b || !isBlocoEstudo(b)) return;
+          if (!b || !isBlocoEstudo(b) || b.semEtapa) return;
+          // Sessão dividida em etapas: o tempo soma etapa por etapa; a sessão conta uma vez.
+          const s = ie ? AG.sessaoIE(b.id, ie) : null;
           const sm = getStudiedMin(b);
           totalMin += sm;
-          if (b.feito) totalSess++;
+          if (s ? s.fechada && !contadas[s.id] : b.feito) totalSess++;
+          if (s) contadas[s.id] = 1;
           const date = blocoDateKey(wkS, b);
           if (sm > 0 && date && date <= hojeKey) diasEstudo.add(date);
           if (wkS === wk) { semanaMin += sm; if (emAndamento || sm > 0) semanaPlan += getPlannedMin(b); }
           if (date === hojeKey && (emAndamento || sm > 0)) {
             hojeMin += sm; hojePlan += getPlannedMin(b);
-            sessoesHoje.push({ b, d: discById[b.discId] || null, p });
+            sessoesHoje.push({ b, d: discById[b.discId] || null, p, s });
           }
         });
       });
     });
 
     // Hoje
-    const nHoje = sessoesHoje.length;
-    const nFeitasHoje = sessoesHoje.filter(s => s.b.feito || getStudiedMin(s.b) > 0).length;
+    const unicas = sessoesHoje.filter((x, i) => !x.s || sessoesHoje.findIndex(y => y.s && y.p === x.p && y.s.id === x.s.id) === i);
+    const nHoje = unicas.length;
+    const nFeitasHoje = unicas.filter(x => x.s ? x.s.fechada : (x.b.feito || getStudiedMin(x.b) > 0)).length;
     document.getElementById('kHojeVal').innerHTML = durHTML(hojeMin);
     document.getElementById('kHojeSub').textContent = nHoje
       ? `de ${fmtDur(hojePlan)} planejadas · ${nFeitasHoje}/${nHoje} ${nHoje === 1 ? 'sessão' : 'sessões'}`
