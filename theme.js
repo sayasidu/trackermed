@@ -1942,20 +1942,141 @@
   }
   // Registro de revisão livre dispensada (agenda automática): não é tarefa.
   function tarVisivel(t) { return t && !t.dispensada; }
-  function tarDoDia(dataKey) { return tarOrdenar(tarLoad().filter(function (t) { return tarVisivel(t) && t.data === dataKey; })); }
+  // Dia em que a tarefa aparece: o dela, ou — se for parte de uma sessão e
+  // ainda não estiver feita — o dia em que a sessão está agora.
+  function tarDoDia(dataKey) {
+    var ctx = tarCtx();
+    return tarOrdenar(tarLoad().filter(function (t) { return tarVisivel(t) && tarDiaDe(t, ctx) === dataKey; }));
+  }
   // Tarefas de dias ANTERIORES que ficaram sem concluir — pra trazer pra frente.
   function tarPendentesAntes(dataKey) {
-    return tarLoad().filter(function (t) { return tarVisivel(t) && !t.feito && t.data < dataKey; })
-      .sort(function (a, b) { return String(a.data).localeCompare(String(b.data)) || ((a.ordem || 0) - (b.ordem || 0)); });
+    var ctx = tarCtx();
+    return tarLoad().filter(function (t) { return tarVisivel(t) && !t.feito && tarDiaDe(t, ctx) < dataKey; })
+      .sort(function (a, b) { return String(tarDiaDe(a, ctx)).localeCompare(String(tarDiaDe(b, ctx))) || ((a.ordem || 0) - (b.ordem || 0)); });
+  }
+
+  // ---- Vínculo de uma tarefa com uma sessão (planejamento ou Histórico) ----
+  // t.vinculo = { blocoId, tipo: 'estudo'|'revisao', nome, conteudo, data,
+  //               ini?, revHistId?, junto }
+  // `junto`: a tarefa é parte da sessão (sessão ainda não feita, ou do mesmo
+  // dia da tarefa). Aparece dentro do card "Estudo/Revisão de X" e, enquanto
+  // não for feita, acompanha a sessão: mudou de dia, veio pra hoje (→ hoje),
+  // foi reagendada. Sem `junto` é uma tarefa SOBRE um registro já feito de
+  // outro dia: fica no dia dela, em "Suas tarefas", com a etiqueta 🔗.
+  // Nome, conteúdo e data ficam guardados pra etiqueta seguir legível; sessão
+  // apagada não apaga a tarefa (volta solta, com aviso).
+  function tarCtx() { try { return agContexto(); } catch (e) { return null; } }
+  function tarIndiceBlocos(ctx) {
+    if (ctx._ib) return ctx._ib;
+    var ib = { id: {}, transfDe: {}, reagDe: {} };
+    ctx.blocos.forEach(function (x) {
+      ib.id[x.b.id] = x;
+      if (x.b.transferidoDe && !ib.transfDe[x.b.transferidoDe]) ib.transfDe[x.b.transferidoDe] = x;
+      if (x.b.reagendadoDe && !ib.reagDe[x.b.reagendadoDe]) ib.reagDe[x.b.reagendadoDe] = x;
+    });
+    ctx._ib = ib;
+    return ib;
+  }
+  // → { x: entrada do bloco (atual, depois de transferências/reagendamentos), apagado }
+  function tarResolverVinculo(t, ctx) {
+    var v = t && t.vinculo;
+    if (!v || !v.blocoId || !ctx) return null;
+    var ib = tarIndiceBlocos(ctx);
+    var x = ib.id[v.blocoId];
+    if (!x) return { x: null, apagado: true };
+    if (!t.feito && v.junto) {
+      for (var i = 0; i < 8; i++) {
+        var prox = null;
+        if (!x.b.feito && x.b.transferidoPara) prox = ib.transfDe[x.b.id];
+        else if (x.b.reagendadoPara) prox = ib.reagDe[x.b.id];
+        if (!prox || prox === x) break;
+        x = prox;
+      }
+    }
+    return { x: x, apagado: false };
+  }
+  function tarDiaDe(t, ctx) {
+    if (t.vinculo && t.vinculo.junto && !t.feito && ctx) {
+      var r = tarResolverVinculo(t, ctx);
+      if (r && r.x && r.x.prev) return r.x.prev;
+    }
+    return t.data;
+  }
+  // Monta o vínculo com a sessão `x` (entrada de agContexto().blocos).
+  function tarVinculoDe(x, ctx, diaTarefa) {
+    var b = x.b, rev = agEhRev(b);
+    var p = agPlanejada(b) ? agPrevistoDe(x.wk, b) : null;
+    var dia = x.prev || x.data;
+    var v = { blocoId: b.id, tipo: rev ? 'revisao' : 'estudo', nome: agNome(b, ctx.ix), conteudo: b.conteudo || (p && p.conteudo) || '',
+              data: dia, junto: !b.feito || dia === diaTarefa };
+    var ini = p ? p.ini : (b.horaEstimada ? '' : (b.ini || ''));
+    if (ini) v.ini = ini;
+    if (b.revHistId) v.revHistId = b.revHistId;
+    return v;
+  }
+  // Vincula (ou, com null, desvincula). Parte da sessão → vai pro dia dela.
+  function tarVincular(id, vinculo) {
+    return tarPatch(id, function (t) {
+      if (vinculo) {
+        t.vinculo = vinculo;
+        if (vinculo.junto && vinculo.data && vinculo.data !== t.data) { t.movidaDe = t.movidaDe || t.data; t.data = vinculo.data; }
+      } else delete t.vinculo;
+      return t;
+    });
+  }
+  // Marca/desmarca. Marcada, fica no dia em que apareceu (não anda mais com a sessão).
+  function tarMarcar(id, feito, dia) {
+    return tarPatch(id, function (t) {
+      var f = feito == null ? !t.feito : !!feito;
+      if (f && dia) t.data = dia;
+      t.feito = f; t.feitoEm = f ? new Date().toISOString() : null;
+      return t;
+    });
+  }
+  // Tarefas que são parte de uma sessão (pro registro dela).
+  function tarDaSessao(blocoId, ctx) {
+    ctx = ctx || tarCtx();
+    if (!ctx || !blocoId) return [];
+    return tarOrdenar(tarLoad().filter(function (t) {
+      if (!tarVisivel(t) || !t.vinculo || !t.vinculo.junto) return false;
+      var r = tarResolverVinculo(t, ctx);
+      return !!(r && r.x && r.x.b.id === blocoId);
+    }));
+  }
+  // Onde cada tarefa aparece no dia D: solta ("Suas tarefas"), pendente de um
+  // dia anterior, ou dentro do card de um afazer automático (`hosts`: os do
+  // dia e os pendentes mostrados).
+  function tarColocar(D, ctx, hosts) {
+    var mapa = {}, ninho = {}, livres = [], pend = [], info = {};
+    (hosts || []).forEach(function (it) {
+      it.blocos.concat(it.extras || []).forEach(function (bi) { if (!mapa[bi.id]) mapa[bi.id] = it; });
+    });
+    tarLoad().forEach(function (t) {
+      if (!tarVisivel(t)) return;
+      var r = ctx ? tarResolverVinculo(t, ctx) : null;
+      var segue = !!(t.vinculo && t.vinculo.junto && r && r.x);
+      var dia = (segue && !t.feito && r.x.prev) ? r.x.prev : t.data;
+      var host = segue ? mapa[r.x.b.id] : null;
+      if (host && host.data !== dia) host = null;
+      info[t.id] = { r: r, dia: dia };
+      if (host) (ninho[host.id] = ninho[host.id] || []).push(t);
+      else if (dia === D) livres.push(t);
+      else if (!t.feito && dia < D) pend.push(t);
+    });
+    Object.keys(ninho).forEach(function (k) { ninho[k] = tarOrdenar(ninho[k]); });
+    pend.sort(function (a, b) { return String(info[a.id].dia).localeCompare(String(info[b.id].dia)) || ((a.ordem || 0) - (b.ordem || 0)); });
+    return { livres: tarOrdenar(livres), pend: pend, ninho: ninho, info: info };
   }
   function tarProxOrdem(arr, dataKey) {
     return arr.reduce(function (m, t) { return t.data === dataKey ? Math.max(m, t.ordem || 0) : m; }, 0) + 1;
   }
-  function tarAdd(dataKey, texto) {
+  function tarAdd(dataKey, texto, vinculo) {
     texto = String(texto == null ? '' : texto).trim().slice(0, TAR_MAX);
     if (!texto || !dataKey) return null;
     var arr = tarLoad();
+    if (vinculo && vinculo.junto && vinculo.data) dataKey = vinculo.data;
     var t = { id: tarUid(), data: dataKey, texto: texto, feito: false, criadoEm: new Date().toISOString(), feitoEm: null, ordem: tarProxOrdem(arr, dataKey) };
+    if (vinculo) t.vinculo = vinculo;
     arr.push(t);
     tarSave(arr);
     return t;
@@ -1992,18 +2113,26 @@
     var set = {}; ids.forEach(function (id) { set[id] = 1; });
     var arr = tarLoad(), ordem = tarProxOrdem(arr, dataKey) - 1, mudou = false;
     arr.forEach(function (t) {
-      if (!set[t.id] || t.data === dataKey) return;
+      if (!set[t.id]) return;
+      // Trazida à mão: deixa de acompanhar a sessão (o vínculo vira etiqueta).
+      if (t.vinculo && t.vinculo.junto) { t.vinculo = Object.assign({}, t.vinculo, { junto: false }); mudou = true; }
+      if (t.data === dataKey) return;
       t.movidaDe = t.movidaDe || t.data; t.data = dataKey; t.ordem = ++ordem; mudou = true;
     });
     if (mudou) tarSave(arr);
   }
-  function tarLimparConcluidas(dataKey) {
+  // `ids` (opcional): só essas (o widget passa as soltas do dia, não as que
+  // estão dentro dos cards das sessões).
+  function tarLimparConcluidas(dataKey, ids) {
+    var set = null;
+    if (ids) { set = {}; ids.forEach(function (id) { set[id] = 1; }); }
     var arr = tarLoad();
-    var novo = arr.filter(function (t) { return !(tarVisivel(t) && t.feito && t.data === dataKey); });
+    var novo = arr.filter(function (t) { return !(tarVisivel(t) && t.feito && t.data === dataKey && (!set || set[t.id])); });
     if (novo.length !== arr.length) tarSave(novo);
   }
   function tarStats(dataKey) {
-    var l = tarLoad().filter(function (t) { return tarVisivel(t) && t.data === dataKey; });
+    var ctx = tarCtx();
+    var l = tarLoad().filter(function (t) { return tarVisivel(t) && tarDiaDe(t, ctx) === dataKey; });
     var f = l.filter(function (t) { return t.feito; }).length;
     return { total: l.length, feitas: f, pendentes: l.length - f };
   }
@@ -2101,7 +2230,64 @@
     '[data-theme="dark"] .tm-auto-l.ok{color:#81C784}',
     '[data-theme="dark"] .tm-auto.done .tm-auto-pct{color:#81C784}',
     '[data-theme="dark"] .tm-auto.rev .tm-auto-tag{color:#F4C77A}',
-    '@media (max-width:640px){.tm-todo-add button{padding:0 12px}.tm-todo-item{padding:8px 10px;gap:8px}.tm-todo-prog .lbl{white-space:normal}.tm-auto-pct small{display:none}}'
+    '.tm-todo-add .tm-todo-vbtn{background:var(--card,#fff);background-image:none;color:var(--cobalt,#C2255C);border:1px solid var(--line,#EFDBDD);box-shadow:none;padding:0 12px}',
+    '.tm-todo-add .tm-todo-vbtn:hover{transform:none;border-color:var(--cobalt,#C2255C)}',
+    '.tm-todo-add .tm-todo-vbtn.on{border-color:var(--cobalt,#C2255C);background:rgba(194,37,92,.08)}',
+    '.tm-vnovo{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 0;font-size:12px;color:var(--muted,#7E6577)}',
+    '.tm-vnovo b{color:var(--text,var(--ink));font-weight:600}',
+    '.tm-vnovo button{background:transparent;border:none;color:var(--muted,#7E6577);cursor:pointer;font-size:12px;padding:2px 6px;border-radius:6px}',
+    '.tm-vnovo button:hover{color:var(--cobalt,#C2255C);background:rgba(194,37,92,.08)}',
+    '.tm-todo-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}',
+    '.tm-todo-main .tm-todo-txt{flex:none;width:100%}',
+    '.tm-vinc{display:inline-flex;align-items:center;max-width:100%;font-size:11.5px;font-weight:600;color:var(--cobalt,#C2255C);background:rgba(194,37,92,.07);border:1px solid rgba(194,37,92,.22);border-radius:999px;padding:2px 9px;cursor:pointer;overflow-wrap:anywhere}',
+    '.tm-vinc:hover{background:rgba(194,37,92,.14)}',
+    '.tm-vinc.apagado{color:#8D5A00;background:rgba(244,167,47,.16);border-color:rgba(244,167,47,.45)}',
+    '.tm-todo-item.done .tm-vinc{opacity:.8}',
+    '.tm-auto-sub{margin:8px 0 2px;padding:7px 10px 6px;background:var(--card,#fff);border:1px dashed var(--line,#E3C6CE);border-radius:8px;max-width:560px}',
+    '.tm-auto-sub-h{display:flex;justify-content:space-between;gap:8px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#7E6577);margin-bottom:2px}',
+    '.tm-auto-sub-h b{color:var(--cobalt,#C2255C);letter-spacing:0}',
+    '.tm-sub-list{list-style:none;margin:0;padding:0}',
+    '.tm-sub-item{display:flex;align-items:center;gap:8px;padding:2px 0}',
+    '.tm-sub-item .tm-todo-check{width:18px;height:18px}',
+    '.tm-sub-item .tm-todo-check span{border-radius:5px}',
+    '.tm-sub-item .tm-todo-check input:checked+span::after{left:4px;top:1px;width:4px;height:8px}',
+    '.tm-sub-item .tm-todo-txt{font-size:13px}',
+    '.tm-sub-item.done .tm-todo-txt{text-decoration:line-through;color:var(--muted,#7E6577)}',
+    '.tm-sub-item .tm-todo-acts button{min-width:28px;min-height:28px;padding:4px;font-size:12px}',
+    // o card fechado (verde) não risca nem pinta as tarefas que ainda estão em aberto
+    '.tm-todo-item.tm-auto .tm-sub-item .tm-todo-check input:not(:checked)+span{border-color:var(--cobalt,#C2255C)}',
+    '.tm-sub-item:not(.done) .tm-todo-txt{text-decoration:none;color:inherit}',
+    '.tm-vsel{margin:10px 0 4px;background:var(--card,#fff);border:1px solid var(--line,#E3C6CE);border-radius:12px;box-shadow:0 10px 30px rgba(43,15,38,.12);padding:12px 14px;font-size:13px}',
+    '.tm-vsel-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}',
+    '.tm-vsel-h b{font-size:13.5px;overflow-wrap:anywhere}',
+    '.tm-vsel-h button{background:transparent;border:none;color:var(--muted,#7E6577);cursor:pointer;font-size:14px;padding:2px 6px}',
+    '.tm-vsel-sub{font-size:11.5px;color:var(--muted,#7E6577);line-height:1.45;margin:2px 0 6px}',
+    '.tm-vsel-g{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#7E6577);margin:10px 0 4px}',
+    '.tm-vopt{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:8px;padding:7px 8px;font-family:inherit;color:var(--text,var(--ink));cursor:pointer}',
+    '.tm-vopt:hover{background:rgba(194,37,92,.04)}',
+    '.tm-vopt.sel{background:rgba(194,37,92,.07);border-color:rgba(194,37,92,.32)}',
+    '.tm-vopt .rd{width:15px;height:15px;border:2px solid #C9A9B4;border-radius:50%;flex:none;margin-top:2px}',
+    '.tm-vopt.sel .rd{border-color:var(--cobalt,#C2255C);background:var(--cobalt,#C2255C);box-shadow:inset 0 0 0 3px var(--card,#fff)}',
+    '.tm-vopt .t{display:block;font-size:13px;font-weight:600;overflow-wrap:anywhere}',
+    '.tm-vopt small{display:block;font-size:11.5px;color:var(--muted,#7E6577);margin-top:1px;overflow-wrap:anywhere}',
+    '.tm-vopt small .ok{color:#2E7D32;font-weight:600}',
+    '.tm-vsel-busca{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--line,#EFDBDD);border-radius:8px;background:var(--paper,#FAF0EE);color:var(--text,var(--ink));font-family:inherit;font-size:13px;margin-bottom:4px}',
+    '.tm-vsel-busca:focus{outline:none;border-color:var(--cobalt,#C2255C);box-shadow:var(--ring,0 0 0 3px rgba(194,37,92,.3))}',
+    '.tm-vsel-vazio{font-size:12px;color:var(--muted,#7E6577);padding:4px 8px}',
+    '.tm-vsel-acts{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px;margin-top:10px}',
+    '.tm-vsel-acts button{background:transparent;border:1px solid var(--line,#EFDBDD);color:var(--text,var(--ink));border-radius:8px;padding:7px 12px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer}',
+    '.tm-vsel-acts button.p{background:var(--cobalt,#C2255C);border-color:var(--cobalt,#C2255C);color:#fff}',
+    '.tm-vsel-acts button:disabled{opacity:.45;cursor:not-allowed}',
+    '[data-theme="dark"] .tm-todo-add .tm-todo-vbtn,[data-theme="dark"] .tm-auto-sub,[data-theme="dark"] .tm-vsel{background:var(--surface,#33182F);border-color:var(--border,#4A2742)}',
+    '[data-theme="dark"] .tm-vsel-busca{background:var(--surface-soft,#2A1327);color:var(--text,#F6EDF1)}',
+    '[data-theme="dark"] .tm-vsel-acts button{color:var(--text,#F6EDF1);border-color:var(--border,#4A2742)}',
+    '[data-theme="dark"] .tm-vsel-acts button.p{color:#fff}',
+    '[data-theme="dark"] .tm-vinc{color:#F48FB1;background:rgba(244,143,177,.10);border-color:rgba(244,143,177,.3)}',
+    '[data-theme="dark"] .tm-vinc.apagado{color:#F4C77A}',
+    '[data-theme="dark"] .tm-vopt small .ok{color:#81C784}',
+    '.tm-todo.compact .tm-todo-vbtn span,.tm-todo-vbtn span{display:inline}',
+    '.tm-todo.compact .tm-todo-vbtn span{display:none}',
+    '@media (max-width:640px){.tm-todo-add button{padding:0 12px}.tm-todo-item{padding:8px 10px;gap:8px}.tm-todo-prog .lbl{white-space:normal}.tm-auto-pct small{display:none}.tm-todo-vbtn span{display:none}.tm-auto-sub{padding:6px 8px}.tm-sub-item{gap:6px}.tm-sub-item .tm-todo-acts{gap:0}.tm-sub-item .tm-todo-acts button{min-width:26px;padding:3px}}'
   ].join('\n');
   function tarInjectCss() {
     if (document.getElementById('tm-todo-css')) return;
@@ -2118,13 +2304,30 @@
     try { return d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace(/\./g, ''); }
     catch (e) { return p[2] + '/' + p[1]; }
   }
-  function tarItemHTML(t, pendente) {
+  // Etiqueta 🔗 de uma tarefa solta com vínculo (registro de outro dia, sessão
+  // sem afazer no dia ou apagada).
+  function tarChipHTML(t, inf, ctx) {
+    var v = t.vinculo;
+    if (!v) return '';
+    if (inf && inf.r && inf.r.apagado) return '<span class="tm-vinc apagado" data-act="vincular" title="Vincular de novo ou deixar a tarefa solta">🔗 a sessão vinculada foi apagada</span>';
+    var x = inf && inf.r && inf.r.x;
+    var dia = x ? (x.prev || x.data) : v.data;
+    var nome = (x && ctx) ? agNome(x.b, ctx.ix) : v.nome;
+    var partes = [(v.tipo === 'revisao' ? 'Revisão de ' : '') + nome, tarFmtDia(dia)];
+    if (v.conteudo) partes.push(v.conteudo);
+    return '<span class="tm-vinc" data-act="vinc-abrir" title="Abrir a sessão">🔗 ' + escTxt(partes.join(' · ')) + '</span>';
+  }
+  function tarItemHTML(t, pendente, inf, ctx) {
+    var txt = '<span class="tm-todo-txt" data-act="toggle-txt" title="' + (t.feito ? 'Desmarcar' : 'Marcar como concluída') + '">' + escTxt(t.texto) + '</span>';
+    var chip = tarChipHTML(t, inf, ctx);
+    var dia = (inf && inf.dia) || t.data;
     return '<li class="tm-todo-item' + (t.feito ? ' done' : '') + (pendente ? ' late' : '') + '" data-id="' + escTxt(t.id) + '">'
       + '<label class="tm-todo-check"><input type="checkbox" data-act="toggle"' + (t.feito ? ' checked' : '') + ' aria-label="' + (t.feito ? 'Desmarcar' : 'Concluir') + ': ' + escTxt(t.texto) + '"><span></span></label>'
-      + '<span class="tm-todo-txt" data-act="toggle-txt" title="' + (t.feito ? 'Desmarcar' : 'Marcar como concluída') + '">' + escTxt(t.texto) + '</span>'
-      + (pendente ? '<span class="tm-todo-dia" title="Ficou pendente nesse dia">' + escTxt(tarFmtDia(t.data)) + '</span>' : '')
+      + (chip ? '<span class="tm-todo-main">' + txt + chip + '</span>' : txt)
+      + (pendente ? '<span class="tm-todo-dia" title="Ficou pendente nesse dia">' + escTxt(tarFmtDia(dia)) + '</span>' : '')
       + '<span class="tm-todo-acts">'
       + (pendente ? '<button type="button" data-act="trazer" title="Trazer pra hoje">→ hoje</button>' : '')
+      + '<button type="button" data-act="vincular" title="' + (t.vinculo ? 'Trocar ou tirar o vínculo' : 'Vincular a uma sessão do planejamento ou a um registro do Histórico') + '" aria-label="Vínculo da tarefa">🔗</button>'
       + '<button type="button" data-act="editar" title="Editar" aria-label="Editar tarefa">✎</button>'
       + '<button type="button" data-act="remover" title="Excluir" aria-label="Excluir tarefa">🗑</button>'
       + '</span></li>';
@@ -2211,7 +2414,130 @@
     }
     return l.join('');
   }
-  function agItemHTML(it, ctx, pendente) {
+  // Tarefas que são parte da sessão, dentro do card do afazer automático.
+  function tarSubHTML(t) {
+    return '<li class="tm-sub-item' + (t.feito ? ' done' : '') + '" data-id="' + escTxt(t.id) + '">'
+      + '<label class="tm-todo-check"><input type="checkbox" data-act="sub-toggle"' + (t.feito ? ' checked' : '') + ' aria-label="' + (t.feito ? 'Desmarcar' : 'Concluir') + ': ' + escTxt(t.texto) + '"><span></span></label>'
+      + '<span class="tm-todo-txt" data-act="sub-toggle-txt" title="' + (t.feito ? 'Desmarcar' : 'Marcar como concluída') + '">' + escTxt(t.texto) + '</span>'
+      + '<span class="tm-todo-acts"><button type="button" data-act="editar" title="Editar" aria-label="Editar tarefa">✎</button>'
+      + '<button type="button" data-act="vincular" title="Trocar ou tirar o vínculo" aria-label="Vínculo da tarefa">🔗</button>'
+      + '<button type="button" data-act="remover" title="Excluir" aria-label="Excluir tarefa">🗑</button></span></li>';
+  }
+  function tarSubListaHTML(tarefas) {
+    if (!tarefas || !tarefas.length) return '';
+    var f = tarefas.filter(function (t) { return t.feito; }).length;
+    return '<div class="tm-auto-sub"><div class="tm-auto-sub-h"><span>Tarefas desta sessão</span><b>' + f + ' de ' + tarefas.length + '</b></div>'
+      + '<ul class="tm-sub-list">' + tarefas.map(tarSubHTML).join('') + '</ul></div>';
+  }
+  // ---- Seletor "Vincular a…" ----
+  // Sessões do dia (estudo planejado, revisão, registro) e, na busca, as de 14
+  // dias antes e 14 depois. A sessão que seguiu pra outro dia (transferida)
+  // não aparece: vale a nova.
+  function tarSelOpcoes(D, ctx) {
+    var ini = agMaisDias(D, -14), fim = agMaisDias(D, 14), dia = [], outros = [];
+    ctx.blocos.forEach(function (x) {
+      var b = x.b;
+      if (b.transferidoPara && !b.feito) return;
+      var d = x.prev || x.data;
+      if (!d) return;
+      if (d === D || x.data === D) dia.push(x);
+      else if (d >= ini && d <= fim) outros.push(x);
+    });
+    var hora = function (x) { var p = agPlanejada(x.b) ? agPrevistoDe(x.wk, x.b) : x.b; return (p.ini && !x.b.horaEstimada) ? p.ini : '99:99'; };
+    dia.sort(function (a, b) { return hora(a).localeCompare(hora(b)); });
+    var t0 = agParse(D).getTime();
+    var dist = function (x) { return Math.abs(agParse(x.prev || x.data).getTime() - t0); };
+    outros.sort(function (a, b) { return (dist(a) - dist(b)) || String(b.prev || b.data).localeCompare(String(a.prev || a.data)) || hora(a).localeCompare(hora(b)); });
+    return { dia: dia, outros: outros };
+  }
+  function tarSelOpcaoHTML(x, ctx, comDia, sel) {
+    var b = x.b, rev = agEhRev(b), d = x.prev || x.data;
+    var p = agPlanejada(b) ? agPrevistoDe(x.wk, b) : null;
+    var ini = p ? p.ini : (b.horaEstimada ? '' : b.ini), fim = p ? p.fim : (b.horaEstimada ? '' : b.fim);
+    var nome = agNome(b, ctx.ix);
+    var tit = comDia ? tarFmtDia(d) + ' · ' + nome + (rev ? ' (revisão)' : '') + (ini && fim ? ' · ' + ini + '–' + fim : '')
+                     : (rev ? 'Revisão de ' : 'Estudo de ') + nome + (ini && fim ? ' · ' + ini + '–' + fim : '');
+    var sub = [];
+    if (agProgramada(b) && b.revisaoOrdem) sub.push(escTxt('revisão programada ' + b.revisaoOrdem + '/' + (b.revisaoTotal || '?') + (b.revisaoOffset ? ' (' + b.revisaoOffset + ')' : '')));
+    var cont = b.conteudo || (p && p.conteudo) || '';
+    if (cont) sub.push(escTxt(cont));
+    var fm = agFeitoMin(b), est;
+    if (b.feito) est = '<span class="ok">' + ((agPlanejada(b) || agProgramada(b)) ? 'feito' : 'registrado no Histórico') + '</span>';
+    else if (fm > 0) est = 'em andamento';
+    else est = d < ctx.hoje ? 'não feito' : 'em aberto';
+    sub.push(est);
+    if (fm > 0) sub.push(agFmtMin(fm));
+    return '<button type="button" class="tm-vopt' + (sel ? ' sel' : '') + '" role="radio" aria-checked="' + (sel ? 'true' : 'false') + '" data-act="vsel-opt" data-bloco="' + escTxt(b.id) + '">'
+      + '<span class="rd"></span><span><span class="t">' + (rev ? '🔁 ' : '📚 ') + escTxt(tit) + '</span><small>' + sub.join(' · ') + '</small></span></button>';
+  }
+  function tarSelOutrosHTML(outros, ctx, s) {
+    var q = agNorm(s.q || '');
+    var l = outros.filter(function (x) { return !q || agNorm(agNome(x.b, ctx.ix) + ' ' + (x.b.conteudo || '') + ' ' + tarFmtDia(x.prev || x.data)).indexOf(q) >= 0; });
+    var max = q ? 10 : 6, vis = l.slice(0, max);
+    if (s.sel && !vis.some(function (x) { return x.b.id === s.sel; })) {
+      var xs = outros.filter(function (x) { return x.b.id === s.sel; })[0];
+      if (xs) vis.unshift(xs);
+    }
+    if (!vis.length) return '<div class="tm-vsel-vazio">' + (q ? 'Nada encontrado com “' + escTxt(s.q) + '”.' : 'Nenhuma sessão nesses dias.') + '</div>';
+    return vis.map(function (x) { return tarSelOpcaoHTML(x, ctx, true, s.sel === x.b.id); }).join('')
+      + (l.length > max ? '<div class="tm-vsel-vazio">+ ' + (l.length - max) + (q ? ' · refine a busca' : ' · busque pela matéria ou pelo conteúdo') + '</div>' : '');
+  }
+  function tarSelHTML(el, ctx) {
+    var s = el._tmSel;
+    if (!s || !ctx) return '';
+    var D = el._tmTodoDia;
+    var t = s.tarefaId ? tarLoad().filter(function (x) { return x.id === s.tarefaId; })[0] : null;
+    if (s.tarefaId && !t) { el._tmSel = null; return ''; }
+    var o = tarSelOpcoes(D, ctx);
+    var titulo = t ? 'Vincular “' + t.texto + '” a…' : 'Vincular a nova tarefa a…';
+    var h = '<div class="tm-vsel" role="dialog" aria-label="Vincular a uma sessão">'
+      + '<div class="tm-vsel-h"><b>' + escTxt(titulo) + '</b><button type="button" data-act="vsel-fechar" aria-label="Fechar">✕</button></div>'
+      + '<div class="tm-vsel-sub">Uma sessão do planejamento ou um registro do Histórico. Sessão ainda não feita: a tarefa entra no card dela e acompanha a sessão. Registro já feito de outro dia: a tarefa fica no dia dela, com a etiqueta 🔗.</div>'
+      + '<div class="tm-vsel-g">' + (D === ctx.hoje ? 'Hoje' : 'Neste dia · ' + escTxt(tarFmtDia(D))) + '</div>'
+      + (o.dia.length ? o.dia.map(function (x) { return tarSelOpcaoHTML(x, ctx, false, s.sel === x.b.id); }).join('') : '<div class="tm-vsel-vazio">Nenhuma sessão neste dia.</div>')
+      + '<div class="tm-vsel-g">Outros dias (14 antes e 14 depois)</div>'
+      + '<input type="search" class="tm-vsel-busca" placeholder="Buscar matéria ou conteúdo" value="' + escTxt(s.q || '') + '" aria-label="Buscar sessão por matéria ou conteúdo" enterkeyhint="search">'
+      + '<div class="tm-vsel-outros">' + tarSelOutrosHTML(o.outros, ctx, s) + '</div>'
+      + '<div class="tm-vsel-acts">'
+      + (((t && t.vinculo) || (!t && el._tmVincNovo)) ? '<button type="button" data-act="vsel-sem">Tirar o vínculo</button>' : '')
+      + '<button type="button" data-act="vsel-fechar">Cancelar</button>'
+      + '<button type="button" class="p" data-act="vsel-ok"' + (s.sel ? '' : ' disabled') + '>Vincular</button></div></div>';
+    return h;
+  }
+  function tarVincNovoHTML(el, ctx) {
+    if (!el._tmVincNovo || !ctx) return '';
+    var x = tarIndiceBlocos(ctx).id[el._tmVincNovo];
+    if (!x) { el._tmVincNovo = null; return ''; }
+    var v = tarVinculoDe(x, ctx, el._tmTodoDia);
+    var alvo = (v.tipo === 'revisao' ? 'Revisão de ' : 'Estudo de ') + v.nome;
+    return '<div class="tm-vnovo">🔗 ' + (v.junto ? 'vai dentro de' : 'vinculada a') + ' <b>' + escTxt(alvo) + '</b> · ' + escTxt(tarFmtDia(v.data)) + (v.conteudo ? ' · ' + escTxt(v.conteudo) : '')
+      + '<button type="button" data-act="vnovo-x" aria-label="Tirar o vínculo da nova tarefa" title="Tirar o vínculo">✕</button></div>';
+  }
+  // Marcou uma tarefa de sessão: se a sessão ainda está aberta e todas as
+  // tarefas dela ficaram feitas, oferece registrar.
+  function tarAvisoSessao(el, id) {
+    var UI = window.TrackerMedUI;
+    if (!UI || !UI.toast) return;
+    var ctx = tarCtx();
+    if (!ctx) return;
+    var t = tarLoad().filter(function (x) { return x.id === id; })[0];
+    if (!t || !t.feito || !t.vinculo) return;
+    var r = tarResolverVinculo(t, ctx);
+    if (!r || !r.x) return;
+    var it = null;
+    agDoDia(t.data, ctx).forEach(function (i) { if (!it && i.blocos.some(function (bi) { return bi.id === r.x.b.id; })) it = i; });
+    if (!it || it.livre || it.feito || it.estado === 'transferido' || it.data > ctx.hoje) return;
+    var ids = {};
+    it.blocos.forEach(function (bi) { ids[bi.id] = 1; });
+    var todas = tarLoad().filter(function (x) {
+      if (!tarVisivel(x) || !x.vinculo || !x.vinculo.junto) return false;
+      var rx = tarResolverVinculo(x, ctx);
+      return !!(rx && rx.x && ids[rx.x.b.id]);
+    });
+    if (!todas.length || todas.some(function (x) { return !x.feito; })) return;
+    UI.toast('Tarefas de "' + it.texto + '" feitas. Registrar ' + (it.tipo === 'estudo' ? 'o estudo' : 'a revisão') + '?', { acao: { rotulo: 'Registrar', fn: function () { agAcionar(el, it.id, 'concluir'); } } });
+  }
+  function agItemHTML(it, ctx, pendente, tarefas) {
     var futuro = it.data > ctx.hoje;
     var pct = it.previstoMin > 0 ? Math.round(it.feitoMin / it.previstoMin * 100) : null;
     var dir;
@@ -2236,24 +2562,25 @@
       + '<div class="tm-auto-t"><span class="tm-auto-nome" data-act="auto-abrir" title="' + (futuro ? 'Planejado' : 'Abrir o registro') + '">' + escTxt(it.texto) + '</span>'
       + '<span class="tm-auto-tag">' + (it.tipo === 'estudo' ? 'estudo' : (it.livre ? 'revisão livre' : 'revisão')) + '</span>'
       + (pendente ? '<span class="tm-todo-dia" title="Ficou pendente nesse dia">' + escTxt(tarFmtDia(it.data)) + '</span>' : '') + '</div>'
-      + agLinhas(it, ctx) + barra
+      + agLinhas(it, ctx) + barra + tarSubListaHTML(tarefas)
       + '</div>'
       + '<div class="tm-auto-r"><span class="tm-auto-pct">' + dir + '</span>' + (acts ? '<span class="tm-todo-acts">' + acts + '</span>' : '') + '</div>'
       + '</li>';
   }
-  function agSecaoHTML(itens, pend, ctx) {
+  function agSecaoHTML(itens, pend, ctx, ninho) {
+    ninho = ninho || {};
     var h = '';
     if (itens.length) {
       var rs = agResumoDia(itens);
       h += '<div class="tm-auto-sec"><span>Do planejamento</span><span class="tot">'
         + (rs.previstoMin > 0 ? 'previsto <b>' + agFmtMin(rs.previstoMin) + '</b> · ' : '')
         + 'feito <b>' + agFmtMin(rs.feitoMin) + '</b> · ' + rs.feitos + ' de ' + rs.total + ' ' + (rs.total === 1 ? 'concluído' : 'concluídos') + '</span></div>';
-      h += '<ul class="tm-todo-list tm-auto-list">' + itens.map(function (it) { return agItemHTML(it, ctx, false); }).join('') + '</ul>';
+      h += '<ul class="tm-todo-list tm-auto-list">' + itens.map(function (it) { return agItemHTML(it, ctx, false, ninho[it.id]); }).join('') + '</ul>';
     }
     if (pend.length) {
       h += '<div class="tm-todo-pend tm-auto-pend"><div class="tm-todo-pend-head"><span>' + pend.length
         + (pend.length === 1 ? ' afazer do planejamento ficou pendente' : ' afazeres do planejamento ficaram pendentes') + ' (últimos ' + AG_PEND_DIAS + ' dias)</span></div>'
-        + '<ul class="tm-todo-list">' + pend.map(function (it) { return agItemHTML(it, ctx, true); }).join('') + '</ul></div>';
+        + '<ul class="tm-todo-list">' + pend.map(function (it) { return agItemHTML(it, ctx, true, ninho[it.id]); }).join('') + '</ul></div>';
     }
     if (h) h += '<div class="tm-auto-sec tm-auto-sec2"><span>Suas tarefas</span></div>';
     return h;
@@ -2302,6 +2629,8 @@
     // sobrevive ao redesenho (a página redesenha de tempos em tempos).
     var editando = el.querySelector('.tm-todo-edit');
     if (editando && document.activeElement === editando) return;
+    var buscando = el.querySelector('.tm-vsel-busca');
+    if (buscando && el._tmSel && document.activeElement === buscando) return;   // fechou o seletor: redesenha
     var addOld = el.querySelector('.tm-todo-add input');
     var rascunho = addOld ? addOld.value : '';
     var tinhaFoco = !!(addOld && document.activeElement === addOld);
@@ -2311,27 +2640,35 @@
       try { agCtx = agContexto(); agItens = agDoDia(dataKey, agCtx); agPend = ehHoje ? agPendentesAntes(dataKey, agCtx) : []; }
       catch (e) { console.error(e); agCtx = null; agItens = []; agPend = []; }
     }
-    var lista = tarDoDia(dataKey);
+    // Onde cada tarefa entra: solta, pendente ou dentro do card da sessão.
+    var col = tarColocar(dataKey, agCtx, agItens.concat(agPend));
+    var lista = col.livres;
     var feitas = lista.filter(function (t) { return t.feito; }).length;
-    var pend = ehHoje ? tarPendentesAntes(dataKey) : [];
+    var pend = ehHoje ? col.pend : [];
+    el._tmTodoLivres = lista.map(function (t) { return t.id; });
+    el._tmTodoPend = pend.map(function (t) { return t.id; });
+    el._tmTodoInfo = col.info;
     var pct = lista.length ? Math.round(feitas / lista.length * 100) : 0;
     var placeholder = opts.placeholder || (ehHoje ? 'Nova tarefa pra hoje — ex: ler cap. 12, fazer 30 questões…' : 'Nova tarefa pra ' + tarFmtDia(dataKey) + '…');
     var h = '<div class="tm-todo' + (opts.compact ? ' compact' : '') + '">';
-    if (agCtx) h += agSecaoHTML(agItens, agPend, agCtx);
-    h += '<form class="tm-todo-add" autocomplete="off"><input type="text" maxlength="' + TAR_MAX + '" placeholder="' + escTxt(placeholder) + '" aria-label="Nova tarefa" enterkeyhint="done"><button type="submit">+ Adicionar</button></form>';
+    if (agCtx) h += agSecaoHTML(agItens, agPend, agCtx, col.ninho);
+    h += '<form class="tm-todo-add" autocomplete="off"><input type="text" maxlength="' + TAR_MAX + '" placeholder="' + escTxt(placeholder) + '" aria-label="Nova tarefa" enterkeyhint="done">'
+      + (agCtx ? '<button type="button" class="tm-todo-vbtn' + (el._tmVincNovo ? ' on' : '') + '" data-act="vnovo" title="Vincular a nova tarefa a uma sessão do planejamento ou a um registro do Histórico" aria-label="Vincular a nova tarefa a uma sessão">🔗<span> Vincular</span></button>' : '')
+      + '<button type="submit">+ Adicionar</button></form>';
+    if (agCtx) h += tarVincNovoHTML(el, agCtx) + tarSelHTML(el, agCtx);
     if (lista.length) {
       h += '<div class="tm-todo-prog' + (pct === 100 ? ' done' : '') + '"><div class="bar"><i style="width:' + pct + '%"></i></div>'
         + '<span class="lbl">' + feitas + ' de ' + lista.length + ' ' + (lista.length === 1 ? 'concluída' : 'concluídas') + (pct === 100 ? ' · dia fechado ✓' : '') + '</span>'
         + (feitas ? '<button type="button" class="tm-todo-clear" data-act="limpar" title="Apaga as tarefas já concluídas deste dia">limpar concluídas</button>' : '')
         + '</div>';
-      h += '<ul class="tm-todo-list">' + lista.map(function (t) { return tarItemHTML(t, false); }).join('') + '</ul>';
+      h += '<ul class="tm-todo-list">' + lista.map(function (t) { return tarItemHTML(t, false, col.info[t.id], agCtx); }).join('') + '</ul>';
     } else {
       h += '<div class="tm-todo-empty">' + escTxt(opts.vazio || ((agItens.length || agPend.length) ? 'Nenhuma tarefa sua ' + (ehHoje ? 'pra hoje' : 'nesse dia') + '. Anota aí em cima o que mais precisa sair do papel.' : (ehHoje ? 'Nenhuma tarefa pra hoje ainda. Anota aí em cima o que precisa sair do papel.' : 'Nenhuma tarefa nesse dia.'))) + '</div>';
     }
     if (pend.length) {
       h += '<div class="tm-todo-pend"><div class="tm-todo-pend-head"><span>' + pend.length + (pend.length === 1 ? ' tarefa de um dia anterior ficou pendente' : ' tarefas de dias anteriores ficaram pendentes') + '</span>'
         + '<button type="button" data-act="trazer-todas">trazer todas pra hoje</button></div>'
-        + '<ul class="tm-todo-list">' + pend.map(function (t) { return tarItemHTML(t, true); }).join('') + '</ul></div>';
+        + '<ul class="tm-todo-list">' + pend.map(function (t) { return tarItemHTML(t, true, col.info[t.id], agCtx); }).join('') + '</ul></div>';
     }
     h += '</div>';
     el.innerHTML = h;
@@ -2346,7 +2683,7 @@
     if (typeof cb === 'function') { try { cb(); } catch (e) {} }
   }
   function tarIdDe(node) {
-    var li = node && node.closest ? node.closest('.tm-todo-item') : null;
+    var li = node && node.closest ? node.closest('.tm-sub-item, .tm-todo-item') : null;
     return li ? li.getAttribute('data-id') : null;
   }
   function tarComecarEdicao(el, li) {
@@ -2374,6 +2711,56 @@
     txt.replaceWith(inp);
     try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {}
   }
+  function tarDiaInfo(el, id) { var i = el._tmTodoInfo && el._tmTodoInfo[id]; return i ? i.dia : null; }
+  function tarSelPintarEscolha(el) {
+    var s = el._tmSel;
+    el.querySelectorAll('.tm-vopt').forEach(function (b) {
+      var on = !!(s && b.getAttribute('data-bloco') === s.sel);
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    var ok = el.querySelector('[data-act="vsel-ok"]');
+    if (ok) ok.disabled = !(s && s.sel);
+  }
+  function tarSelAbrir(el, alvo) {
+    var sel = null;
+    if (alvo.tarefaId) {
+      var t = tarLoad().filter(function (x) { return x.id === alvo.tarefaId; })[0];
+      if (!t) return;
+      var ctx = tarCtx(), r = t.vinculo && ctx ? tarResolverVinculo(t, ctx) : null;
+      sel = (r && r.x) ? r.x.b.id : null;
+    } else sel = el._tmVincNovo || null;
+    el._tmSel = { tarefaId: alvo.tarefaId || null, sel: sel, q: '' };
+    tarRender(el, el._tmTodoDia, null);
+    var box = el.querySelector('.tm-vsel');
+    if (box && box.scrollIntoView) { try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { box.scrollIntoView(); } }
+  }
+  function tarSelAplicar(el) {
+    var s = el._tmSel;
+    if (!s || !s.sel) return;
+    var ctx = tarCtx();
+    var x = ctx ? tarIndiceBlocos(ctx).id[s.sel] : null;
+    if (!x) { el._tmSel = null; tarRefresh(el); return; }
+    var UI = window.TrackerMedUI;
+    if (!s.tarefaId) {
+      el._tmVincNovo = s.sel; el._tmSel = null;
+      tarRender(el, el._tmTodoDia, null);
+      var inp = el.querySelector('.tm-todo-add input');
+      if (inp) { try { inp.focus(); } catch (e) {} }
+      return;
+    }
+    var t = tarLoad().filter(function (y) { return y.id === s.tarefaId; })[0];
+    el._tmSel = null;
+    if (!t) { tarRefresh(el); return; }
+    var v = tarVinculoDe(x, ctx, t.feito ? t.data : (tarDiaInfo(el, t.id) || t.data));
+    if (t.feito) v.junto = v.data === t.data;   // feita não muda de dia
+    tarVincular(t.id, v);
+    tarRefresh(el);
+    if (UI && UI.toast) {
+      var alvo = (v.tipo === 'revisao' ? 'Revisão de ' : 'Estudo de ') + v.nome;
+      UI.toast(v.junto ? '"' + t.texto + '" agora faz parte de ' + alvo + (v.data !== el._tmTodoDia ? ' (' + tarFmtDia(v.data) + ')' : '') : '"' + t.texto + '" vinculada a ' + alvo + ' de ' + tarFmtDia(v.data));
+    }
+  }
   function tarBind(el) {
     el.addEventListener('submit', function (e) {
       var form = e.target && e.target.closest ? e.target.closest('.tm-todo-add') : null;
@@ -2382,11 +2769,32 @@
       var inp = form.querySelector('input');
       var v = inp ? inp.value.trim() : '';
       if (!v) { if (inp) inp.focus(); return; }
-      tarAdd(el._tmTodoDia, v);
+      var vinc = null;
+      if (el._tmVincNovo) {
+        var ctx = tarCtx(), x = ctx ? tarIndiceBlocos(ctx).id[el._tmVincNovo] : null;
+        if (x) vinc = tarVinculoDe(x, ctx, el._tmTodoDia);
+      }
+      var nova = tarAdd(el._tmTodoDia, v, vinc);
+      el._tmVincNovo = null;
+      if (el._tmSel && !el._tmSel.tarefaId) el._tmSel = null;
       if (inp) inp.value = '';
       tarRefresh(el);
       var again = el.querySelector('.tm-todo-add input');
       if (again) { try { again.focus(); } catch (e2) {} }
+      var UI = window.TrackerMedUI;
+      if (nova && vinc && vinc.junto && nova.data !== el._tmTodoDia && UI && UI.toast) {
+        UI.toast('"' + nova.texto + '" entrou em ' + (vinc.tipo === 'revisao' ? 'Revisão de ' : 'Estudo de ') + vinc.nome + ', ' + tarFmtDia(nova.data));
+      }
+    });
+    el.addEventListener('input', function (e) {
+      var inp = e.target;
+      if (!inp || !inp.classList || !inp.classList.contains('tm-vsel-busca') || !el._tmSel) return;
+      el._tmSel.q = inp.value;
+      var ctx = tarCtx(), box = el.querySelector('.tm-vsel-outros');
+      if (ctx && box) box.innerHTML = tarSelOutrosHTML(tarSelOpcoes(el._tmTodoDia, ctx).outros, ctx, el._tmSel);
+    });
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && el._tmSel && e.target && e.target.closest && e.target.closest('.tm-vsel')) { el._tmSel = null; tarRender(el, el._tmTodoDia, null); }
     });
     el.addEventListener('change', function (e) {
       var cb = e.target;
@@ -2397,16 +2805,51 @@
         if (li) agAcionar(el, li.getAttribute('data-auto'), marcou ? 'concluir' : 'reabrir');
         return;
       }
-      if (!cb || cb.getAttribute('data-act') !== 'toggle') return;
+      var act = cb && cb.getAttribute('data-act');
+      if (act !== 'toggle' && act !== 'sub-toggle') return;
       var id = tarIdDe(cb);
       if (!id) return;
-      tarToggle(id, cb.checked);
+      tarMarcar(id, cb.checked, tarDiaInfo(el, id));
       tarRefresh(el);
+      if (cb.checked) tarAvisoSessao(el, id);
     });
     el.addEventListener('click', function (e) {
       var node = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
       if (!node || node.tagName === 'INPUT') return;
       var act = node.getAttribute('data-act');
+      // Seletor "Vincular a…" e o vínculo da nova tarefa
+      if (act === 'vnovo') { e.preventDefault(); if (el._tmSel && !el._tmSel.tarefaId) { el._tmSel = null; tarRender(el, el._tmTodoDia, null); } else tarSelAbrir(el, {}); return; }
+      if (act === 'vnovo-x') { el._tmVincNovo = null; tarRender(el, el._tmTodoDia, null); return; }
+      if (act === 'vsel-opt') { if (el._tmSel) { el._tmSel.sel = node.getAttribute('data-bloco'); tarSelPintarEscolha(el); } return; }
+      if (act === 'vsel-ok') { tarSelAplicar(el); return; }
+      if (act === 'vsel-fechar') { el._tmSel = null; tarRender(el, el._tmTodoDia, null); return; }
+      if (act === 'vsel-sem') {
+        var s = el._tmSel;
+        el._tmSel = null;
+        if (s && s.tarefaId) { tarVincular(s.tarefaId, null); tarRefresh(el); }
+        else { el._tmVincNovo = null; tarRender(el, el._tmTodoDia, null); }
+        return;
+      }
+      // Tarefa dentro do card de uma sessão
+      var sub = node.closest('.tm-sub-item');
+      if (sub) {
+        var sid = sub.getAttribute('data-id');
+        if (act === 'sub-toggle-txt') {
+          var st0 = tarLoad().filter(function (x) { return x.id === sid; })[0];
+          tarMarcar(sid, st0 ? !st0.feito : null, tarDiaInfo(el, sid));
+          tarRefresh(el);
+          if (st0 && !st0.feito) tarAvisoSessao(el, sid);
+        }
+        else if (act === 'editar') { e.preventDefault(); tarComecarEdicao(el, sub); }
+        else if (act === 'vincular') tarSelAbrir(el, { tarefaId: sid });
+        else if (act === 'remover') {
+          var ts = tarLoad().filter(function (x) { return x.id === sid; })[0];
+          if (!ts) return;
+          if (!ts.feito && !confirm('Excluir a tarefa "' + ts.texto + '"?')) return;
+          tarRemover(sid); tarRefresh(el);
+        }
+        return;
+      }
       var auto = node.closest('.tm-auto');
       if (auto) {
         var aid = auto.getAttribute('data-auto');
@@ -2418,8 +2861,22 @@
       }
       var li = node.closest('.tm-todo-item');
       var id = li ? li.getAttribute('data-id') : null;
-      if (act === 'toggle-txt' && id) { tarToggle(id); tarRefresh(el); }
+      if (act === 'toggle-txt' && id) {
+        var t0 = tarLoad().filter(function (x) { return x.id === id; })[0];
+        tarMarcar(id, t0 ? !t0.feito : null, tarDiaInfo(el, id));
+        tarRefresh(el);
+        if (t0 && !t0.feito) tarAvisoSessao(el, id);
+      }
       else if (act === 'editar' && li) { e.preventDefault(); tarComecarEdicao(el, li); }
+      else if (act === 'vincular' && id) tarSelAbrir(el, { tarefaId: id });
+      else if (act === 'vinc-abrir' && id) {
+        var inf = el._tmTodoInfo && el._tmTodoInfo[id];
+        var bx = inf && inf.r && inf.r.x;
+        if (!bx) { tarSelAbrir(el, { tarefaId: id }); return; }
+        var op = el._tmTodoOpts || {};
+        if (typeof op.onVinculo === 'function') { try { op.onVinculo(bx.b.id, agEhRev(bx.b)); } catch (err) { console.error(err); } }
+        else location.href = 'historico.html?bloco=' + encodeURIComponent(bx.b.id);
+      }
       else if (act === 'remover' && id) {
         var t = tarLoad().filter(function (x) { return x.id === id; })[0];
         if (!t) return;
@@ -2428,14 +2885,16 @@
       }
       else if (act === 'trazer' && id) { tarMoverPara([id], el._tmTodoDia); tarRefresh(el); }
       else if (act === 'trazer-todas') {
-        tarMoverPara(tarPendentesAntes(el._tmTodoDia).map(function (t) { return t.id; }), el._tmTodoDia);
+        tarMoverPara((el._tmTodoPend || []).slice(), el._tmTodoDia);
         tarRefresh(el);
       }
       else if (act === 'limpar') {
-        var st = tarStats(el._tmTodoDia);
-        if (!st.feitas) return;
-        if (!confirm('Apagar ' + (st.feitas === 1 ? 'a tarefa concluída' : 'as ' + st.feitas + ' tarefas concluídas') + ' deste dia?')) return;
-        tarLimparConcluidas(el._tmTodoDia); tarRefresh(el);
+        var livres = {};
+        (el._tmTodoLivres || []).forEach(function (x) { livres[x] = 1; });
+        var feitasL = tarLoad().filter(function (x) { return livres[x.id] && x.feito; }).length;
+        if (!feitasL) return;
+        if (!confirm('Apagar ' + (feitasL === 1 ? 'a tarefa concluída' : 'as ' + feitasL + ' tarefas concluídas') + ' deste dia?')) return;
+        tarLimparConcluidas(el._tmTodoDia, el._tmTodoLivres || []); tarRefresh(el);
       }
     });
   }
@@ -2465,6 +2924,10 @@
     moverPara: tarMoverPara,
     limparConcluidas: tarLimparConcluidas,
     stats: tarStats,
+    vincular: tarVincular,
+    marcar: tarMarcar,
+    daSessao: tarDaSessao,
+    diaDe: function (t) { return tarDiaDe(t, tarCtx()); },
     render: tarRender,
     fmtDia: tarFmtDia
   };
