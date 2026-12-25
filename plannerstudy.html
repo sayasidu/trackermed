@@ -5,8 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
-<script src="theme.js?v=16"></script>
+<script src="theme.js?v=17"></script>
 <script src="simulados.js?v=4"></script>
+<script src="etapas.js?v=1"></script>
 <style>
 .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
 .stat-card { background: #fff; border: 1px solid #E0E0E0; padding: 18px 20px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
@@ -98,6 +99,12 @@
 .bloco.revisao .rev-badge { display:inline-block; font-size:9px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; background:#FB8C00; color:#fff; padding:1px 4px; margin-right:4px; border-radius:2px; vertical-align:1px; }
 .bloco.concluido { opacity: 0.5; text-decoration: line-through; background: #E8F5E9; color: #2E7D32; border-left-color: #43A047; }
 .bloco .check { position: absolute; top: 3px; right: 6px; font-size: 10px; }
+.bloco .et-badge { display:inline-block; font-size:9px; font-weight:700; letter-spacing:.04em; background:rgba(255,255,255,.28); color:inherit; padding:1px 5px; margin-right:4px; border-radius:999px; vertical-align:1px; white-space:nowrap; }
+.bloco.concluido .et-badge { background:rgba(67,160,71,.22); }
+.a-dividir { display:flex; align-items:center; gap:12px; flex-wrap:wrap; border:1px dashed var(--line); border-radius:10px; padding:10px 14px; margin-bottom:16px; font-size:12px; color:var(--text-mute); line-height:1.45; }
+.a-dividir span { flex:1; min-width:180px; }
+.a-dividir button { border:1px solid var(--cobalt); background:transparent; color:var(--cobalt); border-radius:8px; padding:8px 14px; font:600 12.5px Inter,sans-serif; cursor:pointer; }
+.a-dividir button:hover { background:var(--cobalt); color:#fff; }
 
 .legenda { display: flex; gap: 16px; font-size: 11px; color: #7D6B77; align-items: center; margin-top: 14px; flex-wrap: wrap; }
 .legenda b { width: 12px; height: 12px; display: inline-block; margin-right: 6px; vertical-align: -1px; border-radius: 2px; }
@@ -630,19 +637,23 @@
           <div id="aConteudoHint" style="display:none;font-size:11px;color:var(--muted);margin-top:6px">Cadastre conteúdos e tópicos em <a href="disciplinas.html" style="color:var(--cobalt);font-weight:600">Disciplinas</a> pra escolher aqui sem digitar.</div>
         </div>
       </div>
-      <div class="mfield"><label>Dia</label>
+      <div class="mfield" id="aDiaBox"><label>Dia</label>
         <select id="aDia">
           <option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option>
           <option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option><option value="0">Domingo</option>
         </select>
       </div>
-      <div class="mfield row2">
+      <div class="mfield row2" id="aHoraBox">
         <div><label>Início</label><input type="time" id="aIni" step="1800" value="19:00"></div>
         <div><label>Fim</label><input type="time" id="aFim" step="1800" value="20:00"></div>
       </div>
       <div class="mfield check-row" id="aFeitoBox" style="display:none">
         <input type="checkbox" id="aFeito">
         <label for="aFeito">Marcar como concluído</label>
+      </div>
+      <div class="a-dividir" id="aDividirBox" style="display:none">
+        <span>Vai estudar em mais de um horário, ou parou no meio? Divida sem criar outro planejamento.</span>
+        <button type="button" onclick="dividirBlocoAtual()">Dividir em etapas</button>
       </div>
       <div class="mactions">
         <button type="button" class="mbtn-delete" id="btnDelBloco" onclick="apagarBlocoAtual()" style="display:none">Apagar bloco</button>
@@ -775,6 +786,7 @@
 <script>
 const DISC_KEY = 'trackermed.disciplinas.v1';
 const PLAN_KEY = 'trackermed.plan.v1';
+const AGE = window.TrackerMedAgenda || null;   // motor da agenda (theme.js): sessões divididas em etapas
 const HIST_KEY = 'trackermed.planner.historico.v1';
 const DISP_KEY = 'planejamento.disponibilidade';
 const ROTINA_KEY = 'trackermed.planner.rotina.v1';
@@ -1390,7 +1402,7 @@ function resumoSugestoes(discList, wkKey, plan, diasLivresCount) {
   const excl = loadExcl();
   const itens = [];
   discList.filter(d => (d.status === 'em-curso' || !d.status) && !excl.has(d.id)).forEach(d => {
-    const agendado = blocos.filter(b => b.discId === d.id).reduce((s,b) => s + (parseTime(b.fim)-parseTime(b.ini)), 0);
+    const agendado = blocos.filter(b => b.discId === d.id).reduce((s,b) => s + blocoHoras(b), 0);
     const meta = targetHoras(d, diasLivresCount);
     const falta = Math.max(0, meta - agendado);
     const prox = (d.provas || []).map(p => {
@@ -1553,7 +1565,7 @@ function gerarAuto() {
     const jaAgendado = wksTocadas.reduce((s, wk) =>
       s + (plan[wk] || [])
         .filter(b => b.discId === d.id && b.tipo === 'estudo')
-        .reduce((ss, b) => ss + (parseTime(b.fim) - parseTime(b.ini)), 0)
+        .reduce((ss, b) => ss + blocoHoras(b), 0)
     , 0);
     let falta = Math.max(0, item.alvo - jaAgendado);
     // Arredonda pra cima em meias-horas (granularidade dos blocos)
@@ -1730,9 +1742,68 @@ function gerarAuto() {
 }
 
 // Sessão que já tem estudo registrado (concluída, com tempo ou com o previsto
-// guardado): gerar de novo / limpar a semana não apagam.
+// guardado) ou que foi dividida em etapas: gerar de novo / limpar a semana não
+// apagam — nenhuma das etapas, senão a sessão perderia um pedaço.
 function blocoComEstudo(b) {
-  return !!(b && (b.feito || (Number(b.minutosFeitos) || 0) > 0 || (b.previsto && b.previsto.data)));
+  return !!(b && (b.feito || (Number(b.minutosFeitos) || 0) > 0 || (b.previsto && b.previsto.data) || ehEtapa(b)));
+}
+// ---- Sessão dividida em etapas (motor em theme.js, tela em etapas.js) ----
+// Bloco que é parte de uma sessão dividida: a etapa 1 (`dividida`) ou outra.
+function ehEtapa(b) { return !!(b && (b.etapaDe || b.dividida)); }
+// Horas planejadas de um bloco. Etapa vale o que o site reservou pra ela: a
+// soma das etapas é sempre o planejado da sessão, inclusive o que ainda não tem
+// horário e sem contar o que passou do plano.
+function blocoHoras(b) { return ehEtapa(b) ? blocoPlannedMin(b) / 60 : parseTime(b.fim) - parseTime(b.ini); }
+function dividirBlocoAtual() {
+  const id = editSlot && editSlot.id;
+  if (!id || !window.TrackerMedEtapas) return;
+  fecharAdd();
+  abrirEtapas(id);
+}
+function abrirEtapas(id) {
+  const plan = loadPlan();
+  const s = AGE.sessao(id, plan);
+  TrackerMedEtapas.abrir(id, {
+    aoSalvar: render,
+    // Sem estudo registrado, matéria e conteúdo ainda são só plano: mudam na
+    // sessão toda. Depois, a correção é no registro de cada etapa (Histórico).
+    trocarMateria: s && !s.feitoMin ? () => abrirMateriaSessao(s.id) : null
+  });
+}
+// Matéria e conteúdo de uma sessão dividida: um só pra todas as etapas.
+function abrirMateriaSessao(id) {
+  const f = AGE.achar(loadPlan(), id);
+  if (!f) return;
+  const b = f.b;
+  prepararAdd(false);
+  editSlot = { id, sessao: true };
+  document.getElementById('addTitle').innerHTML = 'Matéria da <i>sessão</i>';
+  document.getElementById('addSub').textContent = 'Vale pra todas as etapas dela.';
+  document.getElementById('btnSaveBloco').textContent = 'Salvar';
+  document.getElementById('aId').value = id;
+  popularSelectDisc(b.discId, b.discId ? null : (b.matNome || null));
+  aHier.montar(b.discId, { conteudoId: b.conteudoId, topicoId: b.topicoId, texto: b.conteudo || '' });
+  document.getElementById('addModal').classList.add('open');
+}
+function salvarMateriaSessao(id) {
+  const plan = loadPlan(), s = AGE.sessao(id, plan);
+  if (!s) { fecharAdd(); render(); return; }
+  const cont = aHier.ler(), discVal = document.getElementById('aDisc').value;
+  const mudar = o => {
+    if (discVal !== '__outra__') { o.discId = discVal; delete o.matNome; }
+    o.conteudo = cont.conteudo; o.conteudoId = cont.conteudoId; o.topicoId = cont.topicoId;
+  };
+  [s.b, ...s.etapas.map(e => e.b)].forEach(mudar);
+  if (s.b.previsto) mudar(s.b.previsto);
+  savePlan(plan);
+  fecharAdd();
+  render();
+}
+// Campos do modal que só valem pra um bloco inteiro (dia, horário, concluído).
+function prepararAdd(completo) {
+  ['aDiaBox', 'aHoraBox'].forEach(k => { document.getElementById(k).style.display = completo ? '' : 'none'; });
+  ['aIni', 'aFim'].forEach(k => { document.getElementById(k).disabled = !completo; });
+  ['btnDelBloco', 'aFeitoBox', 'aDividirBox'].forEach(k => { document.getElementById(k).style.display = 'none'; });
 }
 function limparSemana() {
   const plan = loadPlan();
@@ -1741,10 +1812,20 @@ function limparSemana() {
   const soDisc = modoState.modo === 'individual' ? modoState.discId : null;
   const alvo = b => b.tipo === 'estudo' && (!soDisc || b.discId === soDisc) && !blocoComEstudo(b);
   const blocos = (plan[wk] || []).filter(alvo);
-  const ficam = (plan[wk] || []).filter(b => b.tipo === 'estudo' && (!soDisc || b.discId === soDisc) && blocoComEstudo(b)).length;
-  const sobreFicam = ficam ? ` ${ficam === 1 ? 'A sessão já estudada fica' : `As ${ficam} sessões já estudadas ficam`} (o tempo registrado não se perde).` : '';
+  // Sessão dividida conta uma vez, por mais etapas que tenha na semana.
+  const ie = AGE && AGE.indice ? AGE.indice(plan) : null;
+  const queFicam = {};
+  let divididas = 0;
+  (plan[wk] || []).filter(b => b.tipo === 'estudo' && (!soDisc || b.discId === soDisc) && blocoComEstudo(b)).forEach(b => {
+    const s = ie ? AGE.sessaoIE(b.id, ie) : null, id = s ? s.id : b.id;
+    if (s && !queFicam[id]) divididas++;
+    queFicam[id] = 1;
+  });
+  const ficam = Object.keys(queFicam).length;
+  const estudada = divididas ? (n => n === 1 ? 'já estudada ou dividida em etapas' : 'já estudadas ou divididas em etapas') : (n => n === 1 ? 'já estudada' : 'já estudadas');
+  const sobreFicam = ficam ? ` ${ficam === 1 ? `A sessão ${estudada(1)} fica` : `As ${ficam} sessões ${estudada(ficam)} ficam`} (o tempo registrado não se perde).` : '';
   if (blocos.length === 0) {
-    if (ficam) alert(`Nada pra limpar: ${ficam === 1 ? 'a sessão desta semana já foi estudada' : `as ${ficam} sessões desta semana já foram estudadas`} e não ${ficam === 1 ? 'é apagada' : 'são apagadas'} por aqui.`);
+    if (ficam) alert(`Nada pra limpar: ${divididas ? (ficam === 1 ? 'a sessão desta semana já foi estudada ou dividida em etapas' : `as ${ficam} sessões desta semana já foram estudadas ou divididas em etapas`) : (ficam === 1 ? 'a sessão desta semana já foi estudada' : `as ${ficam} sessões desta semana já foram estudadas`)} e não ${ficam === 1 ? 'é apagada' : 'são apagadas'} por aqui.`);
     return;
   }
   let msg;
@@ -1765,6 +1846,10 @@ function abrirEditBloco(blocoId) {
   const wk = weekKey(anchorDate);
   const b = (plan[wk]||[]).find(x => x.id === blocoId);
   if (!b) return;
+  const podeDividir = !!(AGE && AGE.sessao && window.TrackerMedEtapas);
+  if (podeDividir && AGE.sessao(blocoId, plan)) { abrirEtapas(blocoId); return; }
+  prepararAdd(true);
+  document.getElementById('aDividirBox').style.display = podeDividir && AGE.planejada(b) && !(b.transferidoPara && !b.feito) ? '' : 'none';
   editSlot = { id: blocoId };
   document.getElementById('addTitle').innerHTML = 'Editar <i>bloco</i>';
   document.getElementById('addSub').textContent = 'Ajusta disciplina, dia e horário.';
@@ -1822,6 +1907,7 @@ function aDiscChange() { const v = document.getElementById('aDisc').value; aHier
 function fecharAdd() { document.getElementById('addModal').classList.remove('open'); editSlot = null; }
 
 function salvarBloco() {
+  if (editSlot && editSlot.sessao) { salvarMateriaSessao(editSlot.id); return; }
   const plan = loadPlan();
   const wk = weekKey(anchorDate);
   if (!plan[wk]) plan[wk] = [];
@@ -2001,7 +2087,7 @@ function conflitosNoDia(wk, dia, iniH, fimH) {
   const discById = {}; discList.forEach(d => { discById[d.id] = d; });
   const cruza = (a1, a2) => parseTime(a1) < fimH && parseTime(a2) > iniH;
   ((loadPlan()[wk]) || []).forEach(b => {
-    if (!b || b.dia !== dia || !b.ini || !b.fim || !cruza(b.ini, b.fim)) return;
+    if (!b || b.semEtapa || b.dia !== dia || !b.ini || !b.fim || !cruza(b.ini, b.fim)) return;
     const d = b.discId ? discById[b.discId] : null;
     const isRev = b.tipo === 'revisao' || b.revisao;
     out.push(`${(d && d.nome) || b.matNome || (isRev ? 'Revisão' : 'Estudo')} (${b.ini}–${b.fim})`);
@@ -2065,10 +2151,13 @@ function recarregarHistorico(histId) {
   const hist = loadHist();
   const snap = hist.find(s => s.id === histId);
   if (!snap) return;
-  if (!confirm(`Substituir blocos da semana atual pelos ${snap.blocos.length} desse snapshot?`)) return;
   const plan = loadPlan();
   const wk = weekKey(anchorDate);
-  plan[wk] = snap.blocos.map(b => ({...b, id: uid()}));
+  // Mesma regra de "gerar" e "limpar": o que já foi estudado (e as etapas de uma
+  // sessão dividida) fica.
+  const ficam = (plan[wk] || []).filter(b => b.tipo === 'estudo' && blocoComEstudo(b));
+  if (!confirm(`Substituir blocos da semana atual pelos ${snap.blocos.length} desse snapshot?${ficam.length ? ` O que você já estudou nesta semana fica como está.` : ''}`)) return;
+  plan[wk] = [...ficam, ...snap.blocos.map(b => ({...b, id: uid()}))];
   savePlan(plan);
   render();
 }
@@ -2107,6 +2196,7 @@ function renderGrade(discList) {
 
   const wk = weekKey(anchorDate);
   const plan = loadPlan();
+  const ieGrade = AGE && AGE.indice ? AGE.indice(plan) : null;
   const rotina = loadRotina();
   const MATG = window.TrackerMedMateriais;
   const matById = {};
@@ -2159,7 +2249,7 @@ function renderGrade(discList) {
     });
 
     // Blocos de estudo e de revisão
-    const blocos = (plan[wk] || []).filter(b => b.dia === d.getDay());
+    const blocos = (plan[wk] || []).filter(b => b.dia === d.getDay() && !b.semEtapa);
     blocos.forEach(b => {
       const disc = discList.find(x => x.id === b.discId);
       const ini = parseTime(b.ini), fim = parseTime(b.fim);
@@ -2168,9 +2258,10 @@ function renderGrade(discList) {
       const h = (fim - ini) * 50;
       const isRev = b.tipo === 'revisao' || b.revisao;
       const nomeBase = disc ? disc.nome : (b.matNome || (isRev ? 'Revisão' : 'Estudo'));
+      const etapaLbl = !isRev && ieGrade ? AGE.rotuloEtapa(b.id, ieGrade) : '';
       const titleHint = isRev
         ? `Revisão${b.revisaoOrdem?` ${b.revisaoOrdem}/${b.revisaoTotal||'?'}`:''} — ${escH(nomeBase)} · cadastrada em Revisões`
-        : `${escH(nomeBase)} — clique p/ editar · arrasta p/ mover`;
+        : `${escH(nomeBase)}${etapaLbl ? ` · ${escH(etapaLbl)} da mesma sessão — clique p/ ver as etapas` : ' — clique p/ editar'} · arrasta p/ mover`;
       let bg, fg, bl, cssCls;
       if (isRev) {
         cssCls = 'revisao';
@@ -2184,7 +2275,7 @@ function renderGrade(discList) {
         fg = b.feito ? '#2E7D32' : '#fff';
         bl = b.feito ? '#43A047' : hexDarken(cor, 30);
       }
-      const badge = isRev ? `<span class="rev-badge">↻ rev${b.revisaoOrdem?` ${b.revisaoOrdem}/${b.revisaoTotal||''}`:''}${b.revisaoOffset?` · ${escH(b.revisaoOffset)}`:''}</span>` : '';
+      const badge = isRev ? `<span class="rev-badge">↻ rev${b.revisaoOrdem?` ${b.revisaoOrdem}/${b.revisaoTotal||''}`:''}${b.revisaoOffset?` · ${escH(b.revisaoOffset)}`:''}</span>` : (etapaLbl ? `<span class="et-badge">${escH(etapaLbl.replace(' de ', '/'))}</span>` : '');
       body += `<div class="bloco ${cssCls} ${b.feito?'concluido':''}" data-bloco-id="${escH(b.id)}" style="top:${top}px;height:${h}px;background:${bg};color:${fg};border-left:3px solid ${bl}" title="${titleHint}">
         <div class="check">${b.feito?'✓':''}</div>
         <div class="nome">${badge}${escH(nomeBase)}</div>
@@ -2296,7 +2387,14 @@ function onDragEnd(e) {
     const hh = Math.floor(h), mm = Math.round((h%1)*60);
     return String(hh).padStart(2,'0') + ':' + String(mm).padStart(2,'0');
   };
-  if (mode === 'resize' && dragState.novoFim != null) {
+  if (AGE && AGE.sessao && AGE.sessao(id, plan)) {
+    // Etapa de uma sessão dividida: muda só ela, e a sessão refaz as contas.
+    const b = plan[wk][idx];
+    if (mode === 'resize' && dragState.novoFim != null) AGE.moverEtapa(plan, id, blocoDataReal(wk, b), b.ini, toHHMM(dragState.novoFim));
+    else if (mode === 'move' && dragState.novoIni != null) {
+      AGE.moverEtapa(plan, id, blocoDataReal(wk, { dia: dragState.novoDia }), toHHMM(dragState.novoIni), toHHMM(dragState.novoIni + dragState.dur));
+    }
+  } else if (mode === 'resize' && dragState.novoFim != null) {
     plan[wk][idx] = { ...plan[wk][idx], fim: toHHMM(dragState.novoFim) };
   } else if (mode === 'move' && dragState.novoIni != null) {
     const dur = parseTime(plan[wk][idx].fim) - parseTime(plan[wk][idx].ini);
@@ -2423,7 +2521,7 @@ function loadTransDispensados() {
 function saveTransDispensados(s) { localStorage.setItem(TRANS_DISMISS_KEY, JSON.stringify([...s])); }
 
 function blocoPlannedMin(b) {
-  if (b.minutos) return b.minutos;
+  if (b.minutos || (b.minutos === 0 && ehEtapa(b))) return b.minutos;
   if (b.ini && b.fim) return Math.round((parseTime(b.fim) - parseTime(b.ini)) * 60);
   return 0;
 }
@@ -2450,9 +2548,18 @@ function findPendentesTransfer() {
   const discById = {};
   loadDisc().forEach(d => { discById[d.id] = d; });
   const itens = [];
+  // Sessão dividida: uma linha só, com o que falta dela. Ao transferir, a etapa
+  // muda de dia (não nasce outra sessão) e segue ligada ao mesmo planejamento.
+  const ie = AGE && AGE.indice ? AGE.indice(plan) : null;
+  if (ie) AGE.etapasPendentes(plan, hojeISO, Object.fromEntries([...dispensados].map(id => [id, 1]))).forEach(p => {
+    const s = p.sessao, disc = discById[s.b.discId];
+    itens.push({ wk: s.wk, blocoId: s.id, data: p.data, discId: s.b.discId, nome: disc ? disc.nome : (s.b.matNome || 'Estudo'),
+      faltaMin: p.faltaMin, planMin: s.previstoMin, studiedMin: s.feitoMin, etapas: p.etapas, semHorario: p.semHorario });
+  });
   Object.entries(plan).forEach(([wk, arr]) => {
     (arr || []).forEach(b => {
       if (!b || b.tipo !== 'estudo') return;
+      if (ie && AGE.sessaoIE(b.id, ie)) return;
       if (b.feito) return;
       if (b.transferidoPara) return;
       if (dispensados.has(b.id)) return;
@@ -2495,11 +2602,12 @@ function abrirTransferModal() {
   list.innerHTML = itens.map(it => {
     const dt = fromISODate(it.data);
     const dtLbl = dt ? `${DIAS_LBL[dt.getDay()]} ${dt.getDate()}/${dt.getMonth() + 1}` : '—';
+    const ids = it.etapas ? ` data-etapas="${escH(JSON.stringify({ etapas: it.etapas, semHorario: it.semHorario }))}"` : '';
     const sub = it.studiedMin > 0
       ? `${dtLbl} · estudou ${fmtMinTransfer(it.studiedMin)} de ${fmtMinTransfer(it.planMin)} · faltam <b>${fmtMinTransfer(it.faltaMin)}</b>`
       : `${dtLbl} · não estudou · falta <b>${fmtMinTransfer(it.faltaMin)}</b>`;
     return `<label class="trans-item">
-      <input type="checkbox" data-bloco-id="${escH(it.blocoId)}" data-wk="${escH(it.wk)}" data-falta="${it.faltaMin}" checked>
+      <input type="checkbox" data-bloco-id="${escH(it.blocoId)}" data-wk="${escH(it.wk)}" data-falta="${it.faltaMin}"${ids} checked>
       <div class="trans-meta">
         <div class="trans-nome">${escH(it.nome)}</div>
         <div class="trans-sub">${sub}</div>
@@ -2535,7 +2643,9 @@ function fecharTransferModal() {
 function dispensarPendentes() {
   const dispensados = loadTransDispensados();
   document.querySelectorAll('#transferList input[type=checkbox]').forEach(cb => {
-    if (cb.dataset.blocoId) dispensados.add(cb.dataset.blocoId);
+    const et = cb.dataset.etapas ? JSON.parse(cb.dataset.etapas) : null;
+    if (et) [...et.etapas, ...et.semHorario].forEach(id => dispensados.add(id));
+    else if (cb.dataset.blocoId) dispensados.add(cb.dataset.blocoId);
   });
   saveTransDispensados(dispensados);
   fecharTransferModal();
@@ -2547,7 +2657,8 @@ function confirmarTransferencia() {
   const selecionados = cbs.filter(cb => cb.checked).map(cb => ({
     blocoId: cb.dataset.blocoId,
     wk: cb.dataset.wk,
-    faltaMin: parseInt(cb.dataset.falta) || 0
+    faltaMin: parseInt(cb.dataset.falta) || 0,
+    etapas: cb.dataset.etapas ? JSON.parse(cb.dataset.etapas) : null
   }));
   if (selecionados.length === 0) { fecharTransferModal(); return; }
 
@@ -2573,6 +2684,12 @@ function confirmarTransferencia() {
 
   let transferidos = 0, semEspaco = 0;
   selecionados.forEach(s => {
+    if (s.etapas) {
+      if (cursor >= limite - 0.49) { semEspaco++; return; }
+      const r = AGE.trazerEtapas(plan, s.etapas, toISODate(target), Math.round(cursor * 60));
+      if (r.n) { transferidos++; cursor = r.cursor / 60; }
+      return;
+    }
     const arr = plan[s.wk] || [];
     const orig = arr.find(b => b.id === s.blocoId);
     if (!orig) return;
@@ -2642,18 +2759,23 @@ function render() {
   const blocosTodos = plan[wk] || [];
   // Revisões não contam nos totais de "estudo" (são tempo de revisão, não estudo novo).
   const blocos = blocosTodos.filter(b => !(b.tipo === 'revisao' || b.revisao));
+  // Sessão dividida conta como uma só, por mais etapas que tenha na semana.
+  const ie = AGE && AGE.indice ? AGE.indice(plan) : null;
+  const sessoes = {};
+  blocos.forEach(b => { const s = ie ? AGE.sessaoIE(b.id, ie) : null; sessoes[s ? s.id : b.id] = s ? s.fechada : !!b.feito; });
+  const nSess = Object.keys(sessoes).length, nFeitas = Object.values(sessoes).filter(Boolean).length;
   const revBlocos = blocosTodos.filter(b => b.tipo === 'revisao' || b.revisao);
-  const feitoTot = blocos.filter(b => b.feito).reduce((s,b) => s + (parseTime(b.fim) - parseTime(b.ini)), 0);
-  const estudoPlan = blocos.reduce((s,b) => s + (parseTime(b.fim) - parseTime(b.ini)), 0);
+  const feitoTot = blocos.filter(b => b.feito || ehEtapa(b)).reduce((s,b) => s + (ehEtapa(b) ? blocoStudiedMin(b) / 60 : parseTime(b.fim) - parseTime(b.ini)), 0);
+  const estudoPlan = blocos.reduce((s,b) => s + blocoHoras(b), 0);
   const planTot = estudoPlan + aulasTot;
   const planH = Math.floor(planTot), planM = Math.round((planTot-planH)*60);
   document.getElementById('statPlan').innerHTML = `${planH}<sup>h${String(planM).padStart(2,'0')}m</sup>`;
   document.getElementById('statPlanSub').textContent = `${aulasTot.toFixed(1)}h aula + ${estudoPlan.toFixed(1)}h estudo`;
-  document.getElementById('statSess').textContent = blocos.length;
+  document.getElementById('statSess').textContent = nSess;
   const revInfo = revBlocos.length > 0
     ? ` · ${revBlocos.length} revisão${revBlocos.length!==1?'ões':''} agendada${revBlocos.length!==1?'s':''}`
     : '';
-  document.getElementById('statSessSub').textContent = `${blocos.filter(b=>b.feito).length} feitas · ${feitoTot.toFixed(1)}h${revInfo}`;
+  document.getElementById('statSessSub').textContent = `${nFeitas} feitas · ${feitoTot.toFixed(1)}h${revInfo}`;
   document.getElementById('statMeta').innerHTML = `${calcTot.toFixed(1)}<sup>h</sup>`;
   document.getElementById('statMetaSub').textContent = diasLivresCount === 0
     ? 'selecione dias livres'
@@ -2830,13 +2952,16 @@ function calCollect() {
     const discMap = {};
     for (const d of (disciplinas || [])) discMap[d.id] = d;
     let temAtividade = false;
+    const ie = AGE && AGE.indice ? AGE.indice(plan) : null;
     for (const wk in plan) {
       for (const b of (plan[wk] || [])) {
+        if (b.semEtapa) continue;
         if (b.tipo !== 'estudo' && b.tipo !== 'revisao') continue;
         const date = blocoDataReal(wk, b);
         if (!date) continue;
         const disc = b.discId ? discMap[b.discId] : null;
-        const nome = disc ? disc.nome : (b.matNome || (b.tipo === 'revisao' ? 'Revisão' : 'Estudo'));
+        const etapa = ie ? AGE.rotuloEtapa(b.id, ie) : '';
+        const nome = (disc ? disc.nome : (b.matNome || (b.tipo === 'revisao' ? 'Revisão' : 'Estudo'))) + (etapa ? ` · ${etapa}` : '');
         acts.push({
           date, ini: b.ini || '', fim: b.fim || '', min: blocoPlannedMin(b),
           feito: !!b.feito, nome, discCor: disc ? corDisc(disc) : cor,
