@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
-<script src="theme.js?v=15"></script>
+<script src="theme.js?v=16"></script>
 <script src="simulados.js?v=4"></script>
 <script src="revisoes.js?v=4"></script>
 <style>
@@ -354,6 +354,12 @@ html[data-theme="dark"] .rg-mod.active { background: var(--cobalt); color: #fff;
 .rg-vinc label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
 .rg-vinc input[type=checkbox] { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: var(--cobalt); }
 html[data-theme="dark"] .rg-vinc { background: var(--surface-soft); }
+/* Tarefas que são parte da sessão (afazeres vinculados) */
+.rg-tarefas { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.rg-tarefas .rg-ativ-t { display: block; margin-bottom: 2px; }
+.rg-tarefas label { display: flex; align-items: flex-start; gap: 10px; padding: 4px 0; font-size: 13.5px; cursor: pointer; }
+.rg-tarefas input[type=checkbox] { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: #43A047; }
+html[data-theme="dark"] .rg-tarefas { background: var(--surface-soft); border-color: var(--border); }
 .blk-item .sess-mods { display: inline; }
 .blk-item .sess-mods .tm-mod { margin: 2px 2px 0 0; }
 .blk-item .sess-ativ { white-space: nowrap; color: var(--text); font-weight: 600; }
@@ -844,6 +850,8 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
            planejamento, diz o que estava previsto; num registro novo, oferece
            a sessão planejada da matéria naquele dia (fecha o afazer). -->
       <div class="rg-vinc" id="rgVinculo" style="display:none"></div>
+      <!-- Tarefas da lista que são parte desta sessão: marca aqui o que fez. -->
+      <div class="rg-tarefas" id="rgTarefas" style="display:none"></div>
       <!-- Como você estudou: modalidades em seleção múltipla (gravadas no
            bloco em `modalidades`). Simulado e bloco de questões viram UM
            registro cada em Simulados (simulados.js → campoQuestoes /
@@ -3149,6 +3157,7 @@ function abrirRegistro(opts) {
   rgEl('rgDel').style.display = bloco ? '' : 'none';
   rgAtivMontar(bloco);
   rgModsMontar(bloco);
+  rgEl('rgTarefas').innerHTML = '';   // marcações de um registro anterior não passam pra este
   rgVinculoMontar();
   rgAtualizar();
   rgEl('registroModal').classList.add('open');
@@ -3274,7 +3283,7 @@ function rgVinculoFmt(p) {
 function rgVinculoMontar() {
   const box = rgEl('rgVinculo');
   if (!box) return;
-  const esconder = () => { box.style.display = 'none'; box.innerHTML = ''; if (rgCtx) rgCtx.adotavel = null; };
+  const esconder = () => { box.style.display = 'none'; box.innerHTML = ''; if (rgCtx) rgCtx.adotavel = null; rgTarefasMontar(); };
   if (!rgCtx || !AG) { esconder(); return; }
   const data = rgEl('rgData').value;
   const discNome = rgDiscAtual() ? ((loadDisc().find(d => d.id === rgDiscAtual()) || {}).nome || '') : (rgEl('rgDiscOutra').value || '').trim();
@@ -3288,6 +3297,7 @@ function rgVinculoMontar() {
     box.innerHTML = `📌 <b>Sessão do planejamento</b> · previsto: ${rgVinculoFmt(p)}${data && data !== p.data ? ` <i>(registrando em ${escHtml(fmtDiaCurto(data))})</i>` : ''}<br>`
       + `O que você registrar aqui é o <b>realizado</b> do afazer “Estudo de ${escHtml(nome)}”; o previsto fica guardado pra comparar.`;
     box.style.display = '';
+    rgTarefasMontar();
     return;
   }
   // Registro novo: sessão planejada (aberta, sem tempo) da mesma matéria nesse dia?
@@ -3310,10 +3320,43 @@ function rgVinculoMontar() {
   const marcado = !rgCtx.adotavel || rgCtx.adotavel.id !== c.b.id || !rgEl('rgAdotar') || rgEl('rgAdotar').checked;
   rgCtx.adotavel = { id: c.b.id, wk: c.wk };
   const nome = discNome || 'a matéria';
-  box.innerHTML = `<label><input type="checkbox" id="rgAdotar"${marcado ? ' checked' : ''} onchange="rgAtualizar()"><span>`
+  box.innerHTML = `<label><input type="checkbox" id="rgAdotar"${marcado ? ' checked' : ''} onchange="rgTarefasMontar(); rgAtualizar()"><span>`
     + `É a <b>sessão planejada</b> de ${escHtml(nome)} pra esse dia (${rgVinculoFmt(c.p)}${cands.length > 1 ? ` · 1 de ${cands.length}` : ''}): `
     + `o registro fecha o afazer “Estudo de ${escHtml(nome)}”. Desmarque se foi um estudo a mais.</span></label>`;
   box.style.display = '';
+  rgTarefasMontar();
+}
+
+// ---- Tarefas desta sessão ----
+// Afazeres criados à mão e vinculados a esta sessão (theme.js, TrackerMedTarefas):
+// marca aqui o que fez; o que ficar sem marcar continua em aberto na lista.
+function rgTarefasMontar() {
+  const box = rgEl('rgTarefas');
+  if (!box) return;
+  const T = window.TrackerMedTarefas;
+  let blocoId = rgCtx ? rgCtx.blocoId : null;
+  if (rgCtx && !blocoId && rgCtx.adotavel && rgEl('rgAdotar') && rgEl('rgAdotar').checked) blocoId = rgCtx.adotavel.id;
+  const lista = (blocoId && T && T.daSessao) ? T.daSessao(blocoId) : [];
+  if (!lista.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  const antes = {};
+  box.querySelectorAll('input[data-tarefa]').forEach(i => { antes[i.dataset.tarefa] = i.checked; });
+  box.innerHTML = '<span class="rg-ativ-t">Tarefas desta sessão</span><span class="rg-ativ-sub">Marque o que você fez. O que ficar sem marcar continua em aberto na lista.</span>'
+    + lista.map(t => `<label><input type="checkbox" data-tarefa="${escHtml(t.id)}"${(t.id in antes ? antes[t.id] : t.feito) ? ' checked' : ''}><span>${escHtml(t.texto)}</span></label>`).join('');
+  box.style.display = '';
+}
+function rgTarefasAplicar(dataKey) {
+  const box = rgEl('rgTarefas'), T = window.TrackerMedTarefas;
+  if (!box || box.style.display === 'none' || !T || !T.marcar) return 0;
+  const atual = {};
+  T.load().forEach(t => { atual[t.id] = t; });
+  let n = 0;
+  box.querySelectorAll('input[data-tarefa]').forEach(i => {
+    const t = atual[i.dataset.tarefa];
+    if (!t || !!t.feito === i.checked) return;
+    T.marcar(t.id, i.checked, dataKey);
+    n++;
+  });
+  return n;
 }
 
 // Caixa "Concluí este conteúdo": diz de qual data as revisões vão contar (a do
@@ -3615,6 +3658,7 @@ function salvarRegistro() {
       if (!atvRes.ok) alert('O estudo foi salvo, mas o simulado/bloco de questões não pôde ser gravado — o armazenamento do navegador está cheio ou bloqueado.');
     }
   }
+  if (criarBloco) rgTarefasAplicar(dataKey);
   const modo = rgCtx.modo;
   fecharRegistro();
   // Mostra o dia onde o registro ficou (lançou ou moveu pra outra data).
@@ -3888,7 +3932,18 @@ function renderTarefas(dataKey, ehHoje, selDate) {
     : `Afazeres · <i>${String(selDate.getDate()).padStart(2, '0')}/${String(selDate.getMonth() + 1).padStart(2, '0')}</i>`;
   const T = window.TrackerMedTarefas;
   if (!T || !T.render) { el.innerHTML = '<div class="empty-state">Atualize a página (Ctrl+F5 / recarregar) pra carregar a lista de afazeres.</div>'; return; }
-  T.render(el, dataKey, { onAuto: afazerAcao, onChange: () => render() });
+  T.render(el, dataKey, { onAuto: afazerAcao, onChange: () => render(), onVinculo: abrirBlocoVinculado });
+}
+
+// Etiqueta 🔗 de uma tarefa (ou historico.html?bloco=<id>): abre o dia e o
+// registro da sessão vinculada.
+function abrirBlocoVinculado(blocoId) {
+  const f = findBloco(blocoId);
+  if (!f) { alert('Essa sessão não existe mais (foi apagada?).'); return; }
+  const dia = blocoDate(f.wk, f.b);
+  if (dia && dia !== selectedDay) { selectedDay = dia; semanaAnchor = null; render(); }
+  if (f.b.tipo === 'revisao' || f.b.revisao) abrirSessaoRevisao(f.b.id);
+  else abrirRegistro({ wk: f.wk, blocoId: f.b.id });
 }
 
 // Afazer automático ("Estudo de X" / "Revisão de X") marcado, desmarcado ou
@@ -4072,7 +4127,7 @@ try { if (window.TrackerMedRevisoes) window.TrackerMedRevisoes.reconciliar(); } 
 try { if (AG && AG.completarDisciplinas) AG.completarDisciplinas(); } catch (e) { console.error(e); }
 // historico.html?afazer=<id>&acao=concluir|abrir (vindo da lista do app/Home):
 // abre o dia do afazer e o registro dele.
-const URL_AFAZER = (() => { try { const q = new URLSearchParams(location.search); return { id: q.get('afazer'), acao: q.get('acao') || 'abrir' }; } catch { return {}; } })();
+const URL_AFAZER = (() => { try { const q = new URLSearchParams(location.search); return { id: q.get('afazer'), acao: q.get('acao') || 'abrir', bloco: q.get('bloco') }; } catch { return {}; } })();
 let afazerDaUrl = null;
 if (URL_AFAZER.id && AG) {
   try { afazerDaUrl = AG.itemPorId(URL_AFAZER.id); } catch (e) { console.error(e); }
@@ -4082,6 +4137,10 @@ render();
 try { montarSimulados(); } catch (e) { console.error(e); }
 if (URL_PEDIDO.data || URL_PEDIDO.registrar) {
   if (URL_PEDIDO.registrar) abrirRegistro({ data: selectedDay });
+  try { history.replaceState(null, '', location.pathname); } catch {}
+}
+if (URL_AFAZER.bloco && !URL_AFAZER.id) {
+  try { abrirBlocoVinculado(URL_AFAZER.bloco); } catch (e) { console.error(e); }
   try { history.replaceState(null, '', location.pathname); } catch {}
 }
 if (URL_AFAZER.id) {
