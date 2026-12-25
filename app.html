@@ -999,6 +999,8 @@ function finishTimer() {
     Object.keys(plan).forEach(wk => {
       plan[wk] = (plan[wk] || []).map(b => {
         if (b.id !== timer.blocoId) return b;
+        // Guarda o que estava planejado (previsto x realizado nos afazeres).
+        if (window.TrackerMedAgenda) window.TrackerMedAgenda.garantirPrevisto(b, wk);
         const plannedMin = b.minutos || Math.round((parseTime(b.fim)-parseTime(b.ini))*60) || studied;
         alvo = { ...b, feito: true, minutos: plannedMin, minutosFeitos: (b.minutosFeitos || 0) + studied, data: todayKey() };
         return alvo;
