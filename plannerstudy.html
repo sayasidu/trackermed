@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
-<script src="theme.js?v=14"></script>
+<script src="theme.js?v=15"></script>
 <script src="simulados.js?v=4"></script>
 <style>
 .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
@@ -1480,12 +1480,18 @@ function gerarAuto() {
   // blocos manuais (auto:false) e blocos fora do período ficam preservados.
   // No modo individual, só os blocos auto da matéria selecionada são refeitos —
   // as demais matérias ficam intactas e servem de referência de ocupação.
+  // Sessão já estudada (concluída, com tempo registrado ou com o previsto
+  // guardado) NUNCA é refeita: fica onde está e conta como já agendada.
   const diasSetPeriodo = new Set(dias.map(d => `${d.wkKey}#${d.wd}`));
+  let mantidas = 0;
   wksTocadas.forEach(wk => {
     plan[wk] = (plan[wk] || []).filter(b => {
       if (b.tipo !== 'estudo') return true;
       const k = `${wk}#${b.dia}`;
-      if (b.auto && diasSetPeriodo.has(k) && (!soDisc || b.discId === soDisc)) return false;
+      if (b.auto && diasSetPeriodo.has(k) && (!soDisc || b.discId === soDisc)) {
+        if (blocoComEstudo(b)) { mantidas++; return true; }
+        return false;
+      }
       return true;
     });
   });
@@ -1708,6 +1714,9 @@ function gerarAuto() {
   });
   saveHist(hist.slice(0, 30));
 
+  if (mantidas > 0 && window.TrackerMedUI && TrackerMedUI.toast) {
+    TrackerMedUI.toast(`${mantidas} ${mantidas === 1 ? 'sessão já estudada ficou' : 'sessões já estudadas ficaram'} como ${mantidas === 1 ? 'estava' : 'estavam'}; o novo planejamento conta com ${mantidas === 1 ? 'ela' : 'elas'}`);
+  }
   if (excede) {
     alert(
       `Aviso: as metas semanais somam ${totalMetas.toFixed(1)}h, mas o período tem ` +
@@ -1720,20 +1729,30 @@ function gerarAuto() {
   render();
 }
 
+// Sessão que já tem estudo registrado (concluída, com tempo ou com o previsto
+// guardado): gerar de novo / limpar a semana não apagam.
+function blocoComEstudo(b) {
+  return !!(b && (b.feito || (Number(b.minutosFeitos) || 0) > 0 || (b.previsto && b.previsto.data)));
+}
 function limparSemana() {
   const plan = loadPlan();
   const wk = weekKey(anchorDate);
   const modoState = resolveModo(loadDisc(), loadExcl());
   const soDisc = modoState.modo === 'individual' ? modoState.discId : null;
-  const alvo = b => b.tipo === 'estudo' && (!soDisc || b.discId === soDisc);
+  const alvo = b => b.tipo === 'estudo' && (!soDisc || b.discId === soDisc) && !blocoComEstudo(b);
   const blocos = (plan[wk] || []).filter(alvo);
-  if (blocos.length === 0) return;
+  const ficam = (plan[wk] || []).filter(b => b.tipo === 'estudo' && (!soDisc || b.discId === soDisc) && blocoComEstudo(b)).length;
+  const sobreFicam = ficam ? ` ${ficam === 1 ? 'A sessão já estudada fica' : `As ${ficam} sessões já estudadas ficam`} (o tempo registrado não se perde).` : '';
+  if (blocos.length === 0) {
+    if (ficam) alert(`Nada pra limpar: ${ficam === 1 ? 'a sessão desta semana já foi estudada' : `as ${ficam} sessões desta semana já foram estudadas`} e não ${ficam === 1 ? 'é apagada' : 'são apagadas'} por aqui.`);
+    return;
+  }
   let msg;
   if (soDisc) {
     const nome = (loadDisc().find(d => d.id === soDisc) || {}).nome || 'esta matéria';
-    msg = `Limpar os ${blocos.length} bloco${blocos.length!==1?'s':''} de estudo de ${nome} nesta semana? As demais matérias continuam no calendário.`;
+    msg = `Limpar os ${blocos.length} bloco${blocos.length!==1?'s':''} de estudo ainda não feitos de ${nome} nesta semana? As demais matérias continuam no calendário.${sobreFicam}`;
   } else {
-    msg = `Limpar os ${blocos.length} bloco${blocos.length!==1?'s':''} de estudo desta semana? Você poderá montar o planejamento manualmente depois.`;
+    msg = `Limpar os ${blocos.length} bloco${blocos.length!==1?'s':''} de estudo ainda não feitos desta semana? Você poderá montar o planejamento manualmente depois.${sobreFicam}`;
   }
   if (!confirm(msg)) return;
   plan[wk] = (plan[wk] || []).filter(b => !alvo(b));
@@ -1838,9 +1857,14 @@ function salvarBloco() {
 
 function apagarBlocoAtual() {
   if (!editSlot || !editSlot.id) return;
-  if (!confirm('Apagar esse bloco?')) return;
   const plan = loadPlan();
   const wk = weekKey(anchorDate);
+  const atual = (plan[wk] || []).find(b => b.id === editSlot.id);
+  const feitoMin = atual ? Math.round(Number(atual.minutosFeitos) || 0) : 0;
+  const aviso = atual && blocoComEstudo(atual)
+    ? `Esse bloco já tem estudo registrado${feitoMin > 0 ? ` (${feitoMin} min)` : ''}: apagar tira esse tempo do Histórico, dos afazeres e das estatísticas. Apagar mesmo assim?`
+    : 'Apagar esse bloco?';
+  if (!confirm(aviso)) return;
   plan[wk] = (plan[wk]||[]).filter(b => b.id !== editSlot.id);
   savePlan(plan);
   fecharAdd();

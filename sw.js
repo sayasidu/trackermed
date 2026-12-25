@@ -4,7 +4,7 @@
  * pro cache sem conexão; fontes do Google ficam em cache de runtime após o
  * primeiro uso. Ao publicar mudanças, subir a versão abaixo troca o cache.
  */
-const VERSION = 'trackermed-v21';
+const VERSION = 'trackermed-v22';
 const CORE = [
   './',
   'index.html',
@@ -23,7 +23,7 @@ const CORE = [
   // aqui garante o offline logo após uma atualização — ao subir o N nas páginas,
   // subir aqui também.
   'app.css?v=12',
-  'theme.js?v=14',
+  'theme.js?v=15',
   // Motor de simulados/provas/diagnóstico e o painel "Simulados e provas"
   // (simulados.html, plannerstudy.html, historico.html e revisoes.html). Pedido
   // com ?v=N pelas páginas — ao mexer nele, subir o N em todas e aqui.
@@ -32,7 +32,7 @@ const CORE = [
   // Motor das sessões de revisão (registrar/editar sem cronômetro), usado por
   // revisoes.html e historico.html. Mesma regra do ?v=N.
   'revisoes.js',
-  'revisoes.js?v=3',
+  'revisoes.js?v=4',
   'pwa.js',
   // Sincronização e cópias de segurança: pedidos com ?v=N por todas as páginas
   // (app.html incluso). Mesma regra do ?v=N.

@@ -735,6 +735,13 @@
   // intervalo delas; só as pendentes sem tempo são apagadas e geradas de novo.
   // Lê e grava em todos os planos (o bloco pode estar num plano fora de foco).
   //   → { ok, total, novas, mantidas, atrasadas, proxima } | { ok: false, erro }
+  // Disciplina das revisões: a do conteúdo; sem ela (registros antigos não
+  // guardavam), a disciplina do plano com o mesmo nome exato (sem acento/caixa).
+  function discIdDoPai(pai) {
+    if (pai && pai.discId) return pai.discId;
+    const AG = window.TrackerMedAgenda;
+    return (pai && AG && AG.discIdPorNome) ? (AG.discIdPorNome(pai.materia) || null) : null;
+  }
   function configurar(parentId, offsets, baseIso) {
     const base = parseISO(baseIso);
     if (!base) return { ok: false, erro: 'Informe a data em que você concluiu o conteúdo.' };
@@ -804,15 +811,16 @@
       idsUsados.add(id);
       const blocoId = uid('b-rev');
       const lbl = rotuloOffset(x.off);
+      const discId = discIdDoPai(pai);
       novoHist.push({
         id, data: isoToBR(alvoIso), materia: pai.materia, conteudo: pai.conteudo || '', minutos: 0, concluido: false,
         revisar: true, scheduled: true, parentId, revisaoOrdem: ordem, revisaoTotal: total, revisaoOffset: lbl,
-        metodologia: mkey, discId: pai.discId || null, blocoId
+        metodologia: mkey, discId, blocoId
       });
       const wk = weekKey(alvo);
       if (!Array.isArray(live.plan[wk])) live.plan[wk] = [];
       live.plan[wk].push({
-        id: blocoId, tipo: 'revisao', discId: pai.discId || null, matNome: pai.materia, conteudo: pai.conteudo || '',
+        id: blocoId, tipo: 'revisao', discId, matNome: pai.materia, conteudo: pai.conteudo || '',
         dia: alvo.getDay(), ini: REV_INI, fim: REV_FIM, feito: false, data: alvoIso, revisao: true,
         revisaoOrdem: ordem, revisaoTotal: total, revisaoOffset: lbl, parentId, revHistId: id, auto: false
       });
@@ -1157,8 +1165,9 @@
       const discs = discsEmCurso();
       $('trvDisc').innerHTML = discs.map(d => `<option value="${esc(d.id)}">${esc(d.nome || 'Sem nome')}</option>`).join('') + '<option value="__outra__">+ Outra matéria…</option>';
       if (opts.discId && discs.some(d => d.id === opts.discId)) $('trvDisc').value = opts.discId;
+      else if (opts.materia) $('trvDisc').value = '__outra__';
       $('trvDiscOutraWrap').style.display = $('trvDisc').value === '__outra__' ? '' : 'none';
-      $('trvDiscOutra').value = '';
+      $('trvDiscOutra').value = $('trvDisc').value === '__outra__' ? (opts.materia || '') : '';
       $('trvConteudo').value = opts.conteudo || '';
     } else if (r) montarInfo(r);
     else if (adotar) $('trvInfo').innerHTML = `<b>${esc(adotar.matNome || 'Revisão')}</b>${adotar.conteudo ? ' — ' + esc(adotar.conteudo) : ''}`;

@@ -1418,6 +1418,500 @@
     ctrl: hierCtrl
   };
 
+  // ---- Agenda automática: afazeres que nascem do planejamento ------------
+  // Cada matéria com sessão de ESTUDO planejada num dia gera o afazer "Estudo
+  // de X"; cada matéria estudada no dia, ou com revisão programada nele, gera
+  // "Revisão de X". Esses afazeres NÃO são gravados: são calculados a cada
+  // desenho a partir do plano em foco (trackermed.plan.v1). Por isso não
+  // duplicam entre aparelhos e acompanham sozinhos o que muda no Planejamento.
+  // O estado (feito, tempo, modalidades, simulado) é o das próprias sessões:
+  //   · "Estudo de X" = as sessões de estudo PLANEJADAS de X no dia (blocos sem
+  //     `extra`). Fica feito quando todas estão encerradas. O previsto vem de
+  //     `b.previsto`, guardado na primeira vez que a sessão recebe tempo ou é
+  //     registrada (o registro muda data, horário e conteúdo do bloco); antes
+  //     disso, do próprio bloco.
+  //   · "Revisão de X" = as revisões espaçadas de X previstas pro dia (blocos
+  //     de revisão programados — a data prevista é a da entrada do feed). Sem
+  //     nenhuma, é uma revisão livre, feita quando há um registro de revisão de
+  //     X naquele dia. Nunca dobra: a revisão programada É o afazer.
+  // Único dado gravado aqui: a revisão livre dispensada num dia, um registro
+  // de trackermed.tarefas.v1 com `dispensada: true` e id fixo (o mesmo em
+  // qualquer aparelho, então a sincronização junta em vez de duplicar).
+  //
+  // Formato de um afazer automático (o que doDia devolve):
+  //   { id: 'afz-AAAA-MM-DD-e|r-<matéria>', auto: true, tipo: 'estudo'|'revisao',
+  //     data, key, discId, nome, texto, estado: 'pendente'|'parcial'|'feito'|'transferido',
+  //     feito, previstoMin, feitoMin, livre (revisão sem programada), blocos: [
+  //       { id, wk, b, prev, data, feitoMin, feito, transferido, sims } ],
+  //     extrasMin, cedo }
+  var AG_PLAN = 'trackermed.plan.v1';
+  var AG_DISC = 'trackermed.disciplinas.v1';
+  var AG_SIM = 'trackermed.simulados.v2';
+  var AG_FEED = 'historicoEstudos';
+  var AG_PEND = 'trackermed.planner.pendDispensados.v1';
+  // "Revisão de X" também quando não há revisão programada de X no dia.
+  var AG_REV_LIVRE = true;
+  // Quantos dias pra trás o "ficou pendente" de hoje procura.
+  var AG_PEND_DIAS = 7;
+  // Modalidades de estudo de uma sessão (seleção múltipla no registro). As de
+  // questões (`q`) não são gravadas no bloco: valem os registros de Simulados
+  // ligados à sessão (sessaoBlocoId), que guardam os números.
+  var AG_MODALIDADES = [
+    { k: 'leitura',    icon: '📖', nome: 'Leitura' },
+    { k: 'resumo',     icon: '✍️', nome: 'Elaboração de resumo' },
+    { k: 'simulado',   icon: '📝', nome: 'Simulado', q: true },
+    { k: 'questoes',   icon: '✅', nome: 'Bloco de questões', q: true },
+    { k: 'video',      icon: '🎬', nome: 'Videoaula' },
+    { k: 'flashcards', icon: '🃏', nome: 'Flashcards' },
+    { k: 'mapa',       icon: '🧠', nome: 'Mapa mental' },
+    { k: 'outro',      icon: '✦',  nome: 'Outra' }
+  ];
+  var AG_MOD = {};
+  AG_MODALIDADES.forEach(function (m) { AG_MOD[m.k] = m; });
+
+  function agPad(n) { return (n < 10 ? '0' : '') + n; }
+  function agNorm(s) {
+    var t = String(s == null ? '' : s);
+    try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+    return t.toLowerCase().replace(/\s+/g, ' ').trim();
+  }
+  function agHash(s) {
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  function agParse(k) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k || '');
+    return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : null;
+  }
+  function agKey(d) { return d.getFullYear() + '-' + agPad(d.getMonth() + 1) + '-' + agPad(d.getDate()); }
+  function agMaisDias(k, n) { var d = agParse(k); if (!d) return null; d.setDate(d.getDate() + n); return agKey(d); }
+  function agSemana(k) { var d = agParse(k); if (!d) return null; d.setDate(d.getDate() - (d.getDay() + 6) % 7); return agKey(d); }
+  function agBrIso(br) { var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(br || ''); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
+  function agMin(t) {
+    var p = String(t || '').split(':'), h = parseInt(p[0], 10), m = parseInt(p[1], 10);
+    return isFinite(h) ? h * 60 + (isFinite(m) ? m : 0) : NaN;
+  }
+  function agHHMM(min) { min = Math.max(0, Math.min(24 * 60 - 1, Math.round(min))); return agPad(Math.floor(min / 60)) + ':' + agPad(min % 60); }
+  function agFmtMin(min) {
+    min = Math.max(0, Math.round(min || 0));
+    var h = Math.floor(min / 60), m = min % 60;
+    return h > 0 ? h + 'h' + agPad(m) : m + 'min';
+  }
+  function agPlanejado(b) {
+    var m = parseInt(b && b.minutos, 10);
+    if (m > 0) return m;
+    var a = agMin(b && b.ini), z = agMin(b && b.fim);
+    return (isFinite(a) && isFinite(z) && z > a) ? z - a : 0;
+  }
+  function agFeitoMin(b) {
+    if (b && b.minutosFeitos != null && b.minutosFeitos !== '') return Math.max(0, Math.round(Number(b.minutosFeitos) || 0));
+    return b && b.feito ? agPlanejado(b) : 0;
+  }
+  function agDataBloco(wk, b) {
+    if (b && b.data) return b.data;
+    if (!wk || !b || b.dia == null) return null;
+    return agMaisDias(wk, b.dia === 0 ? 6 : b.dia - 1);
+  }
+  function agEhRev(b) { return !!(b && (b.tipo === 'revisao' || b.revisao)); }
+  // Revisão espaçada que estava no calendário (não nasceu de um registro).
+  function agProgramada(b) { return agEhRev(b) && !b.extra && !b.registroRev && !b.fromTimer; }
+  // Sessão de estudo que veio do planejamento (gerada, reservada, transferida).
+  function agPlanejada(b) { return !!(b && b.tipo === 'estudo' && !b.extra); }
+  function agUid() { return 'b-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6); }
+
+  function agDiscs() { var l = jparse(lsGet(AG_DISC), []); return Array.isArray(l) ? l.filter(function (d) { return d && d.id; }) : []; }
+  // Índice das disciplinas: por id e pelo nome exato (sem acento/caixa). Nome
+  // repetido não vale (não dá pra saber qual é).
+  function agIndice(discs) {
+    var porId = {}, porNome = {}, dup = {};
+    (discs || agDiscs()).forEach(function (d) {
+      porId[d.id] = d;
+      var n = agNorm(d.nome);
+      if (!n) return;
+      if (porNome[n] && porNome[n].id !== d.id) dup[n] = 1;
+      porNome[n] = d;
+    });
+    Object.keys(dup).forEach(function (n) { delete porNome[n]; });
+    return { porId: porId, porNome: porNome };
+  }
+  function agDiscDe(b, ix) {
+    if (b.discId && ix.porId[b.discId]) return ix.porId[b.discId];
+    var n = agNorm(b.matNome);
+    return n ? (ix.porNome[n] || null) : null;
+  }
+  function agChave(b, ix) {
+    var d = agDiscDe(b, ix);
+    if (d) return 'd' + d.id;
+    if (b.discId) return 'd' + b.discId;
+    return 'n' + agHash(agNorm(b.matNome || 'estudo'));
+  }
+  function agNome(b, ix) {
+    var d = agDiscDe(b, ix);
+    return d ? (d.nome || 'Sem nome') : (b.matNome || (agEhRev(b) ? 'Revisão' : 'Estudo'));
+  }
+
+  // O que estava planejado numa sessão de estudo.
+  function agPrevistoDe(wk, b) {
+    var p = b && b.previsto;
+    if (p && p.data) return p;
+    return {
+      data: agDataBloco(wk, b), ini: b.horaEstimada ? '' : (b.ini || ''), fim: b.horaEstimada ? '' : (b.fim || ''),
+      minutos: agPlanejado(b), conteudo: b.conteudo || '', conteudoId: b.conteudoId || null, topicoId: b.topicoId || null,
+      discId: b.discId || null, matNome: b.matNome || null
+    };
+  }
+  // Guarda o previsto na primeira vez que a sessão planejada recebe tempo ou é
+  // registrada. Muta e devolve o bloco (quem chama salva). Sessão que já tinha
+  // tempo antes desta versão fica sem: o planejado dela já foi sobrescrito.
+  // `forcar`: grava mesmo com tempo já registrado (quem chama sabe que os
+  // minutos do bloco ainda são os planejados — ex.: reagendar o restante).
+  function agGarantirPrevisto(b, wk, forcar) {
+    if (!agPlanejada(b) || (b.previsto && b.previsto.data)) return b;
+    if (!forcar && (b.feito || agFeitoMin(b) > 0)) return b;
+    var p = agPrevistoDe(wk, b), out = { data: p.data, minutos: p.minutos };
+    ['ini', 'fim', 'conteudo', 'conteudoId', 'topicoId', 'discId', 'matNome'].forEach(function (k) { if (p[k]) out[k] = p[k]; });
+    if (out.data) b.previsto = out;
+    return b;
+  }
+
+  // Tudo o que as contas de um dia precisam, lido uma vez.
+  function agContexto() {
+    var plan = jparse(lsGet(AG_PLAN), {});
+    if (!plan || typeof plan !== 'object' || Array.isArray(plan)) plan = {};
+    var ix = agIndice();
+    var feed = {};
+    var fl = jparse(lsGet(AG_FEED), []);
+    if (Array.isArray(fl)) fl.forEach(function (r) { if (r && r.id) feed[r.id] = r; });
+    var sims = jparse(lsGet(AG_SIM), []);
+    if (!Array.isArray(sims)) sims = [];
+    var simsPorBloco = {};
+    sims.forEach(function (s) {
+      if (!s || !s.sessaoBlocoId || (s.status && s.status !== 'realizado')) return;
+      (simsPorBloco[s.sessaoBlocoId] = simsPorBloco[s.sessaoBlocoId] || []).push(s);
+    });
+    var blocos = [];
+    Object.keys(plan).forEach(function (wk) {
+      var arr = plan[wk];
+      if (!Array.isArray(arr)) return;
+      arr.forEach(function (b) {
+        if (!b || !b.id || (b.tipo !== 'estudo' && !agEhRev(b))) return;
+        var data = agDataBloco(wk, b), prev = data;
+        if (agPlanejada(b)) prev = agPrevistoDe(wk, b).data || data;
+        else if (agProgramada(b)) {
+          var r = b.revHistId ? feed[b.revHistId] : null;
+          prev = (r && r.scheduled && agBrIso(r.data)) || data;
+        }
+        blocos.push({ wk: wk, b: b, data: data, prev: prev });
+      });
+    });
+    var disp = {};
+    tarLoad().forEach(function (t) { if (t && t.dispensada) disp[t.id] = 1; });
+    var pd = jparse(lsGet(AG_PEND), []);
+    var pendDisp = {};
+    if (Array.isArray(pd)) pd.forEach(function (id) { pendDisp[id] = 1; });
+    return { plan: plan, ix: ix, feed: feed, simsPorBloco: simsPorBloco, blocos: blocos, disp: disp, pendDisp: pendDisp, hoje: tzTodayKey() };
+  }
+
+  function agIdDe(D, tipo, key) { return 'afz-' + D + '-' + tipo + '-' + key; }
+  function agDiaDoId(id) { var m = /^afz-(\d{4}-\d{2}-\d{2})-/.exec(id || ''); return m ? m[1] : null; }
+
+  function agDoDia(D, ctx) {
+    ctx = ctx || agContexto();
+    var g = {}, ordem = [];
+    function grupo(x) {
+      var key = agChave(x.b, ctx.ix);
+      if (!g[key]) {
+        var d = agDiscDe(x.b, ctx.ix);
+        g[key] = { key: key, nome: agNome(x.b, ctx.ix), discId: d ? d.id : (x.b.discId || null), matNome: d ? null : (x.b.matNome || null), est: [], prog: [], livres: [], extras: [], cedo: 24 * 60 + 1, cedoRev: 24 * 60 + 1 };
+        ordem.push(key);
+      }
+      return g[key];
+    }
+    var soltas = [];
+    ctx.blocos.forEach(function (x) {
+      var b = x.b;
+      if (agPlanejada(b)) {
+        if (x.prev !== D) return;
+        var gr = grupo(x), ini = agMin(agPrevistoDe(x.wk, b).ini);
+        gr.est.push(x);
+        if (isFinite(ini)) gr.cedo = Math.min(gr.cedo, ini);
+      } else if (b.tipo === 'estudo') {
+        if (x.data === D) soltas.push(x);
+      } else if (agProgramada(b)) {
+        if (x.prev !== D) return;
+        var gp = grupo(x), ir = agMin(b.ini);
+        gp.prog.push(x);
+        gp.cedoRev = Math.min(gp.cedoRev, isFinite(ir) ? ir : 24 * 60);
+      } else if (x.data === D) soltas.push(x);
+    });
+    // Sessões avulsas (registradas sem planejamento) entram no realizado da
+    // matéria só se ela tem afazer no dia.
+    soltas.forEach(function (x) {
+      var gr = g[agChave(x.b, ctx.ix)];
+      if (!gr) return;
+      if (agEhRev(x.b)) gr.livres.push(x); else gr.extras.push(x);
+    });
+    ordem.sort(function (a, b) {
+      var ga = g[a], gb = g[b];
+      var ka = ga.est.length ? ga.cedo : 24 * 60 + 2 + ga.cedoRev, kb = gb.est.length ? gb.cedo : 24 * 60 + 2 + gb.cedoRev;
+      return (ka - kb) || String(ga.nome).localeCompare(String(gb.nome));
+    });
+    var out = [];
+    ordem.forEach(function (key) {
+      var gr = g[key];
+      var est = gr.est.length ? agItemEstudo(gr, D, ctx) : null;
+      if (est) out.push(est);
+      // Revisão livre só acompanha estudo que ficou no dia (não o transferido).
+      if (gr.prog.length || (AG_REV_LIVRE && est && est.estado !== 'transferido')) {
+        var it = agItemRevisao(gr, D, ctx);
+        if (!(it.livre && ctx.disp[it.id + '-x'])) out.push(it);
+      }
+    });
+    return out;
+  }
+  function agBlocoInfo(x, ctx) {
+    var b = x.b;
+    return { id: b.id, wk: x.wk, b: b, prev: agPlanejada(b) ? agPrevistoDe(x.wk, b) : null, data: x.data,
+             feitoMin: agFeitoMin(b), feito: !!b.feito, transferido: !b.feito && !!b.transferidoPara,
+             sims: ctx.simsPorBloco[b.id] || [] };
+  }
+  function agItemEstudo(gr, D, ctx) {
+    var blocos = gr.est.map(function (x) { return agBlocoInfo(x, ctx); })
+      .sort(function (a, b) { return (agMin(a.prev.ini) || 0) - (agMin(b.prev.ini) || 0); });
+    var previstoMin = 0, feitoMin = 0, abertos = 0, feitos = 0;
+    blocos.forEach(function (bi) {
+      previstoMin += bi.prev.minutos || 0;
+      feitoMin += bi.feitoMin;
+      if (bi.feito) feitos++; else if (!bi.transferido) abertos++;
+    });
+    var estado = abertos ? (feitoMin > 0 ? 'parcial' : 'pendente') : (feitos ? 'feito' : 'transferido');
+    var extrasMin = gr.extras.reduce(function (s, x) { return s + agFeitoMin(x.b); }, 0);
+    return { id: agIdDe(D, 'e', gr.key), auto: true, tipo: 'estudo', data: D, key: gr.key, discId: gr.discId, matNome: gr.matNome, nome: gr.nome,
+             texto: 'Estudo de ' + gr.nome, estado: estado, feito: estado === 'feito', previstoMin: previstoMin, feitoMin: feitoMin,
+             livre: false, blocos: blocos, extras: gr.extras.map(function (x) { return agBlocoInfo(x, ctx); }), extrasMin: extrasMin };
+  }
+  function agItemRevisao(gr, D, ctx) {
+    var livre = !gr.prog.length;
+    var blocos = (livre ? gr.livres : gr.prog).map(function (x) { return agBlocoInfo(x, ctx); });
+    var previstoMin = 0, feitoMin = 0, feitos = 0;
+    blocos.forEach(function (bi) {
+      if (!livre) previstoMin += agPlanejado(bi.b) || 0;
+      feitoMin += bi.feitoMin;
+      if (bi.feito || (livre && bi.feitoMin > 0)) feitos++;
+    });
+    var estado;
+    if (livre) estado = feitos ? 'feito' : 'pendente';
+    else estado = feitos === blocos.length ? 'feito' : (feitoMin > 0 || feitos ? 'parcial' : 'pendente');
+    // Sugestão pra revisão livre: o conteúdo estudado no dia.
+    var sugestao = '';
+    gr.est.forEach(function (x) { if (!sugestao) sugestao = x.b.conteudo || agPrevistoDe(x.wk, x.b).conteudo || ''; });
+    return { id: agIdDe(D, 'r', gr.key), auto: true, tipo: 'revisao', data: D, key: gr.key, discId: gr.discId, matNome: gr.matNome, nome: gr.nome,
+             texto: 'Revisão de ' + gr.nome, estado: estado, feito: estado === 'feito', previstoMin: previstoMin, feitoMin: feitoMin,
+             livre: livre, blocos: blocos, sugestao: sugestao, extras: [], extrasMin: 0 };
+  }
+  // Afazeres automáticos de dias anteriores que ficaram por fazer: estudo com
+  // sessão aberta (não transferida nem dispensada no Planejamento) e revisão
+  // programada pendente. Revisão livre não passa pra frente.
+  function agPendentesAntes(D, ctx) {
+    ctx = ctx || agContexto();
+    var out = [];
+    for (var i = AG_PEND_DIAS; i >= 1; i--) {
+      var dk = agMaisDias(D, -i);
+      agDoDia(dk, ctx).forEach(function (it) {
+        if (it.feito || it.estado === 'transferido' || it.livre) return;
+        if (it.tipo === 'estudo') {
+          var abertos = it.blocos.filter(function (bi) { return !bi.feito && !bi.transferido && !ctx.pendDisp[bi.id] && (bi.prev.minutos || 0) > bi.feitoMin; });
+          if (!abertos.length) return;
+        }
+        out.push(it);
+      });
+    }
+    return out;
+  }
+  function agItemPorId(id) {
+    var D = agDiaDoId(id);
+    if (!D) return null;
+    var l = agDoDia(D);
+    for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
+    return null;
+  }
+  function agResumoDia(itens) {
+    var prev = 0, feito = 0, n = 0, f = 0;
+    itens.forEach(function (it) {
+      prev += it.previstoMin || 0;
+      feito += (it.feitoMin || 0) + (it.extrasMin || 0);
+      n++; if (it.feito) f++;
+    });
+    return { previstoMin: prev, feitoMin: feito, total: n, feitos: f };
+  }
+
+  // Traz pra outro dia (normalmente hoje) o que faltou das sessões abertas de
+  // um "Estudo de X": a mesma transferência do Planejamento — a sessão
+  // original fica no dia dela, marcada como transferida, e uma nova (só com o
+  // que faltava) entra no dia de destino, depois da última sessão (ou às 19h).
+  // Nada é contado duas vezes. Devolve quantas sessões foram transferidas.
+  function agTransferir(item, destino) {
+    if (!item || item.tipo !== 'estudo' || !destino) return 0;
+    var plan = jparse(lsGet(AG_PLAN), {});
+    if (!plan || typeof plan !== 'object') return 0;
+    var wkT = agSemana(destino), dT = agParse(destino), dia = dT.getDay();
+    var pendDisp = {};
+    (jparse(lsGet(AG_PEND), []) || []).forEach(function (id) { pendDisp[id] = 1; });
+    var cursor = 19 * 60;
+    var fimMax = -1;
+    Object.keys(plan).forEach(function (wk) {
+      (plan[wk] || []).forEach(function (b) {
+        if (!b || agDataBloco(wk, b) !== destino) return;
+        var f = agMin(b.fim);
+        if (isFinite(f)) fimMax = Math.max(fimMax, f);
+      });
+    });
+    if (fimMax >= 0) cursor = Math.max(7 * 60, fimMax);
+    var ids = {};
+    item.blocos.forEach(function (bi) { if (!bi.feito && !bi.transferido && !pendDisp[bi.id]) ids[bi.id] = 1; });
+    var n = 0, agora = new Date().toISOString();
+    if (!Array.isArray(plan[wkT])) plan[wkT] = [];
+    var novos = [];
+    Object.keys(plan).forEach(function (wk) {
+      plan[wk] = (plan[wk] || []).map(function (b) {
+        if (!b || !ids[b.id]) return b;
+        var falta = agPlanejado(b) - agFeitoMin(b);
+        if (falta <= 0) return b;
+        var dur = Math.max(30, Math.round(falta / 30) * 30);
+        var ini = Math.min(cursor, 24 * 60 - dur);
+        var fim = Math.min(24 * 60 - 1, ini + dur);
+        cursor = fim;
+        novos.push({
+          id: agUid(), tipo: 'estudo', discId: b.discId || null, matNome: b.matNome || null,
+          conteudo: b.conteudo || '', conteudoId: b.conteudoId || null, topicoId: b.topicoId || null,
+          dia: dia, ini: agHHMM(ini), fim: agHHMM(fim), feito: false, auto: false,
+          transferidoDe: b.id, transferidoDeData: agDataBloco(wk, b)
+        });
+        n++;
+        return Object.assign({}, b, { transferidoPara: wkT + '#' + dia, transferidoEm: agora });
+      });
+    });
+    if (!n) return 0;
+    plan[wkT] = plan[wkT].concat(novos);
+    lsSet(AG_PLAN, JSON.stringify(plan));
+    agAvisar();
+    return n;
+  }
+  // "Não vou fazer": tira as sessões abertas do "ficou pendente" — a mesma
+  // lista de dispensadas da transferência do Planejamento.
+  function agDispensarPendente(item) {
+    if (!item || item.tipo !== 'estudo') return;
+    var l = jparse(lsGet(AG_PEND), []);
+    if (!Array.isArray(l)) l = [];
+    item.blocos.forEach(function (bi) { if (!bi.feito && !bi.transferido && l.indexOf(bi.id) < 0) l.push(bi.id); });
+    lsSet(AG_PEND, JSON.stringify(l));
+    agAvisar();
+  }
+  function agVoltarPendente(item) {
+    if (!item) return;
+    var ids = {};
+    item.blocos.forEach(function (bi) { ids[bi.id] = 1; });
+    var l = (jparse(lsGet(AG_PEND), []) || []).filter(function (id) { return !ids[id]; });
+    lsSet(AG_PEND, JSON.stringify(l));
+    agAvisar();
+  }
+  // Revisão livre dispensada no dia (e o desfazer).
+  function agDispensarRevisao(item, voltar) {
+    if (!item || !item.livre) return;
+    var id = item.id + '-x';
+    var arr = tarLoad().filter(function (t) { return t.id !== id; });
+    if (!voltar) arr.push({ id: id, data: item.data, texto: item.texto + ' (dispensada)', feito: true, dispensada: true, criadoEm: new Date().toISOString(), feitoEm: new Date().toISOString(), ordem: 0 });
+    tarSave(arr);
+  }
+  function agAvisar() { try { window.dispatchEvent(new CustomEvent('tmagenda')); } catch (e) {} }
+
+  // Revisões que nasceram sem a disciplina (o feed do Histórico não guardava o
+  // discId): completa quando o nome bate exatamente com uma disciplina do
+  // plano em foco. Só acrescenta o discId — nada mais muda. Devolve quantos
+  // registros mudaram.
+  function agCompletarDisciplinas() {
+    var ix = agIndice();
+    if (!Object.keys(ix.porNome).length) return 0;
+    var n = 0;
+    var plan = jparse(lsGet(AG_PLAN), {});
+    var mudouPlan = false;
+    if (plan && typeof plan === 'object' && !Array.isArray(plan)) {
+      Object.keys(plan).forEach(function (wk) {
+        if (!Array.isArray(plan[wk])) return;
+        plan[wk] = plan[wk].map(function (b) {
+          if (!b || b.discId || !agEhRev(b)) return b;
+          var d = ix.porNome[agNorm(b.matNome)];
+          if (!d) return b;
+          mudouPlan = true; n++;
+          return Object.assign({}, b, { discId: d.id });
+        });
+      });
+    }
+    var feed = jparse(lsGet(AG_FEED), []);
+    var mudouFeed = false;
+    if (Array.isArray(feed)) {
+      feed = feed.map(function (r) {
+        if (!r || r.discId || !r.revisar) return r;
+        var d = ix.porNome[agNorm(r.materia)];
+        if (!d) return r;
+        mudouFeed = true; n++;
+        return Object.assign({}, r, { discId: d.id });
+      });
+    }
+    if (mudouPlan) lsSet(AG_PLAN, JSON.stringify(plan));
+    if (mudouFeed) lsSet(AG_FEED, JSON.stringify(feed));
+    return n;
+  }
+  function agDiscIdPorNome(nome) { var d = agIndice().porNome[agNorm(nome)]; return d ? d.id : null; }
+
+  // Linha curta (HTML escapado) das modalidades de uma sessão de estudo:
+  // as marcadas no bloco + simulados/blocos de questões ligados a ela.
+  function agFmtSim(s) {
+    var q = Math.max(0, Math.round(Number(s.questoes) || 0)), a = Math.min(q, Math.max(0, Math.round(Number(s.acertos) || 0)));
+    var t = s.tipo === 'questoes' ? AG_MOD.questoes : AG_MOD.simulado;
+    var tm = /^(\d{1,2}):(\d{2})$/.exec(String(s.tempo || ''));
+    var min = tm ? (+tm[1]) * 60 + (+tm[2]) : 0;
+    return t.icon + ' ' + t.nome + ' ' + a + '/' + q + (q > 0 ? ' (' + Math.round(a / q * 100) + '%)' : '') + (min > 0 ? ' · ⏱ ' + agFmtMin(min) : '');
+  }
+  function agModalidadesHTML(b, sims, cls) {
+    cls = cls || 'tm-mod';
+    var out = [];
+    var mods = Array.isArray(b && b.modalidades) ? b.modalidades : [];
+    AG_MODALIDADES.forEach(function (m) {
+      if (m.q || mods.indexOf(m.k) < 0) return;
+      var nome = m.k === 'outro' && b.modalidadeOutra ? b.modalidadeOutra : m.nome;
+      out.push('<span class="' + cls + '">' + m.icon + ' ' + escTxt(nome) + '</span>');
+    });
+    (sims || []).forEach(function (s) { out.push('<span class="' + cls + '">' + escTxt(agFmtSim(s)) + '</span>'); });
+    return out.join('');
+  }
+
+  window.TrackerMedAgenda = {
+    MODALIDADES: AG_MODALIDADES,
+    MOD: AG_MOD,
+    REV_LIVRE: AG_REV_LIVRE,
+    contexto: agContexto,
+    doDia: agDoDia,
+    pendentesAntes: agPendentesAntes,
+    itemPorId: agItemPorId,
+    resumoDia: agResumoDia,
+    previstoDe: agPrevistoDe,
+    garantirPrevisto: agGarantirPrevisto,
+    planejada: agPlanejada,
+    programada: agProgramada,
+    transferir: agTransferir,
+    dispensarPendente: agDispensarPendente,
+    voltarPendente: agVoltarPendente,
+    dispensarRevisao: agDispensarRevisao,
+    completarDisciplinas: agCompletarDisciplinas,
+    discIdPorNome: agDiscIdPorNome,
+    modalidadesHTML: agModalidadesHTML,
+    fmtSim: agFmtSim,
+    fmtMin: agFmtMin,
+    norm: agNorm
+  };
+
   // ---- Afazeres do dia (lista de tarefas) --------------------------------
   // Lista simples de tarefas por dia, separada das sessões de estudo: texto
   // livre, feita/não feita e data. Mora no Histórico (segue o dia selecionado)
@@ -1446,10 +1940,12 @@
       return ((a.ordem || 0) - (b.ordem || 0)) || String(a.criadoEm || '').localeCompare(String(b.criadoEm || ''));
     });
   }
-  function tarDoDia(dataKey) { return tarOrdenar(tarLoad().filter(function (t) { return t.data === dataKey; })); }
+  // Registro de revisão livre dispensada (agenda automática): não é tarefa.
+  function tarVisivel(t) { return t && !t.dispensada; }
+  function tarDoDia(dataKey) { return tarOrdenar(tarLoad().filter(function (t) { return tarVisivel(t) && t.data === dataKey; })); }
   // Tarefas de dias ANTERIORES que ficaram sem concluir — pra trazer pra frente.
   function tarPendentesAntes(dataKey) {
-    return tarLoad().filter(function (t) { return !t.feito && t.data < dataKey; })
+    return tarLoad().filter(function (t) { return tarVisivel(t) && !t.feito && t.data < dataKey; })
       .sort(function (a, b) { return String(a.data).localeCompare(String(b.data)) || ((a.ordem || 0) - (b.ordem || 0)); });
   }
   function tarProxOrdem(arr, dataKey) {
@@ -1503,11 +1999,11 @@
   }
   function tarLimparConcluidas(dataKey) {
     var arr = tarLoad();
-    var novo = arr.filter(function (t) { return !(t.feito && t.data === dataKey); });
+    var novo = arr.filter(function (t) { return !(tarVisivel(t) && t.feito && t.data === dataKey); });
     if (novo.length !== arr.length) tarSave(novo);
   }
   function tarStats(dataKey) {
-    var l = tarLoad().filter(function (t) { return t.data === dataKey; });
+    var l = tarLoad().filter(function (t) { return tarVisivel(t) && t.data === dataKey; });
     var f = l.filter(function (t) { return t.feito; }).length;
     return { total: l.length, feitas: f, pendentes: l.length - f };
   }
@@ -1565,7 +2061,47 @@
     '[data-theme="dark"] .tm-todo-check span{background:var(--surface,#33182F)}',
     '[data-theme="dark"] .tm-todo-prog .bar{background:rgba(250,240,238,.14)}',
     '[data-theme="dark"] .tm-todo-dia,[data-theme="dark"] .tm-todo-pend-head{color:#F4C77A}',
-    '@media (max-width:640px){.tm-todo-add button{padding:0 12px}.tm-todo-item{padding:8px 10px;gap:8px}.tm-todo-prog .lbl{white-space:normal}}'
+    '.tm-auto-sec{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin:2px 0 8px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#7E6577)}',
+    '.tm-auto-sec .tot{letter-spacing:0;text-transform:none;font-size:12px;font-weight:600;color:var(--text,var(--ink))}',
+    '.tm-auto-sec .tot b{color:var(--cobalt,#C2255C)}',
+    '.tm-auto-sec2{margin-top:16px}',
+    '.tm-todo-item.tm-auto{align-items:flex-start}',
+    '.tm-todo-item.tm-auto .tm-todo-check{margin-top:1px}',
+    '.tm-todo-item.tm-auto.rev{border-left-color:#FB8C00;background:#FFF8EF}',
+    '.tm-todo-item.tm-auto.rev .tm-todo-check span{border-color:#FB8C00}',
+    '.tm-todo-item.tm-auto.done{opacity:1;border-left-color:#43A047;background:#E8F5E9}',
+    '.tm-todo-item.tm-auto.done .tm-todo-check span{border-color:#43A047}',
+    '.tm-todo-item.tm-auto.parcial{border-left-color:var(--amber,#F4A72F)}',
+    '.tm-todo-item.tm-auto.transf{opacity:.7}',
+    '.tm-todo-item.tm-auto.late{border-left-color:var(--amber,#F4A72F);background:#FFF8E1}',
+    '.tm-todo-check input:disabled{cursor:not-allowed}',
+    '.tm-todo-check input:disabled+span{opacity:.45}',
+    '.tm-auto-body{flex:1;min-width:0}',
+    '.tm-auto-t{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}',
+    '.tm-auto-nome{font-size:14px;font-weight:600;line-height:1.35;cursor:pointer;overflow-wrap:anywhere}',
+    '.tm-auto-nome:hover{color:var(--cobalt,#C2255C)}',
+    '.tm-auto-tag{flex:none;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:rgba(194,37,92,.10);color:var(--cobalt,#C2255C)}',
+    '.tm-auto.rev .tm-auto-tag{background:rgba(251,140,0,.14);color:#B85F00}',
+    '.tm-auto-l{font-size:12px;line-height:1.5;color:var(--muted,#7E6577);margin-top:3px;overflow-wrap:anywhere}',
+    '.tm-auto-l b{color:var(--text,var(--ink));font-weight:600}',
+    '.tm-auto-l.ok{color:#2E7D32;font-weight:500}',
+    '.tm-mod{display:inline-block;background:var(--card,#fff);border:1px solid var(--line,#EFDBDD);border-radius:999px;padding:1px 8px;margin:3px 3px 0 0;font-size:11.5px;font-weight:500;color:var(--text,var(--ink));white-space:nowrap}',
+    '.tm-auto-bar{height:5px;background:rgba(43,15,38,.10);border-radius:999px;overflow:hidden;margin-top:7px;max-width:320px}',
+    '.tm-auto-bar i{display:block;height:100%;background:#43A047;border-radius:999px}',
+    '.tm-auto.parcial .tm-auto-bar i{background:var(--amber,#F4A72F)}',
+    '.tm-auto-r{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}',
+    '.tm-auto-pct{font-size:12.5px;font-weight:700;color:var(--cobalt,#C2255C);white-space:nowrap;line-height:1.2}',
+    '.tm-auto.done .tm-auto-pct{color:#2E7D32}',
+    '.tm-auto-pct small{display:block;font-size:10.5px;font-weight:500;color:var(--muted,#7E6577)}',
+    '.tm-auto .tm-todo-acts button[data-act="auto-trazer"],.tm-auto .tm-todo-acts button[data-act="auto-abrir"]{color:var(--cobalt,#C2255C);font-weight:700;font-size:11.5px;white-space:nowrap}',
+    '[data-theme="dark"] .tm-todo-item.tm-auto.rev{background:rgba(251,140,0,.12)}',
+    '[data-theme="dark"] .tm-todo-item.tm-auto.done{background:rgba(67,160,71,.16)}',
+    '[data-theme="dark"] .tm-todo-item.tm-auto.late{background:rgba(244,167,47,.14)}',
+    '[data-theme="dark"] .tm-mod{background:var(--surface,#33182F);color:var(--text,#F6EDF1)}',
+    '[data-theme="dark"] .tm-auto-l.ok{color:#81C784}',
+    '[data-theme="dark"] .tm-auto.done .tm-auto-pct{color:#81C784}',
+    '[data-theme="dark"] .tm-auto.rev .tm-auto-tag{color:#F4C77A}',
+    '@media (max-width:640px){.tm-todo-add button{padding:0 12px}.tm-todo-item{padding:8px 10px;gap:8px}.tm-todo-prog .lbl{white-space:normal}.tm-auto-pct small{display:none}}'
   ].join('\n');
   function tarInjectCss() {
     if (document.getElementById('tm-todo-css')) return;
@@ -1593,6 +2129,168 @@
       + '<button type="button" data-act="remover" title="Excluir" aria-label="Excluir tarefa">🗑</button>'
       + '</span></li>';
   }
+  // ---- Afazeres automáticos no widget (agenda) -----------------------------
+  function agUniq(a) { var s = {}, o = []; a.forEach(function (x) { if (x && !s[x]) { s[x] = 1; o.push(x); } }); return o; }
+  function agDataTransf(b) {
+    var m = /^(\d{4}-\d{2}-\d{2})#(\d)$/.exec(String(b && b.transferidoPara || ''));
+    if (!m) return null;
+    var dia = +m[2];
+    return agMaisDias(m[1], dia === 0 ? 6 : dia - 1);
+  }
+  function agRevAtividades(r) {
+    if (!r) return '';
+    var RV = window.TrackerMedRevisoes, out = [];
+    if (RV && RV.rotuloAtividades && Array.isArray(r.atividades)) {
+      RV.rotuloAtividades(r.atividades, r.atividadeOutra, true).forEach(function (t) { out.push('<span class="tm-mod">' + escTxt(t) + '</span>'); });
+    }
+    var q = parseInt(r.questoes, 10), a = parseInt(r.acertos, 10);
+    if (q > 0 && a >= 0) out.push('<span class="tm-mod">📝 ' + a + '/' + q + ' (' + Math.round(a / q * 100) + '%)</span>');
+    return out.join('');
+  }
+  function agLinhas(it, ctx) {
+    var l = [];
+    if (it.tipo === 'estudo') {
+      var prev = it.blocos.map(function (bi) { return bi.prev; });
+      var p = ['Previsto: <b>' + agFmtMin(it.previstoMin) + '</b>'];
+      var hor = prev.filter(function (x) { return x.ini && x.fim; }).map(function (x) { return x.ini + '–' + x.fim; });
+      if (hor.length) p.push(escTxt(hor.join(', ')));
+      var contsPrev = agUniq(prev.map(function (x) { return x.conteudo; }));
+      if (contsPrev.length) p.push(escTxt(contsPrev.join(', ')));
+      if (it.blocos.length > 1) p.push(it.blocos.length + ' sessões');
+      l.push('<div class="tm-auto-l">' + p.join(' · ') + '</div>');
+      var feitos = it.blocos.filter(function (bi) { return bi.feito || bi.feitoMin > 0; });
+      if (feitos.length || it.extrasMin > 0) {
+        var r = [(it.feito ? 'Realizado: ' : 'Realizado até agora: ') + '<b>' + agFmtMin(it.feitoMin) + '</b>'];
+        var dias = agUniq(feitos.map(function (bi) { return bi.data; }).filter(function (d) { return d && d !== it.data; }));
+        if (dias.length) r.push('em ' + escTxt(dias.map(tarFmtDia).join(', ')));
+        var normPrev = contsPrev.map(agNorm);
+        var contsFeitos = agUniq(feitos.map(function (bi) { return bi.b.conteudo; })).filter(function (c) { return normPrev.indexOf(agNorm(c)) < 0; });
+        if (contsFeitos.length) r.push('estudou: ' + escTxt(contsFeitos.join(', ')));
+        if (it.extrasMin > 0) r.push('+ ' + agFmtMin(it.extrasMin) + ' fora do planejado');
+        var pills = feitos.map(function (bi) { return agModalidadesHTML(bi.b, bi.sims); }).join('')
+          + it.extras.map(function (bi) { return agModalidadesHTML(bi.b, bi.sims); }).join('');
+        l.push('<div class="tm-auto-l ok">' + r.join(' · ') + (pills ? ' ' + pills : '') + '</div>');
+      }
+      var reag = agUniq(it.blocos.map(function (bi) { return bi.b.reagendadoPara; }));
+      if (reag.length) l.push('<div class="tm-auto-l">Restante reagendado pra ' + escTxt(reag.map(tarFmtDia).join(', ')) + '</div>');
+      var transf = it.blocos.filter(function (bi) { return bi.transferido; });
+      if (transf.length) {
+        var para = agUniq(transf.map(function (bi) { return agDataTransf(bi.b); }));
+        l.push('<div class="tm-auto-l">' + (it.blocos.length > 1 ? transf.length + ' de ' + it.blocos.length + ' sessões transferidas' : 'Transferido') + (para.length ? ' pra ' + escTxt(para.map(tarFmtDia).join(', ')) : '') + '</div>');
+      }
+    } else if (!it.livre) {
+      var n = it.blocos.length;
+      var desc;
+      if (n === 1) {
+        var b = it.blocos[0].b;
+        desc = 'revisão programada' + (b.revisaoOrdem ? ' ' + b.revisaoOrdem + '/' + (b.revisaoTotal || '?') : '') + (b.revisaoOffset ? ' (' + escTxt(b.revisaoOffset) + ')' : '') + (b.conteudo ? ' · ' + escTxt(b.conteudo) : '');
+      } else {
+        desc = n + ' revisões programadas: ' + it.blocos.map(function (bi) {
+          return escTxt(bi.b.conteudo || it.nome) + (bi.b.revisaoOrdem ? ' (' + bi.b.revisaoOrdem + '/' + (bi.b.revisaoTotal || '?') + ')' : '') + (bi.feito ? ' ✓' : '');
+        }).join(', ');
+      }
+      l.push('<div class="tm-auto-l">Previsto: <b>' + agFmtMin(it.previstoMin) + '</b> · ' + desc + '</div>');
+      var fr = it.blocos.filter(function (bi) { return bi.feito || bi.feitoMin > 0; });
+      if (fr.length) {
+        var rr = [(it.feito ? 'Realizado: ' : 'Realizado até agora: ') + '<b>' + agFmtMin(it.feitoMin) + '</b>'];
+        var dd = agUniq(fr.map(function (bi) { return bi.data; }).filter(function (d) { return d && d !== it.data; }));
+        if (dd.length) rr.push('em ' + escTxt(dd.map(tarFmtDia).join(', ')));
+        var atv = fr.map(function (bi) { return agRevAtividades(ctx.feed[bi.b.revHistId]); }).join('');
+        l.push('<div class="tm-auto-l ok">' + rr.join(' · ') + (atv ? ' ' + atv : '') + '</div>');
+      }
+    } else if (it.feito) {
+      var fl = it.blocos.filter(function (bi) { return bi.feito || bi.feitoMin > 0; });
+      var rl = ['Realizado: <b>' + agFmtMin(it.feitoMin) + '</b>', 'revisão livre'];
+      var oq = agUniq(fl.map(function (bi) { var r = ctx.feed[bi.b.revHistId]; return (r && (r.sessaoConteudo || r.conteudo)) || bi.b.conteudo; }));
+      if (oq.length) rl.push(escTxt(oq.join(', ')));
+      var atl = fl.map(function (bi) { return agRevAtividades(ctx.feed[bi.b.revHistId]); }).join('');
+      l.push('<div class="tm-auto-l ok">' + rl.join(' · ') + (atl ? ' ' + atl : '') + '</div>');
+    } else {
+      l.push('<div class="tm-auto-l">Sem revisão programada de ' + escTxt(it.nome) + (it.data === ctx.hoje ? ' hoje' : ' nesse dia')
+        + ': ao marcar, você registra uma revisão livre' + (it.sugestao ? ' (sugestão: o que estudou, ' + escTxt(it.sugestao) + ')' : '') + '.</div>');
+    }
+    return l.join('');
+  }
+  function agItemHTML(it, ctx, pendente) {
+    var futuro = it.data > ctx.hoje;
+    var pct = it.previstoMin > 0 ? Math.round(it.feitoMin / it.previstoMin * 100) : null;
+    var dir;
+    if (it.estado === 'transferido') dir = '⇢<small>transferido</small>';
+    else if (pct != null) dir = pct + '%<small>do previsto</small>';
+    else dir = (it.feito ? '✓' : '—') + '<small>sem tempo previsto</small>';
+    var cls = 'tm-todo-item tm-auto' + (it.tipo === 'revisao' ? ' rev' : '') + (it.feito ? ' done' : '') + (it.estado === 'parcial' ? ' parcial' : '') + (it.estado === 'transferido' ? ' transf' : '') + (pendente ? ' late' : '');
+    var bloq = futuro || it.estado === 'transferido';
+    var tituloCk = futuro ? 'Esse dia ainda não chegou' : (it.estado === 'transferido' ? 'Transferido pra outro dia' : (it.feito ? 'Reabrir' : (it.tipo === 'estudo' ? 'Registrar e concluir' : 'Registrar a revisão')));
+    var acts = '';
+    if (pendente) {
+      if (it.tipo === 'estudo') acts = '<button type="button" data-act="auto-trazer" title="Trazer o que faltou pra hoje (a sessão original fica no dia dela, marcada como transferida)">→ hoje</button>'
+        + '<button type="button" data-act="auto-dispensar-pend" title="Não vou fazer: tira da lista de pendentes">✕</button>';
+      else acts = '<button type="button" data-act="auto-abrir" title="Registrar esta revisão">registrar</button>';
+    } else if (it.livre && !it.feito && !futuro) {
+      acts = '<button type="button" data-act="auto-dispensar" title="Dispensar esta revisão ' + (it.data === ctx.hoje ? 'hoje' : 'nesse dia') + '">✕</button>';
+    }
+    var barra = (pct != null && it.feitoMin > 0) ? '<div class="tm-auto-bar"><i style="width:' + Math.min(100, pct) + '%"></i></div>' : '';
+    return '<li class="' + cls + '" data-auto="' + escTxt(it.id) + '">'
+      + '<label class="tm-todo-check" title="' + escTxt(tituloCk) + '"><input type="checkbox" data-act="auto-toggle"' + (it.feito ? ' checked' : '') + (bloq ? ' disabled' : '') + ' aria-label="' + escTxt(tituloCk + ': ' + it.texto) + '"><span></span></label>'
+      + '<div class="tm-auto-body">'
+      + '<div class="tm-auto-t"><span class="tm-auto-nome" data-act="auto-abrir" title="' + (futuro ? 'Planejado' : 'Abrir o registro') + '">' + escTxt(it.texto) + '</span>'
+      + '<span class="tm-auto-tag">' + (it.tipo === 'estudo' ? 'estudo' : (it.livre ? 'revisão livre' : 'revisão')) + '</span>'
+      + (pendente ? '<span class="tm-todo-dia" title="Ficou pendente nesse dia">' + escTxt(tarFmtDia(it.data)) + '</span>' : '') + '</div>'
+      + agLinhas(it, ctx) + barra
+      + '</div>'
+      + '<div class="tm-auto-r"><span class="tm-auto-pct">' + dir + '</span>' + (acts ? '<span class="tm-todo-acts">' + acts + '</span>' : '') + '</div>'
+      + '</li>';
+  }
+  function agSecaoHTML(itens, pend, ctx) {
+    var h = '';
+    if (itens.length) {
+      var rs = agResumoDia(itens);
+      h += '<div class="tm-auto-sec"><span>Do planejamento</span><span class="tot">'
+        + (rs.previstoMin > 0 ? 'previsto <b>' + agFmtMin(rs.previstoMin) + '</b> · ' : '')
+        + 'feito <b>' + agFmtMin(rs.feitoMin) + '</b> · ' + rs.feitos + ' de ' + rs.total + ' ' + (rs.total === 1 ? 'concluído' : 'concluídos') + '</span></div>';
+      h += '<ul class="tm-todo-list tm-auto-list">' + itens.map(function (it) { return agItemHTML(it, ctx, false); }).join('') + '</ul>';
+    }
+    if (pend.length) {
+      h += '<div class="tm-todo-pend tm-auto-pend"><div class="tm-todo-pend-head"><span>' + pend.length
+        + (pend.length === 1 ? ' afazer do planejamento ficou pendente' : ' afazeres do planejamento ficaram pendentes') + ' (últimos ' + AG_PEND_DIAS + ' dias)</span></div>'
+        + '<ul class="tm-todo-list">' + pend.map(function (it) { return agItemHTML(it, ctx, true); }).join('') + '</ul></div>';
+    }
+    if (h) h += '<div class="tm-auto-sec tm-auto-sec2"><span>Suas tarefas</span></div>';
+    return h;
+  }
+  // Ação num afazer automático. As que abrem um registro são da página (o
+  // Histórico abre o modal certo; sem quem trate, vai pro Histórico com o
+  // afazer no endereço). Trazer pra hoje e dispensar se resolvem aqui.
+  function agAcionar(el, id, acao) {
+    var it = agItemPorId(id);
+    if (!it) { tarRefresh(el); return; }
+    var UI = window.TrackerMedUI;
+    if (acao === 'dispensar') {
+      agDispensarRevisao(it);
+      tarRefresh(el);
+      if (UI && UI.toast) UI.toast('"' + it.texto + '" dispensada ' + (it.data === tzTodayKey() ? 'hoje' : 'nesse dia'), { acao: { rotulo: 'Desfazer', fn: function () { agDispensarRevisao(it, true); tarRefreshMounted(); } } });
+      return;
+    }
+    if (acao === 'trazer') {
+      var n = agTransferir(it, tzTodayKey());
+      tarRefresh(el);
+      if (UI && UI.toast) UI.toast(n ? '"' + it.texto + '" veio pra hoje · a sessão de ' + tarFmtDia(it.data) + ' ficou marcada como transferida' : 'Nada pra transferir (a sessão já foi feita ou transferida).');
+      return;
+    }
+    if (acao === 'dispensar-pend') {
+      agDispensarPendente(it);
+      tarRefresh(el);
+      if (UI && UI.toast) UI.toast('"' + it.texto + '" saiu dos pendentes', { acao: { rotulo: 'Desfazer', fn: function () { agVoltarPendente(it); tarRefreshMounted(); } } });
+      return;
+    }
+    var opts = el._tmTodoOpts || {};
+    if (typeof opts.onAuto === 'function') {
+      try { opts.onAuto(it, acao); } catch (e) { console.error(e); }
+      return;
+    }
+    location.href = 'historico.html?afazer=' + encodeURIComponent(it.id) + '&acao=' + encodeURIComponent(acao);
+  }
+
   var tarMounted = [];
   function tarRender(el, dataKey, opts) {
     if (!el) return;
@@ -1608,12 +2306,18 @@
     var rascunho = addOld ? addOld.value : '';
     var tinhaFoco = !!(addOld && document.activeElement === addOld);
     var ehHoje = dataKey === tzTodayKey();
+    var agCtx = null, agItens = [], agPend = [];
+    if (opts.auto !== false) {
+      try { agCtx = agContexto(); agItens = agDoDia(dataKey, agCtx); agPend = ehHoje ? agPendentesAntes(dataKey, agCtx) : []; }
+      catch (e) { console.error(e); agCtx = null; agItens = []; agPend = []; }
+    }
     var lista = tarDoDia(dataKey);
     var feitas = lista.filter(function (t) { return t.feito; }).length;
     var pend = ehHoje ? tarPendentesAntes(dataKey) : [];
     var pct = lista.length ? Math.round(feitas / lista.length * 100) : 0;
     var placeholder = opts.placeholder || (ehHoje ? 'Nova tarefa pra hoje — ex: ler cap. 12, fazer 30 questões…' : 'Nova tarefa pra ' + tarFmtDia(dataKey) + '…');
     var h = '<div class="tm-todo' + (opts.compact ? ' compact' : '') + '">';
+    if (agCtx) h += agSecaoHTML(agItens, agPend, agCtx);
     h += '<form class="tm-todo-add" autocomplete="off"><input type="text" maxlength="' + TAR_MAX + '" placeholder="' + escTxt(placeholder) + '" aria-label="Nova tarefa" enterkeyhint="done"><button type="submit">+ Adicionar</button></form>';
     if (lista.length) {
       h += '<div class="tm-todo-prog' + (pct === 100 ? ' done' : '') + '"><div class="bar"><i style="width:' + pct + '%"></i></div>'
@@ -1622,7 +2326,7 @@
         + '</div>';
       h += '<ul class="tm-todo-list">' + lista.map(function (t) { return tarItemHTML(t, false); }).join('') + '</ul>';
     } else {
-      h += '<div class="tm-todo-empty">' + escTxt(opts.vazio || (ehHoje ? 'Nenhuma tarefa pra hoje ainda. Anota aí em cima o que precisa sair do papel.' : 'Nenhuma tarefa nesse dia.')) + '</div>';
+      h += '<div class="tm-todo-empty">' + escTxt(opts.vazio || ((agItens.length || agPend.length) ? 'Nenhuma tarefa sua ' + (ehHoje ? 'pra hoje' : 'nesse dia') + '. Anota aí em cima o que mais precisa sair do papel.' : (ehHoje ? 'Nenhuma tarefa pra hoje ainda. Anota aí em cima o que precisa sair do papel.' : 'Nenhuma tarefa nesse dia.'))) + '</div>';
     }
     if (pend.length) {
       h += '<div class="tm-todo-pend"><div class="tm-todo-pend-head"><span>' + pend.length + (pend.length === 1 ? ' tarefa de um dia anterior ficou pendente' : ' tarefas de dias anteriores ficaram pendentes') + '</span>'
@@ -1686,6 +2390,13 @@
     });
     el.addEventListener('change', function (e) {
       var cb = e.target;
+      if (cb && cb.getAttribute('data-act') === 'auto-toggle') {
+        var li = cb.closest('.tm-auto');
+        var marcou = cb.checked;
+        cb.checked = !marcou;   // o estado é o das sessões: só muda quando o registro for salvo
+        if (li) agAcionar(el, li.getAttribute('data-auto'), marcou ? 'concluir' : 'reabrir');
+        return;
+      }
       if (!cb || cb.getAttribute('data-act') !== 'toggle') return;
       var id = tarIdDe(cb);
       if (!id) return;
@@ -1696,6 +2407,15 @@
       var node = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
       if (!node || node.tagName === 'INPUT') return;
       var act = node.getAttribute('data-act');
+      var auto = node.closest('.tm-auto');
+      if (auto) {
+        var aid = auto.getAttribute('data-auto');
+        if (act === 'auto-abrir') { e.preventDefault(); agAcionar(el, aid, 'abrir'); }
+        else if (act === 'auto-dispensar') agAcionar(el, aid, 'dispensar');
+        else if (act === 'auto-trazer') agAcionar(el, aid, 'trazer');
+        else if (act === 'auto-dispensar-pend') agAcionar(el, aid, 'dispensar-pend');
+        return;
+      }
       var li = node.closest('.tm-todo-item');
       var id = li ? li.getAttribute('data-id') : null;
       if (act === 'toggle-txt' && id) { tarToggle(id); tarRefresh(el); }
@@ -1725,8 +2445,12 @@
     tarMounted = tarMounted.filter(function (el) { return el && document.contains(el); });
     tarMounted.forEach(function (el) { tarRender(el, el._tmTodoDia, null); });
   }
-  window.addEventListener('storage', function (e) { if (e && e.key === TAR_KEY) tarRefreshMounted(); });
+  // A lista também mostra os afazeres que nascem do planejamento: redesenha
+  // quando o plano, as revisões, os simulados ou as disciplinas mudam.
+  var TAR_VIGIA = [TAR_KEY, AG_PLAN, AG_FEED, AG_SIM, AG_DISC, AG_PEND];
+  window.addEventListener('storage', function (e) { if (e && (e.key === null || TAR_VIGIA.indexOf(e.key) >= 0)) tarRefreshMounted(); });
   window.addEventListener('tmsync', function (e) { if (e && e.detail && e.detail.applied) tarRefreshMounted(); });
+  ['tmagenda', 'tmsimulados', 'tmrevisoes'].forEach(function (ev) { window.addEventListener(ev, function () { tarRefreshMounted(); }); });
 
   window.TrackerMedTarefas = {
     KEY: TAR_KEY,
