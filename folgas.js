@@ -359,7 +359,8 @@
         itens.push({
           t: fez > 0 ? 'parte' : 'sessao', l, id: b.id, de, ini: b.ini || '08:00', disc: b.discId, sem,
           dur: fez > 0 ? falta : (sem ? 0 : (relogio(b) || plano || 60)), peso: fez > 0 ? falta : (plano || MIN_SEM_META),
-          etapa: s ? s.id : null, comecada: !!(s && s.feitoMin > 0), nome: nomeDisc(b), sub: b.conteudo || '', ordem: 0
+          etapa: s ? s.id : null, comecada: !!(s && s.feitoMin > 0), nome: nomeDisc(b), sub: b.conteudo || '', ordem: 0,
+          inicio: !!b.inicio && !fez && !s
         });
         if (!fez) saem[l.k + '|' + b.id] = 1;
       });
@@ -414,7 +415,8 @@
       const cap = wd => (fixos && fixos.indexOf(wd) < 0 ? 0 : l.horas[WD[wd]] * 60);
       if (fixos && ![0, 1, 2, 3, 4, 5, 6].some(cap)) fixos = null;     // dias fixos sem hora nenhuma
       const maior = Math.max.apply(null, [0, 1, 2, 3, 4, 5, 6].map(cap));
-      for (let i = 0, k = ret; i < HORIZONTE; i++, k = mais(k, 1)) {
+      const desde = it.apos > ret ? it.apos : ret;
+      for (let i = 0, k = desde; i < HORIZONTE; i++, k = mais(k, 1)) {
         if (fechado(k)) continue;
         const c = cap(data(k).getDay()), u = uso[l.k + '|' + k] || 0;
         // Sessão maior que qualquer dia: vai no primeiro dia ainda vazio.
@@ -423,16 +425,22 @@
         if (a == null) continue;
         return { k, a };
       }
-      return { k: ret, a: it.sem ? 0 : (min(it.ini) || 480) };
+      return { k: aberto(desde), a: it.sem ? 0 : (min(it.ini) || 480) };
     };
 
     // 3. Sessões e simulados, na ordem em que estavam --------------------------------
     const tocadas = {};
-    itens.forEach(it => {
+    // Início agendado de um assunto (inicios.js): os da mesma matéria seguem na
+    // ordem que a aluna definiu, cada um no seu dia. { plano|matéria: último posto }
+    const ultimo = {}, fila = it => it.l.k + '|' + it.disc;
+    const por = it => {
+      const u = it.inicio ? ultimo[fila(it)] : null;
+      if (u) it.apos = it.de > u.de ? mais(u.para, 1) : u.para;
       const v = vaga(it), k = v.k, ini = hhmm(v.a), fim = hhmm(v.a + it.dur), plan = it.l.plan;
       usar(it.l, k, it.peso);
       if (!it.sem) ocupar(k, v.a, v.a + it.dur);
       Object.assign(it, { para: k, hora: it.sem ? '' : ini });
+      if (it.inicio) ultimo[fila(it)] = it;
       if (it.t === 'simulado') {
         const i = est.sims.findIndex(s => s && s.id === it.id), s = est.sims[i];
         const g = Object.assign({}, s.agenda, { data: k });
@@ -483,6 +491,26 @@
       if (!b.dividida) delete novo.previsto;
       trocar(plan, b.id, novo);
       if (it.etapa) tocadas[it.l.k + '|' + it.etapa] = tocadas[it.l.k + '|' + it.etapa] || it;
+    };
+    itens.forEach(por);
+    // O início que estava marcado pra depois da folga, mas ficaria antes de um que
+    // foi adiado, anda também.
+    est.lojas.forEach(l => {
+      if (l.encerrado || !Object.keys(ultimo).some(k => ultimo[k].l === l)) return;
+      const postos = {}, seguem = [];
+      itens.forEach(it => { postos[it.id] = 1; });
+      cadaBloco(l.plan, (b, wk) => {
+        const de = dataBloco(wk, b), disc = l.discs.find(x => x.id === b.discId);
+        if (b.tipo !== 'estudo' || !b.inicio || b.extra || b.feito || b.transferidoPara || ehEtapa(b) || estudado(b) || postos[b.id] || de < ret || !ultimo[l.k + '|' + b.discId]) return;
+        seguem.push({ t: 'sessao', l, id: b.id, de, ini: b.ini || '08:00', disc: b.discId, sem: naFaixa(b), dur: naFaixa(b) ? 0 : (relogio(b) || planejado(b) || 60), peso: planejado(b) || MIN_SEM_META,
+          etapa: null, comecada: false, nome: (disc && disc.nome) || 'Estudo', sub: b.conteudo || '', ordem: 0, inicio: true });
+      });
+      seguem.sort((a, b) => a.de.localeCompare(b.de) || (min(a.ini) - min(b.ini))).forEach(it => {
+        if (it.de > ultimo[fila(it)].para) return;
+        usar(l, it.de, -it.peso);
+        itens.push(it);
+        por(it);
+      });
     });
     // Sessão dividida que ainda não começou: o plano dela (o dia em que conta nos
     // afazeres) acompanha a primeira etapa.
@@ -896,7 +924,7 @@
     KEY, MAX_REV, MAX_DIAS,
     lista: folgas, em, dias, tipoDe, nome, icone, periodo, diaCurto, diaLongo, retornoDe, diaAberto,
     fator, fatorEntre, sequencia, diasDeFolga, recusar,
-    simular, salvar, cancelar, mudarRetorno, varrer, noPeriodo,
+    simular, salvar, cancelar, mudarRetorno, varrer, noPeriodo, rotinaPorDia,
     fechado: () => !!tela
   };
 })();

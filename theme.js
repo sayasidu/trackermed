@@ -2223,7 +2223,7 @@
           novos.push(agTirarHorario({
             id: agUid(), tipo: 'estudo', discId: b.discId || null, matNome: b.matNome || null,
             conteudo: b.conteudo || '', conteudoId: b.conteudoId || null, topicoId: b.topicoId || null,
-            dia: dia, feito: false, auto: false, transferidoDe: b.id, transferidoDeData: agDataBloco(wk, b)
+            dia: dia, feito: false, auto: false, inicio: b.inicio || undefined, transferidoDe: b.id, transferidoDeData: agDataBloco(wk, b)
           }, Math.max(0, falta)));
           n++;
           return Object.assign({}, b, { transferidoPara: wkT + '#' + dia, transferidoEm: agora });
@@ -2237,7 +2237,7 @@
           id: agUid(), tipo: 'estudo', discId: b.discId || null, matNome: b.matNome || null,
           conteudo: b.conteudo || '', conteudoId: b.conteudoId || null, topicoId: b.topicoId || null,
           dia: dia, ini: agHHMM(ini), fim: agHHMM(fim), feito: false, auto: false,
-          transferidoDe: b.id, transferidoDeData: agDataBloco(wk, b)
+          inicio: b.inicio || undefined, transferidoDe: b.id, transferidoDeData: agDataBloco(wk, b)
         });
         n++;
         return Object.assign({}, b, { transferidoPara: wkT + '#' + dia, transferidoEm: agora });
@@ -2276,6 +2276,41 @@
     tarSave(arr);
   }
   function agAvisar() { try { window.dispatchEvent(new CustomEvent('tmagenda')); } catch (e) {} }
+
+  // ---- Quando começa cada conteúdo ou subtema (tela em inicios.js) ----
+  // O início agendado é a própria sessão do plano, com `inicio: true` e
+  // conteudoId/topicoId: mudou a sessão de dia, mudou a data do início.
+  // Chave de um assunto: 'disciplina|conteúdo|tópico' ('' no conteúdo inteiro).
+  function agChaveAssunto(discId, conteudoId, topicoId) { return discId + '|' + conteudoId + '|' + (topicoId || ''); }
+  // De que assunto é um bloco ou registro: pelo id; texto antigo, pelo nome.
+  function agAssunto(r, conteudos) {
+    if (r.conteudoId && conteudos.some(function (c) { return c && c.id === r.conteudoId; })) return { conteudoId: r.conteudoId, topicoId: r.topicoId || null };
+    return r.conteudo ? hierAcharPorTexto(conteudos, r.conteudo) : null;
+  }
+  // { chave: dia do primeiro estudo }: do plano e do Histórico. Estudar um
+  // tópico também começa o conteúdo dele.
+  function agComecados(plan) {
+    var conts = {}, out = {}, discs = jparse(lsGet(AG_DISC), []), feed = jparse(lsGet(AG_FEED), []);
+    (Array.isArray(discs) ? discs : []).forEach(function (d) { if (d && d.id) conts[d.id] = (d.conteudos || []).filter(function (c) { return c && c.id && c.nome; }); });
+    function viu(r, dia) {
+      var a = dia && conts[r.discId] ? agAssunto(r, conts[r.discId]) : null;
+      if (!a) return;
+      [agChaveAssunto(r.discId, a.conteudoId, a.topicoId), agChaveAssunto(r.discId, a.conteudoId)].forEach(function (k) { if (!out[k] || dia < out[k]) out[k] = dia; });
+    }
+    plan = plan || agLerPlano();
+    Object.keys(plan).forEach(function (wk) {
+      if (Array.isArray(plan[wk])) plan[wk].forEach(function (b) { if (b && b.tipo === 'estudo' && !b.semEtapa && (b.feito || agFeitoMin(b) > 0)) viu(b, agDataBloco(wk, b)); });
+    });
+    (Array.isArray(feed) ? feed : []).forEach(function (r) { if (r && !r.scheduled) viu(r, r.concluidoEm || agBrIso(r.data)); });
+    return out;
+  }
+  // É um início que ainda vale: não estudado, não transferido, e o assunto não
+  // foi começado por outro caminho. `com` = agComecados().
+  function agEhInicio(b, com) {
+    if (!b || !b.inicio || b.feito || b.transferidoPara || b.semEtapa || agFeitoMin(b) > 0) return false;
+    return !(com && com[agChaveAssunto(b.discId, b.conteudoId, b.topicoId)]);
+  }
+  function agCom(ctx) { return ctx._com || (ctx._com = agComecados(ctx.plan)); }
 
   // Revisões que nasceram sem a disciplina (o feed do Histórico não guardava o
   // discId): completa quando o nome bate exatamente com uma disciplina do
@@ -2405,7 +2440,12 @@
     naFaixa: agNaFaixa,
     tirarHorario: agTirarHorario,
     porHorario: agPorHorario,
-    parteDaSessao: function (b) { return !!(b && (b.etapaDe || b.dividida)); }
+    parteDaSessao: function (b) { return !!(b && (b.etapaDe || b.dividida)); },
+    // início agendado de conteúdos e subtemas (ver "Quando começa cada conteúdo")
+    chaveAssunto: agChaveAssunto,
+    assunto: agAssunto,
+    comecados: agComecados,
+    ehInicio: agEhInicio
   };
 
   // ---- Afazeres do dia (lista de tarefas) --------------------------------
@@ -2728,6 +2768,7 @@
     '.tm-auto.rev .tm-auto-tag{background:rgba(251,140,0,.14);color:#B85F00}',
     '.tm-auto-l{font-size:12px;line-height:1.5;color:var(--muted,#7E6577);margin-top:3px;overflow-wrap:anywhere}',
     '.tm-auto-l b{color:var(--text,var(--ink));font-weight:600}',
+    '.tm-comeca{display:inline-block;background:var(--cobalt,#C2255C);color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;line-height:1;border-radius:999px;padding:3px 7px;margin-right:6px;vertical-align:1px}',
     '.tm-auto-l.ok{color:#2E7D32;font-weight:500}',
     '.tm-mod{display:inline-block;background:var(--card,#fff);border:1px solid var(--line,#EFDBDD);border-radius:999px;padding:1px 8px;margin:3px 3px 0 0;font-size:11.5px;font-weight:500;color:var(--text,var(--ink));white-space:nowrap}',
     '.tm-auto-bar{height:5px;background:rgba(43,15,38,.10);border-radius:999px;overflow:hidden;margin-top:7px;max-width:320px}',
@@ -2907,6 +2948,12 @@
       if (semH && (it.previstoMin > 0 || hor.length)) p.push(semH === prev.length ? 'sem horário' : (semH === 1 ? '1 sem horário' : semH + ' sem horário'));
       if (it.semMetaN) p.push(it.previstoMin > 0 ? '+ ' + it.semMetaN + ' sem meta' : 'sem meta de tempo');
       var contsPrev = agUniq(prev.map(function (x) { return x.conteudo; }));
+      // Assunto que começa neste dia: em destaque, na linha de cima.
+      var inis = agUniq(proprias.filter(function (bi) { return bi.b.inicio && agEhInicio(bi.b, agCom(ctx)); }).map(function (bi) { return bi.b.conteudo; }));
+      if (inis.length) {
+        l.push('<div class="tm-auto-l"><span class="tm-comeca">começa</span><b>' + escTxt(inis.join(', ')) + '</b></div>');
+        contsPrev = contsPrev.filter(function (c) { return inis.indexOf(c) < 0; });
+      }
       if (contsPrev.length) p.push(escTxt(contsPrev.join(', ')));
       if (proprias.length > 1) p.push(proprias.length + ' sessões');
       var ie = agIE(ctx);
