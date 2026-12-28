@@ -4,8 +4,8 @@
 <title>Revisões · TrackerMed</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=12">
-<script src="theme.js?v=20"></script>
+<link rel="stylesheet" href="app.css?v=13">
+<script src="theme.js?v=21"></script>
 <script src="simulados.js?v=6"></script>
 <script src="revisoes.js?v=4"></script>
 <style>
@@ -104,6 +104,8 @@
 [data-theme="dark"] .rev-datas .rd.atrasada { color: #FFB74D; }
 .rev-status.cfg-btn { cursor: pointer; border: 1px solid var(--cobalt); border-radius: 999px; padding: 6px 12px; background: var(--surface); }
 .rev-status.cfg-btn:hover { background: var(--cobalt); color: #fff; }
+/* Celular estreito (320px): o botão quebra a linha em vez de empurrar a tela pro lado. */
+@media (max-width: 380px) { .rev-status.cfg-btn { white-space: normal; text-align: center; line-height: 1.3; } }
 .rev-filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 18px; }
 .rev-filtros .rf-lbl { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--muted); margin-right: 2px; }
 .rf-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 6px 13px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: var(--sh-1); transition: transform .15s var(--ease), border-color .15s var(--ease); }
@@ -122,6 +124,28 @@
 [data-theme="dark"] .ed-prev-lista .ep.passou { color: #FFB74D; }
 .ed-prev-lista .ep.feita { border-color: var(--mint); color: var(--mint-ink); background: var(--mint-soft); }
 .rev-row.realce { box-shadow: 0 0 0 3px var(--cobalt), var(--sh-2); }
+
+/* Lista pela urgência: atrasadas → hoje → próximas → conteúdos e feitas. */
+.rev-bloco { margin-bottom: 30px; }
+.rev-bloco .rb-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 2px solid var(--line); }
+.rev-bloco .rb-head h3 { font-family: 'Fraunces', serif; font-size: 24px; font-weight: 500; letter-spacing: -.02em; margin: 0; }
+.rev-bloco .rb-n { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.rev-bloco .rb-sub { font-size: 12px; color: var(--muted); }
+.rev-bloco.atr .rb-head { border-bottom-color: var(--rose); }
+.rev-bloco.atr .rb-head h3 { color: #D93636; }
+.rev-bloco.atr .rb-n { background: var(--rose); border-color: var(--rose); color: #fff; }
+[data-theme="dark"] .rev-bloco.atr .rb-head h3 { color: #FF8A8A; }
+.rev-bloco.hoje .rb-head { border-bottom-color: #FB8C00; }
+.rev-bloco.hoje .rb-n { background: #FB8C00; border-color: #FB8C00; color: #fff; }
+.rev-bloco.resto .section { margin-top: 18px; }
+.rev-quando { font-weight: 700; border-radius: 999px; padding: 0 8px; }
+.rev-quando.atr { color: #fff; background: #E04848; }
+.rev-quando.hoje { color: #fff; background: #FB8C00; }
+.rev-quando.prox { color: var(--text-soft); background: var(--paper); border: 1px solid var(--line); }
+.rev-row.late { border-left-color: #E04848 !important; }
+.rev-row.late .rev-count { color: #E04848; }
+.rev-row.late .rev-status.pend { color: #E04848; }
+.rev-emdia { margin-bottom: 22px; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--mint); background: var(--mint-soft); color: var(--mint-ink); font-size: 13px; font-weight: 600; }
 
 /* Editor de revisão espaçada (ícone de lápis) */
 .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1121,101 +1145,141 @@ function render() {
   const itens = todos.filter(r => passaFiltro(classeDe(r, R)));
   if (!itens.length) { root.innerHTML = vazioFiltroHTML(); return; }
 
-  const grupos = {};
-  itens.forEach(x => { (grupos[x.data] = grupos[x.data] || []).push(x); });
-  const datas = Object.keys(grupos).sort((a, b) => parseBR(b) - parseBR(a));
-
-  root.innerHTML = datas.map(data => {
-    const arr = grupos[data];
-    return `<div class="section">
+  const ctxLinha = { R, ctxRev, hist };
+  // Por datas (a mais nova em cima): conteúdos e revisões já feitas.
+  const porDatas = lista => {
+    const grupos = {};
+    lista.forEach(x => { (grupos[x.data] = grupos[x.data] || []).push(x); });
+    return Object.keys(grupos).sort((a, b) => parseBR(b) - parseBR(a)).map(data => {
+      const arr = grupos[data];
+      return `<div class="section">
       <div class="section-head">
         <div class="section-title">${escapeHtml(data)}</div>
         <div class="kicker">${arr.length} ${plural(arr.length, 'item', 'itens')}</div>
       </div>
-      <div class="rev-list">
-        ${arr.map(r => {
-          const concluido = !!r.concluido;
-          const scheduled = !!r.scheduled;
-          let mins = parseInt(r.minutos) || 0;
-          const conteudo = (r.conteudo || '').trim();
-          const idAttr = escapeHtml(r.id || '');
-          const pOffsets = scheduled ? [] : offsetsFromRev(r).slice().sort((a, b) => a - b);
-          const isParentNow = pOffsets.length > 0;
-          // Base recém-vinda do histórico: o ESTUDO já foi concluído, mas o aluno
-          // ainda não configurou as revisões espaçadas. Não é "revisão pendente".
-          const awaiting = !scheduled && !isParentNow && !r.revConfigured;
-          const singleReview = !scheduled && !isParentNow && !awaiting; // revisão única
-          // Sessão da revisão (filha agendada ou revisão única): data, tempo,
-          // o que foi revisado e atividades — registrar ou editar pelo ✎.
-          let sessHtml = '';
-          if (R && (scheduled || singleReview)) {
-            const sess = R.sessaoDe(r, ctxRev);
-            if (sess) {
-              if (concluido) mins = sess.minutos;
-              else if (sess.minutos > 0) mins = sess.minutos;
-              if (concluido) {
-                const txt = R.resumoHTML(r, { stores: ctxRev });
-                sessHtml = `<div class="rev-sess"><span class="rs-txt">${txt || '✓ revisada'}</span>${sess.foraDasContas ? '<span class="rs-warn" title="Feita antes de o tempo das revisões entrar no total. Abra e salve pra contar.">⚠ fora do tempo total</span>' : ''}<button type="button" class="rev-sess-btn" onclick="abrirSessao('${idAttr}')" title="Corrigir data, tempo, o que revisou e as atividades">✎ editar sessão</button></div>`;
-              } else {
-                const parcial = sess.minutos > 0 ? `<span class="rs-txt">⏱ ${escapeHtml(R.fmtMin(sess.minutos))} já contados</span>` : '';
-                sessHtml = `<div class="rev-sess">${parcial}<button type="button" class="rev-sess-btn" onclick="abrirSessao('${idAttr}')" title="Revisou sem o cronômetro? Registre a data, o tempo, o que revisou e as atividades">✎ registrar sem cronômetro</button></div>`;
-              }
-            }
-          }
-          const tag = scheduled
-            ? `<span class="rev-tag sched">↻ rev ${r.revisaoOrdem}/${r.revisaoTotal} · ${escapeHtml(r.revisaoOffset || '')}</span>`
-            : isParentNow
-              ? `<span class="rev-tag parent">base · ${escapeHtml(offsetsLbl(pOffsets))}</span>`
-              : (r.manual ? '<span class="rev-tag">manual</span>' : (r.auto ? '<span class="rev-tag auto">do histórico</span>' : ''));
-          // Trilha das etapas (só nos conteúdos): estudo concluído → revisões
-          // configuradas (✓ ou ⚙ pendente) → revisões feitas.
-          const trilha = (R && !scheduled) ? trilhaHTML(r, R, hist, idAttr) : '';
-          // Estado visual da linha.
-          let rowState;
-          if (scheduled) rowState = concluido ? 'done' : 'pending';
-          else if (awaiting) rowState = 'awaiting';
-          else if (isParentNow) rowState = 'configured';
-          else rowState = concluido ? 'done' : 'pending';
-          const rowExtra = scheduled ? ' scheduled' : '';
-          // Célula de status conforme o tipo de linha.
-          let statusHtml;
-          if (awaiting) {
-            statusHtml = `<div class="rev-status cfg cfg-btn" role="button" tabindex="0" onclick="abrirEditRev('${idAttr}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirEditRev('${idAttr}')}" title="Configuração pendente: escolher os intervalos de revisão espaçada">⚙ Configurar revisões</div>`;
-          } else if (isParentNow) {
-            statusHtml = `<div class="rev-status ok" title="Etapa de configuração concluída — as revisões continuam pendentes até você fazê-las">✓ Configurada</div>`;
-          } else {
-            statusHtml = `<div class="rev-status ${concluido ? 'ok' : 'pend'}" onclick="toggleConcluida('${idAttr}')" style="cursor:pointer" title="Alternar status da revisão">${concluido ? '✓ Revisado' : '◯ A revisar'}</div>`;
-          }
-          // Ações: lápis (configurar) em toda base; ▶ iniciar só onde há revisão a fazer.
-          const editCell = scheduled
-            ? '<div></div>'
-            : `<button class="rev-edit" onclick="abrirEditRev('${idAttr}')" title="${awaiting ? 'Configurar as revisões espaçadas' : 'Mudar a data de conclusão ou a sequência (as pendentes são recalculadas)'}">✎</button>`;
-          const canPlay = !concluido && (scheduled || singleReview);
-          const playCell = canPlay
-            ? `<button class="rev-play" onclick="abrirPlayRevisao('${idAttr}')" title="Iniciar revisão">▶</button>`
-            : '<div></div>';
-          return `<div class="rev-row ${rowState}${rowExtra}" data-id="${idAttr}">
-            <div>
-              <div class="rev-title">${escapeHtml(r.materia || 'Estudo')} ${tag}</div>
-              ${conteudo ? `<div class="rev-meta"><span>${escapeHtml(conteudo)}</span></div>` : ''}
-              <div class="rev-meta">
-                <span>📅 ${escapeHtml(r.data || '')}</span>
-                ${mins > 0 ? `<span>· ${escapeHtml(R ? R.fmtMin(mins) : mins + ' min')}</span>` : ''}
-                ${scheduled ? `<span>· no calendário e no histórico</span>` : ''}
-              </div>
-              ${trilha}
-              ${sessHtml}
-            </div>
-            ${statusHtml}
-            <div class="rev-count">${fmtCount(mins)}</div>
-            ${editCell}
-            ${playCell}
-            <button class="rev-del" onclick="apagarRevisao('${idAttr}')" title="Apagar">×</button>
-          </div>`;
-        }).join('')}
-      </div>
+      <div class="rev-list">${arr.map(r => linhaHTML(r, ctxLinha)).join('')}</div>
     </div>`;
-  }).join('');
+    }).join('');
+  };
+  // Filtros de conteúdos (configuração pendente / configuradas): só por datas.
+  if (revFiltro === 'configurar' || revFiltro === 'configuradas') { root.innerHTML = porDatas(itens); return; }
+
+  // Tudo e A revisar: o que está por fazer vem primeiro, pela urgência —
+  // atrasadas (a mais antiga em cima), as de hoje e as próximas (a mais perto
+  // em cima). Embaixo, por datas, os conteúdos e as revisões já feitas.
+  const hj = todayISO();
+  const dp = r => brToISO(r.data) || '9999-12-31';
+  const asc = (a, b) => dp(a).localeCompare(dp(b));
+  const aFazer = [], resto = [];
+  itens.forEach(r => (classeDe(r, R).aRevisar ? aFazer : resto).push(r));
+  const atrasadas = aFazer.filter(r => dp(r) < hj).sort(asc);
+  const deHoje = aFazer.filter(r => dp(r) === hj);
+  const proximas = aFazer.filter(r => dp(r) > hj).sort(asc);
+  const dias = r => Math.round((dateFromISO(dp(r)) - dateFromISO(hj)) / 86400000);
+  const bloco = (cls, titulo, sub, lista, quando) => lista.length ? `<section class="rev-bloco ${cls}">
+      <div class="rb-head"><h3>${titulo}</h3><span class="rb-n">${lista.length}</span><span class="rb-sub">${sub}</span></div>
+      <div class="rev-list">${lista.map(r => linhaHTML(r, ctxLinha, quando(r))).join('')}</div>
+    </section>` : '';
+  let h = '';
+  if (!atrasadas.length && !deHoje.length && itens.some(r => classeDe(r, R).item)) h += `<div class="rev-emdia">✓ Nada atrasado e nada pra hoje — as revisões estão em dia.</div>`;
+  h += bloco('atr', '⚠ Atrasadas', 'da mais antiga pra mais recente — comece por cima', atrasadas, r => {
+    const n = -dias(r);
+    return { cls: 'atr', txt: `atrasada há ${n} ${plural(n, 'dia', 'dias')}` };
+  });
+  h += bloco('hoje', 'Pra hoje', '', deHoje, () => ({ cls: 'hoje', txt: 'hoje' }));
+  h += bloco('prox', 'Próximas', 'na ordem em que chegam', proximas, r => {
+    if (!brToISO(r.data)) return null;   // sem data: vai pro fim, sem selo
+    const n = dias(r);
+    return { cls: 'prox', txt: n === 1 ? 'amanhã' : `em ${n} dias` };
+  });
+  if (resto.length) h += `<section class="rev-bloco resto"><div class="rb-head"><h3>Conteúdos e revisões feitas</h3><span class="rb-n">${resto.length}</span><span class="rb-sub">da data mais recente pra mais antiga</span></div>${porDatas(resto)}</section>`;
+  root.innerHTML = h;
+}
+
+// Uma linha da lista (conteúdo, revisão agendada ou revisão única). `quando`
+// ({ cls, txt }) é o selo de urgência das revisões por fazer.
+function linhaHTML(r, ctx, quando) {
+  const { R, ctxRev, hist } = ctx;
+  const concluido = !!r.concluido;
+  const scheduled = !!r.scheduled;
+  let mins = parseInt(r.minutos) || 0;
+  const conteudo = (r.conteudo || '').trim();
+  const idAttr = escapeHtml(r.id || '');
+  const pOffsets = scheduled ? [] : offsetsFromRev(r).slice().sort((a, b) => a - b);
+  const isParentNow = pOffsets.length > 0;
+  // Base recém-vinda do histórico: o ESTUDO já foi concluído, mas o aluno
+  // ainda não configurou as revisões espaçadas. Não é "revisão pendente".
+  const awaiting = !scheduled && !isParentNow && !r.revConfigured;
+  const singleReview = !scheduled && !isParentNow && !awaiting; // revisão única
+  // Sessão da revisão (filha agendada ou revisão única): data, tempo,
+  // o que foi revisado e atividades — registrar ou editar pelo ✎.
+  let sessHtml = '';
+  if (R && (scheduled || singleReview)) {
+    const sess = R.sessaoDe(r, ctxRev);
+    if (sess) {
+      if (concluido) mins = sess.minutos;
+      else if (sess.minutos > 0) mins = sess.minutos;
+      if (concluido) {
+        const txt = R.resumoHTML(r, { stores: ctxRev });
+        sessHtml = `<div class="rev-sess"><span class="rs-txt">${txt || '✓ revisada'}</span>${sess.foraDasContas ? '<span class="rs-warn" title="Feita antes de o tempo das revisões entrar no total. Abra e salve pra contar.">⚠ fora do tempo total</span>' : ''}<button type="button" class="rev-sess-btn" onclick="abrirSessao('${idAttr}')" title="Corrigir data, tempo, o que revisou e as atividades">✎ editar sessão</button></div>`;
+      } else {
+        const parcial = sess.minutos > 0 ? `<span class="rs-txt">⏱ ${escapeHtml(R.fmtMin(sess.minutos))} já contados</span>` : '';
+        sessHtml = `<div class="rev-sess">${parcial}<button type="button" class="rev-sess-btn" onclick="abrirSessao('${idAttr}')" title="Revisou sem o cronômetro? Registre a data, o tempo, o que revisou e as atividades">✎ registrar sem cronômetro</button></div>`;
+      }
+    }
+  }
+  const tag = scheduled
+    ? `<span class="rev-tag sched">↻ rev ${r.revisaoOrdem}/${r.revisaoTotal} · ${escapeHtml(r.revisaoOffset || '')}</span>`
+    : isParentNow
+      ? `<span class="rev-tag parent">base · ${escapeHtml(offsetsLbl(pOffsets))}</span>`
+      : (r.manual ? '<span class="rev-tag">manual</span>' : (r.auto ? '<span class="rev-tag auto">do histórico</span>' : ''));
+  // Trilha das etapas (só nos conteúdos): estudo concluído → revisões
+  // configuradas (✓ ou ⚙ pendente) → revisões feitas.
+  const trilha = (R && !scheduled) ? trilhaHTML(r, R, hist, idAttr) : '';
+  // Estado visual da linha.
+  let rowState;
+  if (scheduled) rowState = concluido ? 'done' : 'pending';
+  else if (awaiting) rowState = 'awaiting';
+  else if (isParentNow) rowState = 'configured';
+  else rowState = concluido ? 'done' : 'pending';
+  const rowExtra = scheduled ? ' scheduled' : '';
+  // Célula de status conforme o tipo de linha.
+  let statusHtml;
+  if (awaiting) {
+    statusHtml = `<div class="rev-status cfg cfg-btn" role="button" tabindex="0" onclick="abrirEditRev('${idAttr}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirEditRev('${idAttr}')}" title="Configuração pendente: escolher os intervalos de revisão espaçada">⚙ Configurar revisões</div>`;
+  } else if (isParentNow) {
+    statusHtml = `<div class="rev-status ok" title="Etapa de configuração concluída — as revisões continuam pendentes até você fazê-las">✓ Configurada</div>`;
+  } else {
+    statusHtml = `<div class="rev-status ${concluido ? 'ok' : 'pend'}" onclick="toggleConcluida('${idAttr}')" style="cursor:pointer" title="Alternar status da revisão">${concluido ? '✓ Revisado' : '◯ A revisar'}</div>`;
+  }
+  // Ações: lápis (configurar) em toda base; ▶ iniciar só onde há revisão a fazer.
+  const editCell = scheduled
+    ? '<div></div>'
+    : `<button class="rev-edit" onclick="abrirEditRev('${idAttr}')" title="${awaiting ? 'Configurar as revisões espaçadas' : 'Mudar a data de conclusão ou a sequência (as pendentes são recalculadas)'}">✎</button>`;
+  const canPlay = !concluido && (scheduled || singleReview);
+  const playCell = canPlay
+    ? `<button class="rev-play" onclick="abrirPlayRevisao('${idAttr}')" title="Iniciar revisão">▶</button>`
+    : '<div></div>';
+  const late = quando && quando.cls === 'atr' ? ' late' : '';
+  return `<div class="rev-row ${rowState}${rowExtra}${late}" data-id="${idAttr}">
+    <div>
+      <div class="rev-title">${escapeHtml(r.materia || 'Estudo')} ${tag}</div>
+      ${conteudo ? `<div class="rev-meta"><span>${escapeHtml(conteudo)}</span></div>` : ''}
+      <div class="rev-meta">
+        <span>📅 ${escapeHtml(r.data || '')}</span>
+        ${quando ? `<span class="rev-quando ${quando.cls}">${escapeHtml(quando.txt)}</span>` : ''}
+        ${mins > 0 ? `<span>· ${escapeHtml(R ? R.fmtMin(mins) : mins + ' min')}</span>` : ''}
+        ${scheduled ? `<span>· no calendário e no histórico</span>` : ''}
+      </div>
+      ${trilha}
+      ${sessHtml}
+    </div>
+    ${statusHtml}
+    <div class="rev-count">${fmtCount(mins)}</div>
+    ${editCell}
+    ${playCell}
+    <button class="rev-del" onclick="apagarRevisao('${idAttr}')" title="Apagar">×</button>
+  </div>`;
 }
 
 // Revisões feitas antes com tempo informado, mas sem sessão no planejamento,

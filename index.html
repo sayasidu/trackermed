@@ -4,8 +4,8 @@
 <title>TrackerMed · Seu painel de estudo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=12">
-<script src="theme.js?v=20"></script>
+<link rel="stylesheet" href="app.css?v=13">
+<script src="theme.js?v=21"></script>
 <style>
 /* ---- Saudação ----------------------------------------------------------- */
 .hm-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px 40px; flex-wrap: wrap; }
@@ -30,6 +30,31 @@
 .hm-nome-row input:focus { outline: none; border-color: var(--cobalt); box-shadow: var(--ring); }
 .hm-nome-row button { border: none; border-radius: 10px; padding: 0 20px; background-image: var(--grad-brand); color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .hm-nome small { display: block; margin-top: 8px; font-size: 12px; color: var(--text-mute); }
+
+/* ---- Revisões atrasadas e de hoje (só aparece quando há) ------------------ */
+.hm-rev { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px 18px; margin-top: 26px; padding: 16px 20px;
+  border-radius: 14px; border: 1px solid #FB8C00; border-left-width: 5px; background: rgba(251,140,0,0.08); color: var(--text); box-shadow: var(--sh-1);
+  transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+a.hm-rev:hover { transform: translateY(-2px); box-shadow: var(--sh-2); }
+.hm-rev.atr { border-color: #E04848; background: rgba(224,72,72,0.08); }
+.hm-rev-ico { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; font-weight: 700; color: #fff; background: #FB8C00; }
+.hm-rev.atr .hm-rev-ico { background: #E04848; }
+.hm-rev-tit { font-size: 16px; line-height: 1.35; }
+.hm-rev-tit b { font-weight: 700; }
+.hm-rev.atr .hm-rev-tit b:first-child, .hm-atr { color: #D93636; }
+[data-theme="dark"] .hm-rev.atr .hm-rev-tit b:first-child, [data-theme="dark"] .hm-atr { color: #FF8A8A; }
+.hm-rev-lista { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--text-soft); }
+.hm-rev-lista li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-rev-lista .q { font-weight: 700; color: #D93636; }
+[data-theme="dark"] .hm-rev-lista .q { color: #FF8A8A; }
+.hm-rev-lista .q.hj { color: #B26A00; }
+[data-theme="dark"] .hm-rev-lista .q.hj { color: #FFB74D; }
+.hm-rev-cta { font-size: 13px; font-weight: 700; color: #fff; background: #E04848; border-radius: 999px; padding: 9px 16px; white-space: nowrap; }
+.hm-rev:not(.atr) .hm-rev-cta { background: #FB8C00; }
+@media (max-width: 640px) {
+  .hm-rev { grid-template-columns: auto minmax(0, 1fr); padding: 14px 16px; }
+  .hm-rev-cta { grid-column: 1 / -1; text-align: center; }
+}
 
 /* ---- Números do dia ------------------------------------------------------ */
 .hm-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 32px; }
@@ -235,6 +260,8 @@ a.hm-sess:hover { transform: translateX(2px); border-color: var(--cobalt); box-s
     </nav>
   </div>
 </header>
+
+<div id="hmRev" aria-live="polite"></div>
 
 <div class="hm-kpis" role="group" aria-label="Resumo do dia">
   <a class="hm-kpi" href="historico.html">
@@ -490,6 +517,28 @@ a.hm-sess:hover { transform: translateX(2px); border-color: var(--cobalt); box-s
 
   const AG = window.TrackerMedAgenda && window.TrackerMedAgenda.sessaoIE ? window.TrackerMedAgenda : null;
 
+  // Revisões atrasadas (a mais antiga primeiro) e as de hoje, de todos os
+  // planos — o mesmo que a página Revisões mostra no topo. Sem nenhuma, some.
+  function renderRevisoes(rp) {
+    const el = document.getElementById('hmRev');
+    if (!el) return;
+    const atr = rp ? rp.atrasadas : [], hj = rp ? rp.hoje : [];
+    if (!atr.length && !hj.length) { el.innerHTML = ''; return; }
+    const nome = it => esc(it.materia) + (it.conteudo ? ' · ' + esc(it.conteudo) : '');
+    const linhas = atr.slice(0, 3).map(it => `<li><span class="q">há ${it.dias} ${it.dias === 1 ? 'dia' : 'dias'}</span> · ${nome(it)}</li>`);
+    if (atr.length > 3) linhas.push(`<li>e mais ${atr.length - 3} ${atr.length - 3 === 1 ? 'atrasada' : 'atrasadas'}</li>`);
+    if (!atr.length) hj.slice(0, 3).forEach(it => linhas.push(`<li><span class="q hj">hoje</span> · ${nome(it)}</li>`));
+    if (!atr.length && hj.length > 3) linhas.push(`<li>e mais ${hj.length - 3}</li>`);
+    const partes = [];
+    if (atr.length) partes.push(`<b>${atr.length} ${atr.length === 1 ? 'revisão atrasada' : 'revisões atrasadas'}</b>`);
+    if (hj.length) partes.push(atr.length ? `${hj.length} pra hoje` : `<b>${hj.length} ${hj.length === 1 ? 'revisão' : 'revisões'} pra hoje</b>`);
+    el.innerHTML = `<a class="hm-rev${atr.length ? ' atr' : ''}" href="revisoes.html?filtro=arevisar" title="Abrir as revisões a fazer, com as atrasadas no topo">
+      <span class="hm-rev-ico" aria-hidden="true">${atr.length ? '!' : '↻'}</span>
+      <div style="min-width:0"><div class="hm-rev-tit">${partes.join(' · ')}</div><ul class="hm-rev-lista">${linhas.join('')}</ul></div>
+      <span class="hm-rev-cta">${atr.length ? 'Fazer as atrasadas →' : 'Ver revisões →'}</span>
+    </a>`;
+  }
+
   // Sessões planejadas pra hoje, de todos os planos em andamento.
   function renderHoje(sessoes) {
     const el = document.getElementById('hmHoje');
@@ -666,12 +715,16 @@ a.hm-sess:hover { transform: translateX(2px); border-color: var(--cobalt); box-s
     // Resumo em uma linha, embaixo da saudação
     const partes = [];
     const T = window.TrackerMedTarefas;
+    const UIr = window.TrackerMedUI;
+    const rp = UIr && UIr.revisoesPorFazer ? UIr.revisoesPorFazer() : null;
+    renderRevisoes(rp);
     if (nHoje) {
       const faltam = nHoje - nFeitasHoje;
       partes.push(faltam === 0
         ? `As <b>${nHoje} ${nHoje === 1 ? 'sessão' : 'sessões'}</b> de hoje já ${nHoje === 1 ? 'foi feita' : 'foram feitas'}`
         : `Hoje ${faltam === 1 ? 'falta' : 'faltam'} <b>${faltam} ${faltam === 1 ? 'sessão' : 'sessões'}</b> de ${nHoje} (${fmtDur(hojePlan)} no plano)`);
     }
+    if (rp && rp.atrasadas.length) partes.push(`<b class="hm-atr">${rp.atrasadas.length} ${rp.atrasadas.length === 1 ? 'revisão atrasada' : 'revisões atrasadas'}</b>`);
     if (futuras.length) {
       const d = Math.max(0, diasAte(futuras[0].data, hoje));
       partes.push(`próxima prova ${d === 0 ? '<b>hoje</b>' : d === 1 ? '<b>amanhã</b>' : `em <b>${d} dias</b>`} (${esc(futuras[0].disciplina)})`);
@@ -872,7 +925,7 @@ a.hm-sess:hover { transform: translateX(2px); border-color: var(--cobalt); box-s
   setInterval(() => { if (marcaAgora() !== marcaRender) renderHome(); }, 60 * 1000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') renderHome(); });
   window.addEventListener('pageshow', e => { if (e.persisted) renderHome(); });
-  window.addEventListener('storage', e => { if (!e.key || /^(trackermed\.|planejamento\.)/.test(e.key)) renderHome(); });
+  window.addEventListener('storage', e => { if (!e.key || /^(trackermed\.|planejamento\.|historicoEstudos$)/.test(e.key)) renderHome(); });
   window.addEventListener('tmsync', e => { if (e.detail && e.detail.applied) renderHome(); });
   window.addEventListener('tmperfil', () => renderHome());
 
