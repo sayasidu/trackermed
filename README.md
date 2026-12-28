@@ -321,6 +321,32 @@ data)`, `resumoConteudos()`, `ehConteudo(r)`, `configurada(r)`,
 sempre foi o dia do estudo). Os blocos de revisão no planejamento são movidos
 junto, em qualquer plano (inclusive fora de foco).
 
+## Revisões atrasadas primeiro
+
+O que está atrasado e o que é pra hoje aparece sem precisar procurar:
+
+- **Página Revisões.** Em "Tudo" e "↻ A revisar", a lista vem pela urgência:
+  **⚠ Atrasadas** (a mais antiga em cima, com "atrasada há N dias"), **Pra
+  hoje**, **Próximas** (a mais perto em cima, "amanhã", "em N dias") e, por
+  último, **Conteúdos e revisões feitas**, por data, da mais recente pra mais
+  antiga (como era a lista inteira). Os filtros de conteúdo (configuração
+  pendente / configuradas) continuam só por data.
+- **Home.** Uma faixa logo abaixo da saudação diz quantas revisões estão
+  atrasadas e quantas são pra hoje, lista as três mais antigas e leva a
+  `revisoes.html?filtro=arevisar`. Some quando não há nenhuma. A frase do topo
+  também cita as atrasadas.
+- **Afazeres** (Home, Histórico e app). As revisões programadas atrasadas
+  ficam num bloco próprio no topo, da mais antiga pra mais recente, **sem o
+  limite de 7 dias** (que continua valendo pros estudos pendentes).
+- **Menu.** O item Revisões do menu lateral e da barra de abas do celular
+  mostra quantas revisões há até hoje (atrasadas + de hoje), em vermelho
+  quando alguma está atrasada.
+
+A contagem da Home e do menu (`TrackerMedUI.revisoesPorFazer()` em
+`theme.js`) lê `historicoEstudos`, que vale pra todos os planos, com a mesma
+regra de "revisão a fazer" do `revisoes.js` (`ehItem`). Os afazeres seguem o
+plano em foco, como o resto da agenda automática.
+
 ## Simulados, provas e simulado diagnóstico
 
 Tudo o que é "treino por questões" mora num lugar só — a chave

@@ -2134,6 +2134,15 @@
   function agPendentesAntes(D, ctx) {
     ctx = ctx || agContexto();
     var out = [];
+    // Revisão programada atrasada não some depois de 7 dias: as de antes
+    // disso entram primeiro, da mais antiga pra mais recente.
+    var limite = agMaisDias(D, -AG_PEND_DIAS), antigas = {};
+    ctx.blocos.forEach(function (x) { if (agProgramada(x.b) && !x.b.feito && x.prev < limite) antigas[x.prev] = 1; });
+    Object.keys(antigas).sort().forEach(function (dk) {
+      agDoDia(dk, ctx).forEach(function (it) {
+        if (it.tipo === 'revisao' && !it.feito && !it.livre && it.estado !== 'transferido') out.push(it);
+      });
+    });
     for (var i = AG_PEND_DIAS; i >= 1; i--) {
       var dk = agMaisDias(D, -i);
       agDoDia(dk, ctx).forEach(function (it) {
@@ -2686,6 +2695,14 @@
     '.tm-auto-sec .tot{letter-spacing:0;text-transform:none;font-size:12px;font-weight:600;color:var(--text,var(--ink))}',
     '.tm-auto-sec .tot b{color:var(--cobalt,#C2255C)}',
     '.tm-auto-sec2{margin-top:16px}',
+    '.tm-auto-atr{margin:0 0 16px;padding:12px 12px 4px;border-radius:12px;border:1px solid rgba(224,72,72,.45);background:rgba(224,72,72,.06)}',
+    '.tm-auto-atr-head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;font-weight:700;color:#D93636}',
+    '.tm-auto-atr-head small{font-size:11px;font-weight:500;color:var(--muted,#7E6577)}',
+    '.tm-todo-item.tm-auto.late.atr{border-left-color:#E04848;background:#FFF1F0}',
+    '.tm-todo-dia.atr{color:#fff;background:#E04848}',
+    '[data-theme="dark"] .tm-auto-atr-head{color:#FF8A8A}',
+    '[data-theme="dark"] .tm-todo-item.tm-auto.late.atr{background:rgba(224,72,72,.14)}',
+    '[data-theme="dark"] .tm-todo-dia.atr{color:#fff}',
     '.tm-todo-item.tm-auto{align-items:flex-start}',
     '.tm-todo-item.tm-auto .tm-todo-check{margin-top:1px}',
     '.tm-todo-item.tm-auto.rev{border-left-color:#FB8C00;background:#FFF8EF}',
@@ -3081,6 +3098,11 @@
     if (!todas.length || todas.some(function (x) { return !x.feito; })) return;
     UI.toast('Tarefas de "' + it.texto + '" feitas. Registrar ' + (it.tipo === 'estudo' ? 'o estudo' : 'a revisão') + '?', { acao: { rotulo: 'Registrar', fn: function () { agAcionar(el, it.id, 'concluir'); } } });
   }
+  function agEtiquetaAtraso(it, ctx) {
+    if (it.tipo !== 'revisao') return '<span class="tm-todo-dia" title="Ficou pendente nesse dia">' + escTxt(tarFmtDia(it.data)) + '</span>';
+    var n = Math.round((new Date(ctx.hoje + 'T12:00:00') - new Date(it.data + 'T12:00:00')) / 86400000);
+    return '<span class="tm-todo-dia atr" title="Era pra ' + escTxt(tarFmtDia(it.data)) + '">atrasada há ' + n + (n === 1 ? ' dia' : ' dias') + '</span>';
+  }
   function agItemHTML(it, ctx, pendente, tarefas) {
     var futuro = it.data > ctx.hoje;
     var total = it.feitoMin + (it.feitoOutroDiaMin || 0), div = it.sessoes && it.sessoes.length;
@@ -3090,7 +3112,7 @@
     else if (pct != null) dir = pct + '%<small>do previsto</small>';
     else if (it.semMetaN) dir = it.feito || total > 0 ? (it.feito ? '✓' : agFmtMin(total)) + '<small>' + (it.feito ? agFmtMin(total) + ' estudadas' : 'até agora') + '</small>' : '—<small>sem meta de tempo</small>';
     else dir = (it.feito ? '✓' : '—') + '<small>sem tempo previsto</small>';
-    var cls = 'tm-todo-item tm-auto' + (it.tipo === 'revisao' ? ' rev' : '') + (it.feito ? ' done' : '') + (it.estado === 'parcial' ? ' parcial' : '') + (it.estado === 'transferido' ? ' transf' : '') + (pendente ? ' late' : '');
+    var cls = 'tm-todo-item tm-auto' + (it.tipo === 'revisao' ? ' rev' : '') + (it.feito ? ' done' : '') + (it.estado === 'parcial' ? ' parcial' : '') + (it.estado === 'transferido' ? ' transf' : '') + (pendente ? ' late' : '') + (pendente && it.tipo === 'revisao' ? ' atr' : '');
     var bloq = futuro || it.estado === 'transferido';
     var tituloCk = futuro ? 'Esse dia ainda não chegou' : (it.estado === 'transferido' ? 'Transferido pra outro dia' : (it.feito ? 'Reabrir' : (it.tipo === 'estudo' ? 'Registrar e concluir' : 'Registrar a revisão')));
     var acts = '';
@@ -3108,7 +3130,7 @@
       + '<div class="tm-auto-body">'
       + '<div class="tm-auto-t"><span class="tm-auto-nome" data-act="auto-abrir" title="' + (futuro ? 'Planejado' : 'Abrir o registro') + '">' + escTxt(it.texto) + '</span>'
       + '<span class="tm-auto-tag">' + (it.tipo === 'estudo' ? 'estudo' : (it.livre ? 'revisão livre' : 'revisão')) + '</span>'
-      + (pendente ? '<span class="tm-todo-dia" title="Ficou pendente nesse dia">' + escTxt(tarFmtDia(it.data)) + '</span>' : '') + '</div>'
+      + (pendente ? agEtiquetaAtraso(it, ctx) : '') + '</div>'
       + agLinhas(it, ctx) + barra + tarSubListaHTML(tarefas)
       + '</div>'
       + '<div class="tm-auto-r"><span class="tm-auto-pct">' + dir + '</span>' + (acts ? '<span class="tm-todo-acts">' + acts + '</span>' : '') + '</div>'
@@ -3117,6 +3139,13 @@
   function agSecaoHTML(itens, pend, ctx, ninho) {
     ninho = ninho || {};
     var h = '';
+    var revAtr = pend.filter(function (it) { return it.tipo === 'revisao'; });
+    pend = pend.filter(function (it) { return it.tipo !== 'revisao'; });
+    if (revAtr.length) {
+      h += '<div class="tm-auto-atr"><div class="tm-auto-atr-head"><span>⚠ ' + revAtr.length + (revAtr.length === 1 ? ' revisão atrasada' : ' revisões atrasadas') + '</span>'
+        + '<small>da mais antiga pra mais recente</small></div>'
+        + '<ul class="tm-todo-list">' + revAtr.map(function (it) { return agItemHTML(it, ctx, true, ninho[it.id]); }).join('') + '</ul></div>';
+    }
     if (itens.length) {
       var rs = agResumoDia(itens);
       h += '<div class="tm-auto-sec"><span>Do planejamento</span><span class="tot">'
@@ -3126,7 +3155,7 @@
     }
     if (pend.length) {
       h += '<div class="tm-todo-pend tm-auto-pend"><div class="tm-todo-pend-head"><span>' + pend.length
-        + (pend.length === 1 ? ' afazer do planejamento ficou pendente' : ' afazeres do planejamento ficaram pendentes') + ' (últimos ' + AG_PEND_DIAS + ' dias)</span></div>'
+        + (pend.length === 1 ? ' estudo do planejamento ficou pendente' : ' estudos do planejamento ficaram pendentes') + ' (últimos ' + AG_PEND_DIAS + ' dias)</span></div>'
         + '<ul class="tm-todo-list">' + pend.map(function (it) { return agItemHTML(it, ctx, true, ninho[it.id]); }).join('') + '</ul></div>';
     }
     if (h) h += '<div class="tm-auto-sec tm-auto-sec2"><span>Suas tarefas</span></div>';
@@ -3824,8 +3853,22 @@
     if (!document.querySelector('.app > .sidebar')) return;   // app.html e 404 têm casca própria
     uiRenderPerfil();
     uiMobileNav();
+    uiSeloRevisoes();
     if (uiInit.feito) return;
     uiInit.feito = true;
+    // O selo das revisões acompanha o que muda: nesta aba (registro de
+    // revisão), em outra aba, pela nuvem e na virada do dia.
+    window.addEventListener('tmrevisoes', uiSeloRevisoes);
+    window.addEventListener('tmsync', function (e) { if (e && e.detail && e.detail.applied) uiSeloRevisoes(); });
+    window.addEventListener('storage', function (e) { if (!e || !e.key || e.key === 'historicoEstudos') uiSeloRevisoes(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) uiSeloRevisoes(); });
+    setInterval(uiSeloRevisoes, 60 * 1000);
+    // Nem toda gravação do feed avisa (o Histórico grava direto): confere de
+    // novo logo depois de cada clique ou envio de formulário.
+    var seloT = null;
+    var seloDepois = function () { clearTimeout(seloT); seloT = setTimeout(uiSeloRevisoes, 600); };
+    document.addEventListener('click', seloDepois, true);
+    document.addEventListener('submit', seloDepois, true);
     ['tmsync', 'tmsync-pendentes', 'online', 'offline'].forEach(function (ev) { window.addEventListener(ev, uiAtualizaSyncPerfil); });
     // O plano em foco mudou em outro aparelho (sync.js já trocou os dados de
     // lugar, sem perder nada): atualiza o chip e oferece recarregar a página.
@@ -3858,7 +3901,57 @@
     Array.prototype.forEach.call(document.querySelectorAll('.tm-search kbd'), function (k) { k.textContent = mac ? '⌘K' : 'Ctrl K'; });
   }
 
+  // -- Revisões por fazer: atrasadas e de hoje -------------------------------
+  // Lidas do feed (historicoEstudos), que vale pra todos os planos — o mesmo
+  // que a página Revisões conta. Uma revisão a fazer é a agendada de uma
+  // sequência ou a revisão única (mesma regra de ehItem em revisoes.js).
+  var REV_PRESETS = { '3-revisoes': [1, 7, 30], '5-revisoes': [1, 3, 7, 14, 30], '4-revisoes': [1, 7, 30, 60], '6-revisoes': [1, 3, 7, 15, 30, 60] };
+  function revEhItem(r) {
+    if (!r || r.revisar !== true) return false;
+    if (r.scheduled) return true;
+    var offs = Array.isArray(r.revOffsets) ? r.revOffsets : (REV_PRESETS[r.metodologia] || []);
+    return !!r.revConfigured && offs.length === 0;
+  }
+  function revPorFazer() {
+    var hoje = tzTodayKey();
+    var feed = jparse(lsGet('historicoEstudos'), []);
+    var out = { atrasadas: [], hoje: [], hojeKey: hoje };
+    if (!Array.isArray(feed)) return out;
+    var t0 = new Date(hoje + 'T12:00:00');
+    feed.forEach(function (r) {
+      if (!revEhItem(r) || r.concluido) return;
+      var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(r.data || '');
+      if (!m) return;
+      var iso = m[3] + '-' + m[2] + '-' + m[1];
+      if (iso > hoje) return;
+      var it = { id: r.id, materia: r.materia || 'Revisão', conteudo: r.conteudo || '', data: iso, discId: r.discId || null,
+                 dias: Math.round((t0 - new Date(iso + 'T12:00:00')) / 86400000) };
+      (iso < hoje ? out.atrasadas : out.hoje).push(it);
+    });
+    out.atrasadas.sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; });
+    return out;
+  }
+  // Selo no item "Revisões" do menu e da barra de abas do celular: quantas
+  // revisões há pra fazer até hoje (vermelho quando alguma está atrasada).
+  function uiSeloRevisoes() {
+    var rp;
+    try { rp = revPorFazer(); } catch (e) { return; }
+    var n = rp.atrasadas.length + rp.hoje.length;
+    var titulo = n ? (rp.atrasadas.length ? rp.atrasadas.length + (rp.atrasadas.length === 1 ? ' revisão atrasada' : ' revisões atrasadas') : '')
+      + (rp.atrasadas.length && rp.hoje.length ? ' e ' : '') + (rp.hoje.length ? rp.hoje.length + ' pra hoje' : '') : '';
+    document.querySelectorAll('.sidebar a.nav-item[href="revisoes.html"], .tm-tabbar a[href="revisoes.html"]').forEach(function (a) {
+      var s = a.querySelector('.tm-selo-rev');
+      if (!n) { if (s) s.remove(); a.removeAttribute('title'); return; }
+      if (!s) { s = document.createElement('span'); s.className = 'tm-selo-rev'; a.appendChild(s); }
+      s.textContent = n > 99 ? '99+' : String(n);
+      s.classList.toggle('atr', rp.atrasadas.length > 0);
+      a.setAttribute('title', titulo);
+    });
+  }
+
   window.TrackerMedUI = {
+    revisoesPorFazer: revPorFazer,
+    seloRevisoes: uiSeloRevisoes,
     toast: uiToast,
     busca: uiBusca,
     perfil: uiPerfil,

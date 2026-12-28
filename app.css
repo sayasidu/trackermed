@@ -522,6 +522,15 @@ a.logo:focus-visible { box-shadow: var(--ring); border-radius: 8px; }
   -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
 .nav-item.active { font-weight: 600; }
 .nav-item.active::after { margin-left: auto; }
+/* Selo de revisões por fazer (atrasadas + hoje) no menu e nas abas do celular. */
+.tm-selo-rev { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #FB8C00; color: #fff;
+  font-size: 11px; font-weight: 700; line-height: 1; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.tm-selo-rev.atr { background: #E04848; }
+.nav-item.active .tm-selo-rev { background: #fff; color: #D93636; }
+.nav-item.active:has(.tm-selo-rev)::after { display: none; }
+.tm-tab { position: relative; }
+.tm-tab .tm-selo-rev { position: absolute; top: 1px; left: calc(50% + 5px); min-width: 18px; height: 18px; padding: 0 5px; font-size: 10px; margin: 0;
+  box-shadow: 0 0 0 2px var(--surface); }
 
 .sidebar .ctx-indicator { border-radius: 12px !important; }
 .sidebar .ctx-indicator > div + div { border-radius: 8px !important; }
