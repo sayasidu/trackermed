@@ -6,8 +6,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
 <script src="theme.js?v=17"></script>
-<script src="simulados.js?v=4"></script>
-<script src="etapas.js?v=1"></script>
+<script src="simulados.js?v=5"></script>
+<script src="etapas.js?v=2"></script>
 <script src="revisoes.js?v=4"></script>
 <style>
 .hoje-head { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; margin-bottom: 20px; }
@@ -3418,8 +3418,27 @@ function rgAtivPronto() {
   const S = window.TrackerMedSimulados;
   if (rgAtivCtl) return rgAtivCtl;
   if (!S || !S.campoQuestoes) { const box = rgEl('rgAtivBox'); if (box) box.style.display = 'none'; return null; }
-  rgAtivCtl = S.campoQuestoes('rgAtiv', { multiplo: true, tipoPadrao: 'simulado', agendados: () => S.agendados(), aoMudar: rgAtivMudou });
+  rgAtivCtl = S.campoQuestoes('rgAtiv', { multiplo: true, tipoPadrao: 'simulado', agendados: () => S.agendados(), aoMudar: rgAtivMudou, detalhar: true, base: rgAtivBase });
+  // Mudou a matéria, o conteúdo ou o tópico da sessão: as atividades que contam
+  // para o assunto da sessão mostram o novo.
+  const modal = rgEl('registroModal');
+  if (modal && rgAtivCtl.atualizarBase) {
+    const ids = ['rgDisc', 'rgDiscOutra', 'rgConteudoSel', 'rgTopicoSel', 'rgConteudo'];
+    const f = e => { if (e.target && ids.indexOf(e.target.id) >= 0 && rgAtivCtl) rgAtivCtl.atualizarBase(); };
+    modal.addEventListener('change', f);
+    modal.addEventListener('input', f);
+  }
   return rgAtivCtl;
+}
+// O assunto da sessão (matéria › conteúdo › tópico), que as atividades herdam.
+function rgAtivBase() {
+  if (!rgCtx) return {};
+  const travada = rgCtx.dividida ? (findBloco(rgCtx.blocoId || rgCtx.etapaDe) || {}).b : null;
+  let discId = rgDiscAtual();
+  let materia = discId ? ((loadDisc().find(d => d.id === discId) || {}).nome || '') : (rgEl('rgDiscOutra').value || '').trim();
+  if (travada) { discId = travada.discId || null; materia = rgNomeMateriaDoBloco(travada) || materia; }
+  const c = rgHier.ler();
+  return { discId, materia, conteudoId: c.conteudoId || null, conteudoNome: c.conteudo || '', topicoId: c.topicoId || null };
 }
 function rgNomeMateriaDoBloco(b) {
   if (!b) return '';
@@ -3431,10 +3450,16 @@ function rgAtivMontar(bloco) {
   if (!ctl) return;
   const S = window.TrackerMedSimulados;
   const mat = rgNomeMateriaDoBloco(bloco);
-  ctl.definir(bloco ? S.daSessao(bloco.id).map(s => ({
-    id: s.id, tipo: S.tipoDe(s), questoes: s.questoes, acertos: s.acertos, tempo: s.tempo,
-    nome: S.norm(s.materia) === S.norm(mat) ? '' : (s.materia || '')
-  })) : []);
+  ctl.definir(bloco ? S.daSessao(bloco.id).map(s => {
+    // Sem nome próprio: o registro leva o nome da matéria (da sessão ou do
+    // detalhamento) e o campo fica vazio.
+    const auto = s.detalhe && S.autoNome ? S.autoNome(s.detalhe, !(s.detalhe.materias || []).length) : '';
+    const semNome = S.norm(s.materia) === S.norm(mat) || (auto && S.norm(s.materia) === S.norm(auto));
+    return {
+      id: s.id, tipo: S.tipoDe(s), questoes: s.questoes, acertos: s.acertos, tempo: s.tempo,
+      nome: semNome ? '' : (s.materia || ''), finalidade: s.finalidade || null, detalhe: s.detalhe || null
+    };
+  }) : []);
 }
 // Sem tempo estudado digitado, ele acompanha a soma do tempo de resolução
 // (e continua acompanhando até a aluna escolher um tempo à mão).
@@ -4105,7 +4130,7 @@ function salvarRegistro() {
     // ligado a este bloco (cria, corrige e tira os que saíram).
     const S = window.TrackerMedSimulados;
     if (atv && S && S.gravarDaSessao) {
-      atvRes = S.gravarDaSessao(novo.id, atv.itens, { data: dataKey, materia: discNome, conteudoId: cont.conteudoId || null, conteudoNome: cont.conteudo || '' });
+      atvRes = S.gravarDaSessao(novo.id, atv.itens, { data: dataKey, materia: discNome, discId: discId || null, conteudoId: cont.conteudoId || null, conteudoNome: cont.conteudo || '', topicoId: cont.topicoId || null });
       if (!atvRes.ok) alert('O estudo foi salvo, mas o simulado/bloco de questões não pôde ser gravado — o armazenamento do navegador está cheio ou bloqueado.');
     }
   }
