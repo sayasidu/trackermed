@@ -5,10 +5,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=13">
-<script src="theme.js?v=22"></script>
-<script src="folgas.js?v=1"></script>
+<script src="theme.js?v=23"></script>
+<script src="folgas.js?v=2"></script>
 <script src="simulados.js?v=7"></script>
 <script src="etapas.js?v=3"></script>
+<script src="inicios.js?v=1"></script>
 <style>
 .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
 .stat-card { background: #fff; border: 1px solid #E0E0E0; padding: 18px 20px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
@@ -88,6 +89,8 @@
 .sh-chip:focus-visible, .sh-add:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 1px; }
 .sh-chip .sh-n { display: block; font-size: 11px; font-weight: 700; line-height: 1.2; color: var(--sh-tx, #9C1B4C); overflow-wrap: anywhere; }
 .sh-chip .sh-m { display: block; font-size: 10px; font-weight: 600; color: #7D6B77; margin-top: 1px; }
+.sh-chip.arrastando { opacity: .85; box-shadow: 0 6px 16px rgba(43,15,38,.28); position: relative; z-index: 5; cursor: grabbing; }
+.sh-cel.alvo { box-shadow: inset 0 0 0 2px var(--cobalt); }
 .sh-chip.feito { --sh-cor: #43A047; --sh-bg: #E8F5E9; --sh-tx: #2E7D32; }
 .sh-chip.feito .sh-n { text-decoration: line-through; }
 .sh-chip.feito .sh-m { color: #2E7D32; font-weight: 700; }
@@ -1001,6 +1004,28 @@ function periodoHorasTotal(periodo, disp) {
 // Folga ou férias marcada nesse dia (folgas.js): o site fica fechado, então o dia
 // não recebe sessão nenhuma e a meta da semana encolhe na mesma proporção.
 const FOLGAS = window.TrackerMedFolgas;
+// Início agendado de cada conteúdo e subtema (inicios.js): é a própria sessão do
+// plano, com `inicio: true`; arrastar ou editar a sessão muda a data dele.
+const INICIOS = window.TrackerMedInicios || null;
+if (INICIOS) INICIOS.css();
+function abrirInicios(discId) { INICIOS.abrir(discId || null, { aoFechar: render }); }
+// Matéria em que nada começou e todos os conteúdos têm início mais pra frente: só
+// conta (na meta e na sugestão) a partir do primeiro. { discId: 'AAAA-MM-DD' }
+function primeirosInicios(discList) {
+  const out = {};
+  if (!INICIOS) return out;
+  const st = INICIOS.situacao();
+  discList.forEach(d => { const k = INICIOS.primeiroDia(d, st); if (k) out[d.id] = k; });
+  return out;
+}
+// Quanto do período (0 a 1) sobra a partir da data `desde`, pelas horas de cada dia.
+function fatorInicio(desde, ini, fim) {
+  if (!desde || desde <= ini) return 1;
+  if (desde > fim) return 0;
+  const horas = (a, b) => computePeriodoDias({ ini: a, fim: b }, loadDisp()).reduce((s, d) => s + d.capHoras, 0);
+  const tot = horas(ini, fim);
+  return tot > 0 ? horas(desde, fim) / tot : 0;
+}
 function folgaEm(dataKey) { return FOLGAS ? FOLGAS.em(dataKey) : null; }
 function fatorFolga(ini, fim) { return FOLGAS ? FOLGAS.fatorEntre(ini, fim, loadDisp()) : 1; }
 // Lista os dias do período com horas > 0 e sem folga, com chave da semana e dia da semana
@@ -1540,12 +1565,13 @@ function metaNoPeriodo(d, nDias, periodo) {
 
 function resumoSugestoes(discList, wkKey, plan, diasLivresCount) {
   const blocos = (plan[wkKey] || []);
-  const fator = fatorFolga(wkKey, toISODate(addDays(fromISODate(wkKey), 6)));
+  const wkFim = toISODate(addDays(fromISODate(wkKey), 6)), desde = primeirosInicios(discList);
+  const fator = fatorFolga(wkKey, wkFim);
   const excl = loadExcl();
   const itens = [];
   discList.filter(d => (d.status === 'em-curso' || !d.status) && !excl.has(d.id)).forEach(d => {
     const agendado = blocos.filter(b => b.discId === d.id).reduce((s,b) => s + blocoHoras(b), 0);
-    const meta = targetHoras(d, diasLivresCount) * fator;
+    const meta = targetHoras(d, diasLivresCount) * fator * fatorInicio(desde[d.id], wkKey, wkFim);
     const falta = Math.max(0, meta - agendado);
     const prox = (d.provas || []).map(p => {
       if (!p.data) return Infinity;
@@ -1562,10 +1588,10 @@ const PESO_PRIO = { 'muito-alta': 4, 'alta': 3, 'media': 2, 'baixa': 1 };
 // Calcula a alocação por disciplina considerando metas e disponibilidade do período.
 // Se a soma das metas semanais excede o total disponível, redistribui proporcionalmente
 // ponderado pela prioridade. Retorna {alocacoes, excede, totalMetas, totalDisponivel}.
-function calcularAlocacaoPeriodo(ativas, diasLivresWdsCount, totalDisponivel, periodo) {
+function calcularAlocacaoPeriodo(ativas, diasLivresWdsCount, totalDisponivel, periodo, desde) {
   const metas = ativas.map(d => ({
     disc: d,
-    meta: metaNoPeriodo(d, diasLivresWdsCount, periodo),
+    meta: metaNoPeriodo(d, diasLivresWdsCount, periodo) * fatorInicio(desde[d.id], periodo.ini, periodo.fim),
     peso: PESO_PRIO[d.prioridade || 'media'] || 2
   }));
   const totalMetas = metas.reduce((s, m) => s + m.meta, 0);
@@ -1622,13 +1648,21 @@ function gerarAuto() {
     if (ativas.length === 0) { alert('Selecione uma matéria ativa para o planejamento individual.'); return; }
   }
   if (ativas.length === 0) { alert('Sem disciplinas ativas pra planejar.'); return; }
+  // Matéria cujos assuntos só começam depois do período fica de fora dele.
+  const desde = primeirosInicios(ativas), depois = ativas.filter(d => desde[d.id] > periodo.fim);
+  ativas = ativas.filter(d => !depois.includes(d));
+  if (ativas.length === 0) {
+    const pri = depois.map(d => desde[d.id]).sort()[0];
+    alert(`${depois.length === 1 ? `Os assuntos de ${depois[0].nome || 'sua matéria'} só começam` : 'Os assuntos dessas matérias só começam'} em ${pri.slice(8)}/${pri.slice(5, 7)}. Escolha um período que chegue até lá, ou mude a data em “Início dos assuntos”.`);
+    return;
+  }
 
   const totalDisponivel = dias.reduce((s, d) => s + d.capHoras, 0);
   const diasLivresWds = [...new Set(dias.map(d => d.wd))];
   const wksTocadas = [...new Set(dias.map(d => d.wkKey))];
 
   const { alocacoes, excede, totalMetas } = calcularAlocacaoPeriodo(
-    ativas, diasLivresWds.length, totalDisponivel, periodo
+    ativas, diasLivresWds.length, totalDisponivel, periodo, desde
   );
 
   const plan = loadPlan();
@@ -1641,6 +1675,9 @@ function gerarAuto() {
   const diasSetPeriodo = new Set(dias.map(d => `${d.wkKey}#${d.wd}`));
   let mantidas = 0;
   wksTocadas.forEach(wk => {
+    // Início agendado que tinha entrado numa sessão da sugestão: a sessão vai ser
+    // refeita, ele fica no dia dele e entra na nova (ver `encaixar`, no fim).
+    if (INICIOS) plan[wk] = INICIOS.soltar(plan[wk] || [], b => b.inicioNela === 'auto' && diasSetPeriodo.has(`${wk}#${b.dia}`) && (!soDisc || b.discId === soDisc));
     plan[wk] = (plan[wk] || []).filter(b => {
       if (b.tipo !== 'estudo') return true;
       const k = `${wk}#${b.dia}`;
@@ -1687,8 +1724,10 @@ function gerarAuto() {
   });
   // Dia em que a matéria já está marcada sem horário e sem meta: o gerador não
   // põe outra sessão dela nesse dia (a intenção de estudar já está lá).
-  const semMetaNoDia = new Set();
+  // Início agendado é diferente: a sessão da sugestão é justamente a dele.
+  const semMetaNoDia = new Set(), inicioNoDia = new Set();
   wksTocadas.forEach(wk => (plan[wk] || []).forEach(b => {
+    if (INICIOS && b && INICIOS.solto(b)) { inicioNoDia.add(`${b.discId}#${wk}#${b.dia}`); return; }
     if (b && b.tipo === 'estudo' && b.discId && naFaixa(b) && semMetaDe(b) && !b.feito && !b.transferidoPara) semMetaNoDia.add(`${b.discId}#${wk}#${b.dia}`);
   }));
 
@@ -1725,7 +1764,7 @@ function gerarAuto() {
     return {
       disc: d,
       falta,
-      diasPermitidos: dias.filter(dd => (!temFixos || d.diasFixos.includes(dd.wd)) && !semMetaNoDia.has(`${d.id}#${dd.wkKey}#${dd.wd}`))
+      diasPermitidos: dias.filter(dd => (!temFixos || d.diasFixos.includes(dd.wd)) && !semMetaNoDia.has(`${d.id}#${dd.wkKey}#${dd.wd}`) && (!desde[d.id] || toISODate(dd.date) >= desde[d.id]))
     };
   }).filter(e => e.falta >= 0.5 - 0.001 && e.diasPermitidos.length > 0);
 
@@ -1766,7 +1805,9 @@ function gerarAuto() {
         const f = folgaDia(dd);
         if (f < 0.5 - 0.001) continue;
         const k = dKeyOf(dd);
-        const score = f - ((pressao[k] || 0) - (propria[k] || 0));
+        // Dia em que um assunto da matéria começa: a primeira hora dela vai pra lá.
+        const comeca = inicioNoDia.has(`${e.disc.id}#${k}`) && ((quota[e.disc.id] || {})[k] || 0) < 1 - 0.001;
+        const score = f - ((pressao[k] || 0) - (propria[k] || 0)) + (comeca ? 1000 : 0);
         if (score > melhorScore + 0.001) { melhor = dd; melhorScore = score; }
       }
       if (!melhor) continue;
@@ -1855,6 +1896,7 @@ function gerarAuto() {
   }
   Object.keys(novosPorWk).forEach(wk => {
     plan[wk] = [...(plan[wk] || []), ...novosPorWk[wk]];
+    if (INICIOS) plan[wk] = INICIOS.encaixar(plan[wk]);
   });
   savePlan(plan);
 
@@ -1956,8 +1998,10 @@ function salvarMateriaSessao(id) {
   if (!s) { fecharAdd(); render(); return; }
   const cont = aHier.ler(), discVal = document.getElementById('aDisc').value;
   const mudar = o => {
+    const antes = { ...o };
     if (discVal !== '__outra__') { o.discId = discVal; delete o.matNome; }
     o.conteudo = cont.conteudo; o.conteudoId = cont.conteudoId; o.topicoId = cont.topicoId;
+    if (INICIOS) INICIOS.aoEditar(antes, o);
   };
   [s.b, ...s.etapas.map(e => e.b)].forEach(mudar);
   if (s.b.previsto) mudar(s.b.previsto);
@@ -1993,7 +2037,11 @@ function limparSemana() {
   const wk = weekKey(anchorDate);
   const modoState = resolveModo(loadDisc(), loadExcl());
   const soDisc = modoState.modo === 'individual' ? modoState.discId : null;
-  const alvo = b => b.tipo === 'estudo' && (!soDisc || b.discId === soDisc) && !blocoComEstudo(b);
+  // Início agendado (📅) não é apagado: se estava numa sessão com horário, a sessão
+  // sai e ele fica no dia, sem horário.
+  const daVez = b => b.tipo === 'estudo' && (!soDisc || b.discId === soDisc) && !blocoComEstudo(b);
+  const inicios = INICIOS ? (plan[wk] || []).filter(b => daVez(b) && b.inicio && !b.transferidoPara) : [];
+  const alvo = b => daVez(b) && !(INICIOS && INICIOS.solto(b));
   const blocos = (plan[wk] || []).filter(alvo);
   // Sessão dividida conta uma vez, por mais etapas que tenha na semana.
   const ie = AGE && AGE.indice ? AGE.indice(plan) : null;
@@ -2006,7 +2054,8 @@ function limparSemana() {
   });
   const ficam = Object.keys(queFicam).length;
   const estudada = divididas ? (n => n === 1 ? 'já estudada ou dividida em etapas' : 'já estudadas ou divididas em etapas') : (n => n === 1 ? 'já estudada' : 'já estudadas');
-  const sobreFicam = ficam ? ` ${ficam === 1 ? `A sessão ${estudada(1)} fica` : `As ${ficam} sessões ${estudada(ficam)} ficam`} (o tempo registrado não se perde).` : '';
+  const sobreInicios = !inicios.length ? '' : inicios.length === 1 ? ' O início agendado fica no dia dele, sem horário.' : ` Os ${inicios.length} inícios agendados ficam no dia deles, sem horário.`;
+  const sobreFicam = sobreInicios + (ficam ? ` ${ficam === 1 ? `A sessão ${estudada(1)} fica` : `As ${ficam} sessões ${estudada(ficam)} ficam`} (o tempo registrado não se perde).` : '');
   if (blocos.length === 0) {
     if (ficam) alert(`Nada pra limpar: ${divididas ? (ficam === 1 ? 'a sessão desta semana já foi estudada ou dividida em etapas' : `as ${ficam} sessões desta semana já foram estudadas ou divididas em etapas`) : (ficam === 1 ? 'a sessão desta semana já foi estudada' : `as ${ficam} sessões desta semana já foram estudadas`)} e não ${ficam === 1 ? 'é apagada' : 'são apagadas'} por aqui.`);
     return;
@@ -2019,6 +2068,7 @@ function limparSemana() {
     msg = `Limpar os ${blocos.length} bloco${blocos.length!==1?'s':''} de estudo ainda não feitos desta semana? Você poderá montar o planejamento manualmente depois.${sobreFicam}`;
   }
   if (!confirm(msg)) return;
+  if (INICIOS) plan[wk] = INICIOS.soltar(plan[wk] || [], daVez);
   plan[wk] = (plan[wk] || []).filter(b => !alvo(b));
   savePlan(plan);
   render();
@@ -2123,9 +2173,8 @@ function salvarBloco() {
         data: b.data ? blocoDataReal(wk, { dia }) : undefined,
         auto: false // edição manual protege o bloco em futuras regenerações
       };
-      if (sem) return tirarHorario(novo, meta);
-      if (naFaixa(b)) return porHorario(novo, ini, fim);
-      return { ...novo, ini, fim };
+      const pronto = sem ? tirarHorario(novo, meta) : naFaixa(b) ? porHorario(novo, ini, fim) : { ...novo, ini, fim };
+      return INICIOS ? INICIOS.aoEditar(b, pronto) : pronto;
     });
   } else {
     plan[wk].push({
@@ -2440,7 +2489,10 @@ function recarregarHistorico(histId) {
   // sessão dividida) fica.
   const ficam = (plan[wk] || []).filter(b => b.tipo === 'estudo' && blocoComEstudo(b));
   if (!confirm(`Substituir blocos da semana atual pelos ${snap.blocos.length} desse snapshot?${ficam.length ? ` O que você já estudou nesta semana fica como está.` : ''}`)) return;
-  plan[wk] = [...ficam, ...snap.blocos.map(b => ({...b, id: uid()}))];
+  // Os inícios agendados também ficam, e entram nas sessões recarregadas.
+  const inicios = INICIOS ? INICIOS.soltar(plan[wk] || []).filter(b => INICIOS.solto(b)) : [];
+  plan[wk] = [...ficam, ...inicios, ...snap.blocos.map(b => ({...b, id: uid()}))];
+  if (INICIOS) plan[wk] = INICIOS.encaixar(plan[wk]);
   savePlan(plan);
   if (FOLGAS) FOLGAS.varrer();   // o que caiu num dia de folga vai pra depois da volta
   render();
@@ -2482,6 +2534,7 @@ function renderGrade(discList) {
   const wk = weekKey(anchorDate);
   const plan = loadPlan();
   const ieGrade = AGE && AGE.indice ? AGE.indice(plan) : null;
+  const jaComecou = INICIOS ? AGE.comecados(plan) : null;
   const rotina = loadRotina();
   const MATG = window.TrackerMedMateriais;
   const matById = {};
@@ -2566,10 +2619,11 @@ function renderGrade(discList) {
       const badge = isRev ? `<span class="rev-badge">↻ rev${b.revisaoOrdem?` ${b.revisaoOrdem}/${b.revisaoTotal||''}`:''}${b.revisaoOffset?` · ${escH(b.revisaoOffset)}`:''}</span>` : (etapaLbl ? `<span class="et-badge">${escH(etapaLbl.replace(' de ', '/'))}</span>` : '');
       // Adiado por uma folga: de que dia veio. A revisão (faixa de 30min) mostra o conteúdo.
       const adiado = b.adiadoDe && !b.feito ? `era ${b.adiadoDe.slice(8)}/${b.adiadoDe.slice(5, 7)}` : '';
+      const comeca = jaComecou && AGE.ehInicio(b, jaComecou);
       const nomeHTML = adiado && isRev && b.conteudo ? `<span class="fg-rev">↻ ${escH(b.conteudo)}</span>` : `${badge}${escH(nomeBase)}`;
       body += `<div class="bloco ${cssCls} ${b.feito?'concluido':''} ${adiado ? 'adiado' + (h < 90 ? ' curto' : '') : ''}" data-bloco-id="${escH(b.id)}" style="top:${top}px;height:${h}px;background:${bg};color:${cor};border-left:3px solid ${bl}" title="${titleHint}${adiado ? ` · adiada pela folga, ${adiado}` : ''}">
         <div class="check">${b.feito?'✓':''}</div>
-        <div class="nome">${adiado && !isRev ? `<span class="fg-tag">${adiado}</span><span class="fg-nm">${nomeHTML}</span>` : nomeHTML}</div>
+        <div class="nome">${adiado && !isRev ? `<span class="fg-tag">${adiado}</span><span class="fg-nm">${nomeHTML}</span>` : (comeca && h >= 45 ? '<span class="in-tag">começa</span><br>' : '') + nomeHTML}</div>
         <div class="tempo">${escH(b.ini)}—${escH(b.fim)}${b.conteudo?` · ${escH(b.conteudo)}`:''}${(b.materialId && matById[b.materialId]) ? ` · ${escH(matById[b.materialId].nome)}${MATG.etapaLabel ? ' — ' + escH(MATG.etapaLabel(matById[b.materialId])) : ''}` : ''}</div>
         <div class="resize-handle" data-resize="${escH(b.id)}"></div>
       </div>`;
@@ -2578,11 +2632,11 @@ function renderGrade(discList) {
     body += `</div>`;
   }
 
-  return `<div class="grade"><div class="grade-head">${head}</div>${faixaSemHorario(wkStart, hoje, discList, plan[wk] || [])}<div class="grade-body" style="min-height:${horas.length*50}px">${body}</div></div>`;
+  return `<div class="grade"><div class="grade-head">${head}</div>${faixaSemHorario(wkStart, hoje, discList, plan[wk] || [], jaComecou)}<div class="grade-body" style="min-height:${horas.length*50}px">${body}</div></div>`;
 }
 // Faixa "sem horário" no topo de cada dia: as matérias marcadas sem início nem
 // término (com a meta, se houver) e um "+" pra marcar mais uma naquele dia.
-function faixaSemHorario(wkStart, hoje, discList, blocosSemana) {
+function faixaSemHorario(wkStart, hoje, discList, blocosSemana, jaComecou) {
   let html = '<div class="sh-lbl">SEM<br>HORÁRIO</div>';
   for (let i = 0; i < 7; i++) {
     const d = addDays(wkStart, i);
@@ -2595,17 +2649,21 @@ function faixaSemHorario(wkStart, hoje, discList, blocosSemana) {
       const meta = semMetaDe(b) ? 'sem meta' : `meta ${fmtMinTransfer(blocoPlannedMin(b))}`;
       const cor = corDisc(disc);
       const sub = b.feito ? `✓ ${feitoMin > 0 ? fmtMinTransfer(feitoMin) + ' estudadas' : 'feito'}` : (feitoMin > 0 ? `${fmtMinTransfer(feitoMin)} · ${meta}` : meta);
-      const tit = `${nome} · sem horário · ${semMetaDe(b) ? 'sem meta de tempo' : meta}${b.conteudo ? ' · ' + b.conteudo : ''} — clique p/ editar`;
-      return `<button type="button" class="sh-chip ${b.feito ? 'feito' : ''}" data-bloco-id="${escH(b.id)}" style="--sh-cor:${cor};--sh-bg:${cor}1F;--sh-tx:${hexDarken(cor, 50)}" title="${escH(tit)}"><span class="sh-n">${escH(nome)}</span><span class="sh-m">${escH(sub)}</span></button>`;
+      const comeca = !!jaComecou && AGE.ehInicio(b, jaComecou);
+      const tit = `${comeca ? 'Começa: ' + b.conteudo + ' · ' : ''}${nome} · sem horário · ${semMetaDe(b) ? 'sem meta de tempo' : meta}${b.conteudo && !comeca ? ' · ' + b.conteudo : ''} — clique p/ editar · arrasta p/ outro dia`;
+      return `<button type="button" class="sh-chip ${b.feito ? 'feito' : ''}" data-bloco-id="${escH(b.id)}" style="--sh-cor:${cor};--sh-bg:${cor}1F;--sh-tx:${hexDarken(cor, 50)}" title="${escH(tit)}">${comeca ? '<span class="in-tag">começa</span>' : ''}<span class="sh-n">${escH(nome)}</span><span class="sh-m">${escH(comeca ? b.conteudo : sub)}</span></button>`;
     }).join('');
     if (folgaEm(toISODate(d))) { html += `<div class="sh-cel fg-dia">${chips}</div>`; continue; }
-    html += `<div class="sh-cel ${isHoje ? 'hoje' : ''}">${chips}<button type="button" class="sh-add ${chips ? 'mini' : ''}" data-sh-data="${toISODate(d)}" title="Marcar uma matéria nesse dia, sem horário" aria-label="Marcar uma matéria sem horário em ${DIAS_LONG[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1}">${chips ? '+' : '+ sem horário'}</button></div>`;
+    html += `<div class="sh-cel ${isHoje ? 'hoje' : ''}" data-dia="${d.getDay()}">${chips}<button type="button" class="sh-add ${chips ? 'mini' : ''}" data-sh-data="${toISODate(d)}" title="Marcar uma matéria nesse dia, sem horário" aria-label="Marcar uma matéria sem horário em ${DIAS_LONG[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1}">${chips ? '+' : '+ sem horário'}</button></div>`;
   }
   return `<div class="grade-sh">${html}</div>`;
 }
 
 function bindBlocoInteracoes() {
-  document.querySelectorAll('.grade-sh .sh-chip').forEach(el => el.addEventListener('click', () => abrirEditBloco(el.dataset.blocoId)));
+  document.querySelectorAll('.grade-sh .sh-chip').forEach(el => {
+    el.addEventListener('click', () => { if (el.dataset.suppressClick === '1') { el.dataset.suppressClick = '0'; return; } abrirEditBloco(el.dataset.blocoId); });
+    el.addEventListener('pointerdown', (e) => arrastarSemHorario(e, el));
+  });
   document.querySelectorAll('.grade-sh .sh-add').forEach(el => el.addEventListener('click', () => abrirManual({ data: el.dataset.shData, semHorario: true })));
   const grade = document.querySelector('.grade-body');
   if (!grade) return;
@@ -2633,6 +2691,38 @@ function bindBlocoInteracoes() {
       abrirManual({ data: toISODate(d), ini: minToHHMM(Math.round(hora * 60)) });
     });
   });
+}
+
+// Arrasta uma matéria sem horário pra outro dia da semana (com o mouse; no
+// toque, o arraste é o da tela, e o dia muda tocando na matéria).
+function arrastarSemHorario(e, el) {
+  if (e.button !== 0 || e.pointerType === 'touch' || el.classList.contains('feito')) return;
+  const x0 = e.clientX, y0 = e.clientY, origem = el.closest('.sh-cel');
+  let moveu = false, alvo = null;
+  const dias = [...document.querySelectorAll('.grade-sh .sh-cel')];
+  const mover = (ev) => {
+    if (!moveu && Math.abs(ev.clientX - x0) < 6 && Math.abs(ev.clientY - y0) < 6) return;
+    if (!moveu) { moveu = true; el.classList.add('arrastando'); el.setPointerCapture(ev.pointerId); }
+    el.style.transform = `translate(${ev.clientX - x0}px, ${ev.clientY - y0}px)`;
+    const c = dias.find(d => { const r = d.getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX < r.right; }) || null;
+    if (c === alvo) return;
+    if (alvo) alvo.classList.remove('alvo');
+    alvo = c && c !== origem && c.dataset.dia != null ? c : null;
+    if (alvo) alvo.classList.add('alvo');
+  };
+  const fim = (ev) => {
+    el.removeEventListener('pointermove', mover); el.removeEventListener('pointerup', fim); el.removeEventListener('pointercancel', fim);
+    if (!moveu) return;
+    el.dataset.suppressClick = '1';
+    el.classList.remove('arrastando'); el.style.transform = '';
+    if (alvo) alvo.classList.remove('alvo');
+    if (!alvo || ev.type === 'pointercancel') { setTimeout(() => { el.dataset.suppressClick = '0'; }, 0); return; }
+    const plan = loadPlan(), wk = weekKey(anchorDate), dia = parseInt(alvo.dataset.dia);
+    plan[wk] = (plan[wk] || []).map(b => b.id !== el.dataset.blocoId ? b : { ...b, dia, data: b.data ? blocoDataReal(wk, { dia }) : undefined, auto: false });
+    savePlan(plan);
+    render();
+  };
+  el.addEventListener('pointermove', mover); el.addEventListener('pointerup', fim); el.addEventListener('pointercancel', fim);
 }
 
 let dragState = null;
@@ -3133,7 +3223,7 @@ function confirmarTransferencia() {
       plan[targetWk].push(tirarHorario({
         id: uid(), tipo: 'estudo', discId: orig.discId, matNome: orig.matNome || null,
         conteudo: orig.conteudo || '', conteudoId: orig.conteudoId || null, topicoId: orig.topicoId || null,
-        dia: targetDia, feito: false, auto: false, transferidoDe: orig.id, transferidoDeData: blocoDataReal(s.wk, orig)
+        dia: targetDia, feito: false, auto: false, inicio: orig.inicio || undefined, transferidoDe: orig.id, transferidoDeData: blocoDataReal(s.wk, orig)
       }, s.faltaMin));
       transferidos++;
       plan[s.wk] = plan[s.wk].map(b => b.id === orig.id ? { ...b, transferidoPara: targetWk + '#' + targetDia, transferidoEm: new Date().toISOString() } : b);
@@ -3158,6 +3248,7 @@ function confirmarTransferencia() {
       fim: toHHMMmin(fim),
       feito: false,
       auto: false,
+      inicio: orig.inicio || undefined,
       transferidoDe: orig.id,
       transferidoDeData: blocoDataReal(s.wk, orig)
     });
@@ -3225,7 +3316,9 @@ function render() {
     ? ` · ${revBlocos.length} revisão${revBlocos.length!==1?'ões':''} agendada${revBlocos.length!==1?'s':''}`
     : '';
   document.getElementById('statSessSub').textContent = `${nFeitas} feitas · ${fmtMinTransfer(feitoMin)} estudados${revInfo}`;
-  const metaSemana = calcTot * fatorFolga(wk, toISODate(wkEnd));   // semana com folga: meta proporcional
+  // Semana com folga, ou com matéria que só começa no meio dela: meta proporcional.
+  const itens = resumoSugestoes(discList, wk, plan, diasLivresCount);
+  const metaSemana = itens.reduce((s, i) => s + i.meta, 0);
   const metaMin = Math.round(metaSemana * 60);
   document.getElementById('statMeta').innerHTML = `${Math.floor(metaMin / 60)}<sup>h${String(metaMin % 60).padStart(2,'0')}m</sup>`;
   document.getElementById('statMetaSub').textContent = diasLivresCount === 0
@@ -3256,14 +3349,14 @@ function render() {
   }
 
   // Card principal: Gerar sugestão (modo geral: várias matérias · modo individual: uma matéria)
-  const itens = resumoSugestoes(discList, wk, plan, diasLivresCount);
   const urgs = itens.filter(i => i.urgente && i.falta > 0.1).length;
   const periodo = loadPeriodo();
   const dispAtual = loadDisp();
   const periodoTotal = periodoHorasTotal(periodo, dispAtual);
   const excl = loadExcl();
   const ativasParaPeriodo = planModoAtivas(discList, excl);
-  const totalMetasPeriodo = ativasParaPeriodo.reduce((s,d) => s + targetHoras(d, diasLivresCount), 0) * fatorFolga(periodo.ini, periodo.fim);
+  const desdePeriodo = primeirosInicios(ativasParaPeriodo);
+  const totalMetasPeriodo = ativasParaPeriodo.reduce((s,d) => s + targetHoras(d, diasLivresCount) * fatorInicio(desdePeriodo[d.id], periodo.ini, periodo.fim), 0) * fatorFolga(periodo.ini, periodo.fim);
   const excedePeriodo = periodoTotal > 0 && totalMetasPeriodo > periodoTotal + 0.05;
 
   // Resolve o modo escolhido e mantém a matéria efetiva sincronizada no storage.
@@ -3294,7 +3387,7 @@ function render() {
   if (modoIndividual && discSel) {
     const item = itens.find(i => i.disc.id === discSel.id) || { falta: 0, meta: 0, urgente: false };
     metaBatida = item.falta < 0.1;
-    blocosParaLimpar = (plan[wk] || []).filter(b => b.tipo === 'estudo' && b.discId === discSel.id).length;
+    blocosParaLimpar = (plan[wk] || []).filter(b => b.tipo === 'estudo' && b.discId === discSel.id && !(INICIOS && INICIOS.solto(b))).length;
     cardH3 = `Planejar <i>${escH(discSel.nome || 'a matéria')}</i>`;
     cardHelp = 'Gera blocos só para esta matéria, encaixando-os ao redor das aulas, da rotina fixa e dos blocos que já existem no calendário (inclusive de outras matérias). As demais matérias permanecem intactas.';
     statusLine = metaBatida
@@ -3317,7 +3410,7 @@ function render() {
   } else {
     const faltaTot = itens.reduce((s,i) => s + i.falta, 0);
     metaBatida = faltaTot < 0.1;
-    blocosParaLimpar = (plan[wk] || []).filter(b => b.tipo === 'estudo').length;
+    blocosParaLimpar = (plan[wk] || []).filter(b => b.tipo === 'estudo' && !(INICIOS && INICIOS.solto(b))).length;
     cardH3 = 'Gerar <i>sugestão</i> de estudo';
     cardHelp = 'Distribui blocos no período respeitando prioridade (alta → manhã, baixa → noite), meta semanal, limite diário, horários já ocupados e a sua rotina fixa (almoço, jantar e academia). Matérias com dias fixos são espalhadas entre esses dias, aproveitando o tempo livre de cada um antes de concentrar a carga em um só. Se as metas excederem a disponibilidade do período, a distribuição é feita proporcionalmente, com peso maior para prioridades altas.';
     statusLine = metaBatida
@@ -3327,7 +3420,7 @@ function render() {
       ? `<div class="g-status" style="color:#FF8A8A">⚠ Metas (${totalMetasPeriodo.toFixed(1)}h) ultrapassam ${(totalMetasPeriodo - periodoTotal).toFixed(1)}h a disponibilidade do período (${periodoTotal.toFixed(1)}h). A sugestão será proporcional, priorizando matérias de maior prioridade.</div>`
       : '';
     limparLbl = '✕ Limpar semana';
-    limparTitle = 'Remove todos os blocos de estudo desta semana pra você modificar manualmente';
+    limparTitle = 'Remove todos os blocos de estudo desta semana pra você modificar manualmente (os inícios agendados ficam)';
     gerarDisabled = diasLivresCount === 0;
   }
 
@@ -3350,6 +3443,7 @@ function render() {
     <div class="g-acts">
       <button class="manual-btn" onclick="abrirManual()" title="Adicionar uma matéria ao planejamento: com horário (início e término) ou sem horário (só o dia)">+ Sessão manual</button>
       ${FOLGAS ? '<button class="manual-btn" onclick="abrirFolga()" title="Marcar um dia de folga ou um período de férias: o que estava planejado é adiado e o site fica fechado nesses dias">☀️ Folga ou férias</button>' : ''}
+      ${INICIOS ? '<button class="manual-btn" onclick="abrirInicios()" title="Dar a data de início de cada conteúdo ou subtema das suas matérias">📅 Início dos assuntos</button>' : ''}
       <button class="limpar-btn" onclick="limparSemana()" ${blocosParaLimpar===0?'disabled':''} title="${escH(limparTitle)}">${limparLbl}</button>
       <button class="gerar-btn" onclick="gerarAuto()" ${gerarDisabled?'disabled':''}>${metaBatida ? '↻ Regenerar' : '✦ Gerar sugestão'}</button>
     </div>

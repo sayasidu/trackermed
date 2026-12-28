@@ -5,8 +5,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=13">
-<script src="theme.js?v=22"></script>
-<script src="folgas.js?v=1"></script>
+<script src="theme.js?v=23"></script>
+<script src="folgas.js?v=2"></script>
+<script src="inicios.js?v=1"></script>
 <style>
 .disc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px; }
 .disc-card { background: var(--card); border: 1px solid var(--line); padding: 22px; display: flex; flex-direction: column; gap: 10px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); position: relative; cursor: pointer; }
@@ -100,6 +101,8 @@
 .disc-card .cont-line b { color: var(--cobalt); font-weight: 600; font-variant-numeric: tabular-nums; }
 /* Progresso do conteúdo (materiais de estudo) no card */
 .disc-card .mat-box { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 12px; }
+.disc-card .conteudos-box .mat-head { margin-bottom: 6px; }
+.disc-card .cont-line b.atrasado { color: var(--rose); }
 .disc-card .mat-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .disc-card .mat-head span { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
 .disc-card .mat-add-btn { background: transparent; border: 1px dashed var(--cobalt); color: var(--cobalt); padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit; border-radius: 6px; }
@@ -632,11 +635,18 @@ function abrirDel(id) {
 }
 document.getElementById('btnDelConfirm').addEventListener('click', () => {
   if (!pendingDelId) return;
+  const antiga = load().find(x => x.id === pendingDelId);
   save(load().filter(x => x.id !== pendingDelId));
+  const sairam = INICIOS ? INICIOS.acompanhar(antiga, null) : 0;
   fecharDel();
   render();
-  toast('Disciplina apagada.');
+  toast('Disciplina apagada.' + iniciosSairam(sairam));
 });
+
+// Início agendado de cada conteúdo e subtema (inicios.js): a data mora na sessão
+// do Planejamento, então mudar o cadastro mexe lá também.
+const INICIOS = window.TrackerMedInicios || null;
+function iniciosSairam(n) { return !n ? '' : n === 1 ? ' O início agendado do que saiu também saiu do Planejamento.' : ` Os ${n} inícios agendados do que saiu também saíram do Planejamento.`; }
 
 function salvar() {
   const horarioFixo = document.getElementById('dHorFixo').value === 'sim';
@@ -694,11 +704,12 @@ function salvar() {
   if (editingId) list = list.map(x => x.id === editingId ? disc : x);
   else list.push(disc);
   save(list);
+  const sairam = INICIOS && antigo ? INICIOS.acompanhar(antigo, disc) : 0;
   fechar();
   render();
   if (marcada && !eraConcluida) toast(`“${nome}” concluída 🎓 — saiu das metas e das sugestões do planejamento; conteúdos, provas e histórico ficam guardados.`, { tipo: 'ok' });
   else if (!marcada && eraConcluida) toast(`“${nome}” reaberta — voltou pra lista em andamento.`, { tipo: 'ok' });
-  else toast(editingId ? 'Disciplina atualizada.' : `“${nome}” criada.`, { tipo: 'ok' });
+  else toast(editingId ? 'Disciplina atualizada.' + iniciosSairam(sairam) : `“${nome}” criada.`, { tipo: 'ok' });
 }
 
 function apagar() {
@@ -812,7 +823,7 @@ function reabrirDisc(id) {
   toast(`“${novo.nome}” reaberta — voltou a ficar ${rot}.`, { tipo: 'ok' });
 }
 
-function cardHTML(d, minutos) {
+function cardHTML(d, minutos, inicios) {
   const conc = ehConcluida(d);
   const cor = d.cor || corPadrao(d.nome);
   const contList = d.conteudos || [];
@@ -861,7 +872,9 @@ function cardHTML(d, minutos) {
   }).join('') || `<div style="color:var(--muted);font-size:12px;font-style:italic">${semFixo?'Sem horário fixo de aula':'Sem aulas cadastradas'}</div>`;
   const conteudos = contList.slice(0,3).map(c => {
     const n = (c.topicos||[]).length;
-    return `<div class="cont-line"><span>${esc(c.nome)}</span><b>${n} tópico${n!==1?'s':''}</b></div>`;
+    // Com início agendado (ou já começado), a data entra no lugar da contagem.
+    const r = inicios ? INICIOS.resumo(d, c, inicios) : null;
+    return `<div class="cont-line"><span>${esc(c.nome)}</span><b${r && r.atrasado ? ' class="atrasado"' : ''} title="${n} tópico${n!==1?'s':''}">${r ? esc(r.txt) : `${n} tópico${n!==1?'s':''}`}</b></div>`;
   }).join('') + (contList.length > 3 ? `<div class="cont-line" style="color:var(--muted)"><span>+${contList.length-3} conteúdo${contList.length-3!==1?'s':''}…</span></div>` : '');
   const provasOrdenadas = (d.provas||[]).slice().sort((a,b) => {
     const da = diasAte(a.data), db = diasAte(b.data);
@@ -882,7 +895,7 @@ function cardHTML(d, minutos) {
 
   return `<div class="disc-card${ehTrancada(d) ? ' is-trancada' : ''}" data-id="${esc(d.id)}" data-action="edit">${head}
       <div class="aulas">${aulas}</div>
-      ${conteudos ? `<div class="conteudos-box">${conteudos}</div>` : ''}
+      ${conteudos ? `<div class="conteudos-box">${INICIOS && !ehTrancada(d) ? `<div class="mat-head"><span>Conteúdos</span><button type="button" class="mat-add-btn" data-action="inicios" data-id="${esc(d.id)}" title="Dar a data de início de cada conteúdo ou subtema">📅 quando começar</button></div>` : ''}${conteudos}</div>` : ''}
       ${matBoxHTML(d)}
       <div>
         <div class="meta-h">${(d.metaHorasSemana||0).toFixed(1)}h <span>meta semanal</span>${minutos > 0 ? ` <span class="dc-estudado">· ${fmtHoras(minutos)} já estudadas</span>` : ''}</div>
@@ -939,8 +952,8 @@ function render() {
     <div class="tm-toolbar-info">${dica}</div>
   </div>`;
 
-  const mins = minutosPorDisciplina();
-  const grid = arr => `<div class="disc-grid">${arr.map(d => cardHTML(d, mins[d.id] || 0)).join('')}</div>`;
+  const mins = minutosPorDisciplina(), inicios = INICIOS ? INICIOS.situacao() : null;
+  const grid = arr => `<div class="disc-grid">${arr.map(d => cardHTML(d, mins[d.id] || 0, inicios)).join('')}</div>`;
   const secAnd = andOrd.length ? grid(andOrd)
     : `<div class="tm-vazio"><b>Nenhuma disciplina em andamento.</b><br>Cadastre uma nova ou reabra uma concluída.</div>`;
   const secConc = concOrd.length ? grid(concOrd)
@@ -963,6 +976,7 @@ document.getElementById('listaContainer').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
   const action = btn.dataset.action;
+  if (action === 'inicios') { e.stopPropagation(); INICIOS.abrir(btn.dataset.id, { aoFechar: render }); return; }
   if (action === 'mat-add') { e.stopPropagation(); abrirMaterialNovo(btn.dataset.id); return; }
   if (action === 'mat-open') { e.stopPropagation(); abrirMaterialEdit(btn.dataset.mid); return; }
   const id = btn.dataset.id;

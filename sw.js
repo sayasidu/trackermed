@@ -4,7 +4,7 @@
  * pro cache sem conexão; fontes do Google ficam em cache de runtime após o
  * primeiro uso. Ao publicar mudanças, subir a versão abaixo troca o cache.
  */
-const VERSION = 'trackermed-v30';
+const VERSION = 'trackermed-v31';
 const CORE = [
   './',
   'index.html',
@@ -23,7 +23,7 @@ const CORE = [
   // aqui garante o offline logo após uma atualização — ao subir o N nas páginas,
   // subir aqui também.
   'app.css?v=13',
-  'theme.js?v=22',
+  'theme.js?v=23',
   // Motor de simulados/provas/diagnóstico e o painel "Simulados e provas"
   // (simulados.html, plannerstudy.html, historico.html, revisoes.html e dashboard.html). Pedido
   // com ?v=N pelas páginas — ao mexer nele, subir o N em todas e aqui.
@@ -32,10 +32,13 @@ const CORE = [
   // Folgas e férias: adiamento do planejamento e a tela "fechado para descanso"
   // (todas as páginas, app.html incluso). Mesma regra do ?v=N.
   'folgas.js',
-  'folgas.js?v=1',
+  'folgas.js?v=2',
   // Tela "Dividir em etapas" (historico.html e plannerstudy.html). Mesma regra.
   'etapas.js',
   'etapas.js?v=3',
+  // "Quando começar cada assunto" (disciplinas.html e plannerstudy.html). Mesma regra.
+  'inicios.js',
+  'inicios.js?v=1',
   // Motor das sessões de revisão (registrar/editar sem cronômetro), usado por
   // revisoes.html e historico.html. Mesma regra do ?v=N.
   'revisoes.js',

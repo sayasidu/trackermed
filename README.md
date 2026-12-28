@@ -394,6 +394,41 @@ adiado ganha `adiadoDe` (a data original), que a grade mostra como "era 31/12".
 `varrer()` roda pouco depois de abrir o site e recolhe o que cair numa folga por
 outro caminho (um aparelho com a versão antiga, por exemplo).
 
+## Quando começar cada assunto — datas de início agendadas (`inicios.js`)
+
+O aluno dá uma data de início a um conteúdo inteiro ou a cada subtema (tópico),
+e ela já fica no Planejamento. A janela abre por "📅 quando começar", no cartão
+da matéria em Disciplinas, ou por "📅 Início dos assuntos", no Planejamento, e
+mostra "Sua sequência": o que tem data em todas as matérias, em ordem.
+
+**No dia.** Se a matéria tem uma sessão ainda sem conteúdo, o início entra nela;
+senão, aparece "sem horário" e sem meta de tempo. A grade e os Afazeres mostram
+a etiqueta "começa". Um conteúdo começa na data mais cedo entre a dele e as dos
+subtemas; se caem no mesmo dia, aparece uma vez só (o subtema). Dá pra agendar
+até dois anos à frente.
+
+**Mudar.** Trocar a data na janela ou mover a sessão no Planejamento dá no mesmo.
+Ao mudar uma data, a janela oferece "Mover junto": as próximas da mesma matéria
+andam os mesmos dias. Tirar a data tira o início; a sessão que o recebeu volta a
+ficar sem conteúdo. Se o dia passa sem estudo, a data fica em vermelho até o
+aluno escolher outra ("começar hoje" ou um dia); nada muda sozinho.
+
+**Com o resto do site.**
+
+| O quê | O que acontece com os inícios |
+|---|---|
+| Gerar sugestão | não apaga nem repete; o início ganha o horário da sessão gerada no dia dele. Matéria com todos os conteúdos no futuro só entra a partir do primeiro início, e a meta da semana acompanha. |
+| Limpar semana, recarregar | ficam; a sessão sugerida em volta sai. |
+| Folga e férias | vão pra depois da volta, na mesma ordem; os seguintes andam se seriam ultrapassados (aparece na prévia). Dia de folga é recusado como data. |
+| Disciplinas | renomear leva o nome novo pra sessão; apagar o conteúdo ou o tópico tira o início pendente. |
+
+**Dados.** Não existe outra data guardada: o início É uma sessão de
+`trackermed.plan.v1` com `inicio: true` e `conteudoId`/`topicoId`. `inicioNela`
+(`'auto'` ou `'manual'`) marca o que entrou numa sessão que já existia e diz o
+que ela era antes. Sincroniza como qualquer sessão. Se dois aparelhos sem
+internet derem datas diferentes ao mesmo assunto, vale a mais cedo, e a sobra sai
+na próxima vez que a data for mudada.
+
 ## Simulados, provas e simulado diagnóstico
 
 Tudo o que é "treino por questões" mora num lugar só — a chave
