@@ -938,6 +938,7 @@
     // (o que passou do planejado não aumenta o planejado).
     if ((b.etapaDe || b.dividida) && b.minutos != null) return Math.max(0, Math.round(matNum0(b.minutos)));
     if (matNum0(b.minutos) > 0) return Math.round(matNum0(b.minutos));
+    if (b.semHorario) return 0;   // sem horário e sem meta de tempo
     var mi = matHHMMtoMin(b.ini), mf = matHHMMtoMin(b.fim);
     if (!isNaN(mi) && !isNaN(mf)) return Math.max(0, Math.round(mf - mi));
     return 0;
@@ -1501,9 +1502,41 @@
     var h = Math.floor(min / 60), m = min % 60;
     return h > 0 ? h + 'h' + agPad(m) : m + 'min';
   }
+  // ---- Sessão sem horário -------------------------------------------------
+  // Matéria marcada num dia sem início nem término: `semHorario: true` com
+  // `horaEstimada: true` (o resto do site já mostra "sem horário" pra isso) e
+  // ini = fim = '00:00', só um marcador que não ocupa a grade e não quebra uma
+  // versão antiga do site aberta em outro aparelho. `minutos` é a meta de tempo:
+  // 0 = sem meta, é só a intenção de estudar a matéria no dia, e qualquer estudo
+  // registrado nela conta como feito. Com meta, conta como uma sessão comum.
+  // Registrada com o horário digitado, perde o `horaEstimada` e passa a aparecer
+  // na grade, no horário em que foi feita; o previsto guarda `semHorario`.
+  var AG_SH_HORA = '00:00';
+  function agSemHorario(b) { return !!(b && b.semHorario); }
+  function agSemMeta(b) { return agSemHorario(b) && !(parseInt(b.minutos, 10) > 0); }
+  // Vai na faixa "sem horário" do dia (sem horário marcado nem registrado).
+  function agNaFaixa(b) { return agSemHorario(b) && !!b.horaEstimada; }
+  // Tira o horário de um bloco (muta e devolve): `meta` em minutos, 0 = sem meta.
+  function agTirarHorario(b, meta) {
+    b.semHorario = true; b.horaEstimada = true;
+    b.ini = AG_SH_HORA; b.fim = AG_SH_HORA;
+    b.minutos = Math.max(0, Math.round(Number(meta) || 0));
+    delete b.horarioManual;
+    return b;
+  }
+  // Dá um horário a um bloco sem horário (muta e devolve): o tempo planejado
+  // passa a ser o do horário.
+  function agPorHorario(b, ini, fim) {
+    var era = agSemHorario(b);
+    delete b.semHorario; delete b.horaEstimada;
+    b.ini = ini; b.fim = fim;
+    if (era && !(b.etapaDe || b.dividida) && !b.feito && !(Number(b.minutosFeitos) > 0)) delete b.minutos;
+    return b;
+  }
   function agPlanejado(b) {
     var m = parseInt(b && b.minutos, 10);
     if (m > 0 || (m === 0 && (b.etapaDe || b.dividida))) return m;
+    if (agSemHorario(b)) return 0;
     var a = agMin(b && b.ini), z = agMin(b && b.fim);
     return (isFinite(a) && isFinite(z) && z > a) ? z - a : 0;
   }
@@ -1561,7 +1594,7 @@
     return {
       data: agDataBloco(wk, b), ini: b.horaEstimada ? '' : (b.ini || ''), fim: b.horaEstimada ? '' : (b.fim || ''),
       minutos: b.etapaDe ? agDur(b) : agPlanejado(b), conteudo: b.conteudo || '', conteudoId: b.conteudoId || null, topicoId: b.topicoId || null,
-      discId: b.discId || null, matNome: b.matNome || null
+      discId: b.discId || null, matNome: b.matNome || null, semHorario: agSemHorario(b)
     };
   }
   // Guarda o previsto na primeira vez que a sessão planejada recebe tempo ou é
@@ -1573,7 +1606,7 @@
     if (!agPlanejada(b) || (b.previsto && b.previsto.data)) return b;
     if (!forcar && (b.feito || agFeitoMin(b) > 0)) return b;
     var p = agPrevistoDe(wk, b), out = { data: p.data, minutos: p.minutos };
-    ['ini', 'fim', 'conteudo', 'conteudoId', 'topicoId', 'discId', 'matNome'].forEach(function (k) { if (p[k]) out[k] = p[k]; });
+    ['ini', 'fim', 'conteudo', 'conteudoId', 'topicoId', 'discId', 'matNome', 'semHorario'].forEach(function (k) { if (p[k]) out[k] = p[k]; });
     if (out.data) b.previsto = out;
     return b;
   }
@@ -1981,7 +2014,7 @@
       var b = x.b;
       if (agPlanejada(b)) {
         if (x.prev !== D) return;
-        var gr = grupo(x), ini = agMin(agPrevistoDe(x.wk, b).ini);
+        var pv = agPrevistoDe(x.wk, b), gr = grupo(x), ini = pv.semHorario ? -1 : agMin(pv.ini);
         gr.est.push(x);
         if (isFinite(ini)) gr.cedo = Math.min(gr.cedo, ini);
       } else if (b.tipo === 'estudo') {
@@ -2042,18 +2075,22 @@
       bi.aberto = !bi.feito && !bi.transferido;
       bi.faltaMin = bi.aberto && bi.prev ? Math.max(0, (bi.prev.minutos || 0) - bi.feitoMin) : 0;
     }
+    // Sem horário e sem meta: não tem "quanto falta"; aberta enquanto não for registrada.
+    bi.semHorario = !!(bi.prev && bi.prev.semHorario);
+    bi.semMeta = bi.semHorario && !(bi.prev.minutos > 0) && !s;
     return bi;
   }
   function agItemEstudo(gr, D, ctx) {
+    var hora = function (bi) { return bi.prev.semHorario ? -1 : (agMin(bi.prev.ini) || 0); };
     var blocos = gr.est.map(function (x) { return agBlocoInfo(x, ctx); })
-      .sort(function (a, b) { return (agMin(a.prev.ini) || 0) - (agMin(b.prev.ini) || 0); });
+      .sort(function (a, b) { return hora(a) - hora(b); });
     // Sessão dividida: as etapas do dia dela somam no realizado, mas o previsto
     // é só o plano original. A que foi pra outro dia conta lá (com o tempo
     // dela), e aqui aparece como parte da sessão.
-    var previstoMin = 0, feitoMin = 0, abertos = 0, feitos = 0, adiados = 0, feitoOutroDia = 0, sessoes = [], nSessoes = 0;
+    var previstoMin = 0, feitoMin = 0, abertos = 0, feitos = 0, adiados = 0, feitoOutroDia = 0, sessoes = [], nSessoes = 0, semMetaN = 0;
     blocos.forEach(function (bi) {
       var s = bi.sessao, dela = !!s && !bi.raiz && s.data === D;
-      if (!dela) { previstoMin += bi.prev.minutos || 0; nSessoes++; }
+      if (!dela) { previstoMin += bi.prev.minutos || 0; nSessoes++; if (bi.semMeta) semMetaN++; }
       feitoMin += bi.feitoMin;
       if (bi.aberto) abertos++; else if (bi.feito && !bi.b.semEtapa) feitos++;
       if (s && bi.raiz) {
@@ -2070,7 +2107,7 @@
     var extrasMin = gr.extras.reduce(function (s, x) { return s + agFeitoMin(x.b); }, 0);
     return { id: agIdDe(D, 'e', gr.key), auto: true, tipo: 'estudo', data: D, key: gr.key, discId: gr.discId, matNome: gr.matNome, nome: gr.nome,
              texto: 'Estudo de ' + gr.nome, estado: estado, feito: estado === 'feito', previstoMin: previstoMin, feitoMin: feitoMin,
-             feitoOutroDiaMin: feitoOutroDia, sessoes: sessoes, nSessoes: nSessoes, aberto: abertos > 0, livre: false, blocos: blocos, extras: gr.extras.map(function (x) { return agBlocoInfo(x, ctx); }), extrasMin: extrasMin };
+             feitoOutroDiaMin: feitoOutroDia, sessoes: sessoes, nSessoes: nSessoes, semMetaN: semMetaN, aberto: abertos > 0, livre: false, blocos: blocos, extras: gr.extras.map(function (x) { return agBlocoInfo(x, ctx); }), extrasMin: extrasMin };
   }
   function agItemRevisao(gr, D, ctx) {
     var livre = !gr.prog.length;
@@ -2101,7 +2138,7 @@
       var dk = agMaisDias(D, -i);
       agDoDia(dk, ctx).forEach(function (it) {
         if (it.feito || it.estado === 'transferido' || it.livre) return;
-        if (it.tipo === 'estudo' && !it.blocos.some(function (bi) { return bi.aberto && !ctx.pendDisp[bi.id] && bi.faltaMin > 0; })) return;
+        if (it.tipo === 'estudo' && !it.blocos.some(function (bi) { return bi.aberto && !ctx.pendDisp[bi.id] && (bi.faltaMin > 0 || bi.semMeta); })) return;
         out.push(it);
       });
     }
@@ -2115,13 +2152,14 @@
     return null;
   }
   function agResumoDia(itens) {
-    var prev = 0, feito = 0, n = 0, f = 0;
+    var prev = 0, feito = 0, n = 0, f = 0, sm = 0;
     itens.forEach(function (it) {
       prev += it.previstoMin || 0;
       feito += (it.feitoMin || 0) + (it.extrasMin || 0);
+      sm += it.semMetaN || 0;
       n++; if (it.feito) f++;
     });
-    return { previstoMin: prev, feitoMin: feito, total: n, feitos: f };
+    return { previstoMin: prev, feitoMin: feito, total: n, feitos: f, semMeta: sm };
   }
 
   // Traz pra outro dia (normalmente hoje) o que faltou das sessões abertas de
@@ -2142,7 +2180,7 @@
     var fimMax = -1;
     Object.keys(plan).forEach(function (wk) {
       (plan[wk] || []).forEach(function (b) {
-        if (!b || agDataBloco(wk, b) !== destino) return;
+        if (!b || agNaFaixa(b) || agDataBloco(wk, b) !== destino) return;
         var f = agMin(b.fim);
         if (isFinite(f)) fimMax = Math.max(fimMax, f);
       });
@@ -2164,6 +2202,17 @@
       plan[wk] = (plan[wk] || []).map(function (b) {
         if (!b || !ids[b.id]) return b;
         var falta = agPlanejado(b) - agFeitoMin(b);
+        // Sem horário continua sem horário no dia de destino, com o que falta da
+        // meta (ou sem meta) e sem empurrar o horário das outras.
+        if (agSemHorario(b) && (falta > 0 || agSemMeta(b))) {
+          novos.push(agTirarHorario({
+            id: agUid(), tipo: 'estudo', discId: b.discId || null, matNome: b.matNome || null,
+            conteudo: b.conteudo || '', conteudoId: b.conteudoId || null, topicoId: b.topicoId || null,
+            dia: dia, feito: false, auto: false, transferidoDe: b.id, transferidoDeData: agDataBloco(wk, b)
+          }, Math.max(0, falta)));
+          n++;
+          return Object.assign({}, b, { transferidoPara: wkT + '#' + dia, transferidoEm: agora });
+        }
         if (falta <= 0) return b;
         var dur = Math.max(30, Math.round(falta / 30) * 30);
         var ini = Math.min(cursor, 24 * 60 - dur);
@@ -2333,6 +2382,14 @@
     barraHTML: agBarraEtapas,
     AG_TOL: AG_TOL,
     duracao: agDur,
+    planejado: agPlanejado,
+    // sessão sem horário (ver "Sessão sem horário")
+    SH_HORA: AG_SH_HORA,
+    semHorario: agSemHorario,
+    semMeta: agSemMeta,
+    naFaixa: agNaFaixa,
+    tirarHorario: agTirarHorario,
+    porHorario: agPorHorario,
     parteDaSessao: function (b) { return !!(b && (b.etapaDe || b.dividida)); }
   };
 
@@ -2820,9 +2877,12 @@
       // Etapa do dia da própria sessão não é outra sessão: o previsto é o do plano.
       var proprias = it.blocos.filter(function (bi) { return !bi.sessao || bi.raiz || bi.sessao.data !== it.data; });
       var prev = proprias.map(function (bi) { return bi.prev; });
-      var p = ['Previsto: <b>' + agFmtMin(it.previstoMin) + '</b>'];
-      var hor = prev.filter(function (x) { return x.ini && x.fim; }).map(function (x) { return x.ini + '–' + x.fim; });
+      var semH = prev.filter(function (x) { return x.semHorario; }).length;
+      var p = [it.previstoMin > 0 || !semH ? 'Previsto: <b>' + agFmtMin(it.previstoMin) + '</b>' : 'Previsto: <b>sem horário</b>'];
+      var hor = prev.filter(function (x) { return x.ini && x.fim && !x.semHorario; }).map(function (x) { return x.ini + '–' + x.fim; });
       if (hor.length) p.push(escTxt(hor.join(', ')));
+      if (semH && (it.previstoMin > 0 || hor.length)) p.push(semH === prev.length ? 'sem horário' : (semH === 1 ? '1 sem horário' : semH + ' sem horário'));
+      if (it.semMetaN) p.push(it.previstoMin > 0 ? '+ ' + it.semMetaN + ' sem meta' : 'sem meta de tempo');
       var contsPrev = agUniq(prev.map(function (x) { return x.conteudo; }));
       if (contsPrev.length) p.push(escTxt(contsPrev.join(', ')));
       if (proprias.length > 1) p.push(proprias.length + ' sessões');
@@ -2935,8 +2995,9 @@
     var p = agPlanejada(b) ? agPrevistoDe(x.wk, b) : null;
     var ini = p ? p.ini : (b.horaEstimada ? '' : b.ini), fim = p ? p.fim : (b.horaEstimada ? '' : b.fim);
     var nome = agNome(b, ctx.ix);
-    var tit = comDia ? tarFmtDia(d) + ' · ' + nome + (rev ? ' (revisão)' : '') + (ini && fim ? ' · ' + ini + '–' + fim : '')
-                     : (rev ? 'Revisão de ' : 'Estudo de ') + nome + (ini && fim ? ' · ' + ini + '–' + fim : '');
+    var hTxt = ini && fim && !(p && p.semHorario) ? ' · ' + ini + '–' + fim : (p && p.semHorario ? ' · sem horário' : '');
+    var tit = comDia ? tarFmtDia(d) + ' · ' + nome + (rev ? ' (revisão)' : '') + hTxt
+                     : (rev ? 'Revisão de ' : 'Estudo de ') + nome + hTxt;
     var sub = [];
     if (agProgramada(b) && b.revisaoOrdem) sub.push(escTxt('revisão programada ' + b.revisaoOrdem + '/' + (b.revisaoTotal || '?') + (b.revisaoOffset ? ' (' + b.revisaoOffset + ')' : '')));
     var cont = b.conteudo || (p && p.conteudo) || '';
@@ -3027,6 +3088,7 @@
     var dir;
     if (it.estado === 'transferido') dir = '⇢<small>' + (div ? 'outro dia' : 'transferido') + '</small>';
     else if (pct != null) dir = pct + '%<small>do previsto</small>';
+    else if (it.semMetaN) dir = it.feito || total > 0 ? (it.feito ? '✓' : agFmtMin(total)) + '<small>' + (it.feito ? agFmtMin(total) + ' estudadas' : 'até agora') + '</small>' : '—<small>sem meta de tempo</small>';
     else dir = (it.feito ? '✓' : '—') + '<small>sem tempo previsto</small>';
     var cls = 'tm-todo-item tm-auto' + (it.tipo === 'revisao' ? ' rev' : '') + (it.feito ? ' done' : '') + (it.estado === 'parcial' ? ' parcial' : '') + (it.estado === 'transferido' ? ' transf' : '') + (pendente ? ' late' : '');
     var bloq = futuro || it.estado === 'transferido';
@@ -3058,7 +3120,7 @@
     if (itens.length) {
       var rs = agResumoDia(itens);
       h += '<div class="tm-auto-sec"><span>Do planejamento</span><span class="tot">'
-        + (rs.previstoMin > 0 ? 'previsto <b>' + agFmtMin(rs.previstoMin) + '</b> · ' : '')
+        + (rs.previstoMin > 0 ? 'previsto <b>' + agFmtMin(rs.previstoMin) + '</b>' + (rs.semMeta ? ' + ' + rs.semMeta + ' sem meta' : '') + ' · ' : (rs.semMeta ? rs.semMeta + ' sem meta de tempo · ' : ''))
         + 'feito <b>' + agFmtMin(rs.feitoMin) + '</b> · ' + rs.feitos + ' de ' + rs.total + ' ' + (rs.total === 1 ? 'concluído' : 'concluídos') + '</span></div>';
       h += '<ul class="tm-todo-list tm-auto-list">' + itens.map(function (it) { return agItemHTML(it, ctx, false, ninho[it.id]); }).join('') + '</ul>';
     }

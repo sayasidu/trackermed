@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
-<script src="theme.js?v=17"></script>
+<script src="theme.js?v=18"></script>
 <script src="simulados.js?v=4"></script>
 <script src="etapas.js?v=1"></script>
 <style>
@@ -76,6 +76,30 @@
 .grade-head .gh-cell.hoje .gh-dia::after { content: 'HOJE'; background: var(--acid); color: var(--ink); font-size: 9px; padding: 2px 6px; letter-spacing: 0.1em; font-weight: 700; }
 .grade-head .gh-cell.hoje .gh-num { color: var(--paper); }
 .grade-body { display: grid; grid-template-columns: 60px repeat(7, minmax(0, 1fr)); position: relative; }
+/* Faixa "sem horário": matérias marcadas no dia sem início nem término. */
+.grade-sh { display: grid; grid-template-columns: 60px repeat(7, minmax(0, 1fr)); border-bottom: 1px solid #E0E0E0; background: #FCFAFB; }
+.grade-sh .sh-lbl { display: flex; align-items: center; justify-content: center; padding: 6px 2px; border-right: 1px solid #E0E0E0; font-size: 9.5px; letter-spacing: .08em; color: #7D6B77; font-weight: 700; line-height: 1.15; text-align: center; }
+.grade-sh .sh-cel { padding: 6px 5px; border-right: 1px solid #F1F1F1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.grade-sh .sh-cel:last-child { border-right: none; }
+.grade-sh .sh-cel.hoje { background: #FFF5F8; }
+.sh-chip { display: block; width: 100%; min-width: 0; text-align: left; font-family: inherit; cursor: pointer; border: none; border-left: 3px solid var(--sh-cor, #C2255C); background: var(--sh-bg, rgba(194,37,92,.12)); border-radius: 4px; padding: 4px 6px; transition: filter .12s, box-shadow .12s; }
+.sh-chip:hover { filter: brightness(.97); box-shadow: 0 2px 6px rgba(60,64,67,.16); }
+.sh-chip:focus-visible, .sh-add:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 1px; }
+.sh-chip .sh-n { display: block; font-size: 11px; font-weight: 700; line-height: 1.2; color: var(--sh-tx, #9C1B4C); overflow-wrap: anywhere; }
+.sh-chip .sh-m { display: block; font-size: 10px; font-weight: 600; color: #7D6B77; margin-top: 1px; }
+.sh-chip.feito { --sh-cor: #43A047; --sh-bg: #E8F5E9; --sh-tx: #2E7D32; }
+.sh-chip.feito .sh-n { text-decoration: line-through; }
+.sh-chip.feito .sh-m { color: #2E7D32; font-weight: 700; }
+.sh-add { display: block; width: 100%; border: 1px dashed #E3C9D1; background: transparent; color: #B07A8E; border-radius: 4px; font: 600 10.5px 'Inter Tight', Inter, sans-serif; padding: 3px 0; cursor: pointer; }
+.sh-add.mini { padding: 1px 0; }
+.sh-add:hover { border-color: var(--cobalt); color: var(--cobalt); border-style: solid; }
+[data-theme="dark"] .grade-sh { background: var(--surface, #241820); border-color: var(--border, #3a2a33); }
+[data-theme="dark"] .grade-sh .sh-cel.hoje { background: rgba(194,37,92,.10); }
+[data-theme="dark"] .sh-chip .sh-n { color: var(--text, #F5E9EE); }
+[data-theme="dark"] .sh-chip .sh-m { color: var(--text-soft, #CBB6C2); }
+[data-theme="dark"] .sh-chip.feito { --sh-bg: rgba(67,160,71,.18); }
+[data-theme="dark"] .sh-chip.feito .sh-n, [data-theme="dark"] .sh-chip.feito .sh-m { color: #7BD389; }
+[data-theme="dark"] .sh-add { border-color: var(--border, #4a3742); color: var(--text-soft, #CBB6C2); }
 .hora-lbl { font-size: 10px; color: #7D6B77; padding: 0 8px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 500; position: relative; top: -7px; }
 .col-horas { border-right: 1px solid #E0E0E0; }
 .col-dia { border-right: 1px solid #F1F1F1; position: relative; }
@@ -364,6 +388,11 @@
 .manual-btn:hover { background: var(--acid); color: var(--ink); }
 .opt-grid { display: grid; gap: 6px; }
 .opt-grid.c5 { grid-template-columns: repeat(5, 1fr); }
+.opt-grid.c6 { grid-template-columns: 1.35fr repeat(5, 1fr); }
+.opt-grid.c2 { grid-template-columns: 1fr 1fr; }
+.modo-btn { padding: 11px 8px; font-size: 14px; line-height: 1.25; }
+.modo-btn small { display: block; font-weight: 500; font-size: 11.5px; opacity: .85; margin-top: 2px; }
+@media (max-width: 520px) { .opt-grid.c6 { grid-template-columns: repeat(3, 1fr); } }
 .opt-btn { background: var(--paper); border: 1px solid var(--line); padding: 10px 6px; font-family: inherit; font-size: 13px; cursor: pointer; font-weight: 600; color: var(--ink2); transition: all 0.12s; border-radius: 8px; }
 .opt-btn:hover { border-color: var(--cobalt); color: var(--cobalt); }
 .opt-btn.active { background: var(--cobalt); color: #fff; border-color: var(--cobalt); }
@@ -590,7 +619,7 @@
 <div class="planner-wrap">
   <div>
     <div id="gradeContainer" data-tms-host></div>
-    <div class="legenda"><span class="a"><b></b>Aula</span><span class="e"><b></b>Estudo</span><span class="r"><b></b>Revisão (cadastrada em <a href="revisoes.html" style="color:#FB8C00;font-weight:600">Revisões</a>)</span><span class="d"><b></b>Feito</span><span><b style="display:inline-block;width:11px;height:11px;background:#7C3AED;vertical-align:-1px;margin-right:5px"></b>Rotina fixa (almoço, jantar, academia)</span><span>(clica num horário vazio pra adicionar uma sessão · clica num bloco pra editar · arrasta pra mover · borda inferior pra redimensionar)</span></div>
+    <div class="legenda"><span><b style="display:inline-block;width:11px;height:11px;background:rgba(194,37,92,.18);border-left:3px solid var(--cobalt);vertical-align:-1px;margin-right:5px"></b>Sem horário (faixa no topo de cada dia)</span><span class="a"><b></b>Aula</span><span class="e"><b></b>Estudo</span><span class="r"><b></b>Revisão (cadastrada em <a href="revisoes.html" style="color:#FB8C00;font-weight:600">Revisões</a>)</span><span class="d"><b></b>Feito</span><span><b style="display:inline-block;width:11px;height:11px;background:#7C3AED;vertical-align:-1px;margin-right:5px"></b>Rotina fixa (almoço, jantar, academia)</span><span>(clica num horário vazio pra adicionar uma sessão · clica num bloco pra editar · arrasta pra mover · borda inferior pra redimensionar)</span></div>
   </div>
   <div class="side-col">
     <aside class="hist-panel" aria-labelledby="histSugTitulo">
@@ -643,9 +672,20 @@
           <option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option><option value="0">Domingo</option>
         </select>
       </div>
+      <div class="mfield" id="aModoBox">
+        <label>Horário</label>
+        <div class="opt-grid c2" role="group" aria-label="Com ou sem horário">
+          <button type="button" class="opt-btn modo-btn" data-modo="com" onclick="setEditModo('com')">🕐 Com horário<small>reservo das __ às __</small></button>
+          <button type="button" class="opt-btn modo-btn" data-modo="sem" onclick="setEditModo('sem')">📌 Sem horário<small>só vou estudar nesse dia</small></button>
+        </div>
+      </div>
       <div class="mfield row2" id="aHoraBox">
         <div><label>Início</label><input type="time" id="aIni" step="1800" value="19:00"></div>
         <div><label>Fim</label><input type="time" id="aFim" step="1800" value="20:00"></div>
+      </div>
+      <div class="mfield" id="aMetaBox" style="display:none">
+        <label>Quanto tempo pretende dedicar? <span style="text-transform:none;letter-spacing:0;font-weight:500">(opcional)</span></label>
+        <div class="dur-custom" style="margin-top:0"><input type="number" id="aMeta" min="0" max="720" step="5" placeholder="sem meta de tempo · ou minutos (ex: 60)"></div>
       </div>
       <div class="mfield check-row" id="aFeitoBox" style="display:none">
         <input type="checkbox" id="aFeito">
@@ -674,14 +714,14 @@
 <div class="modal-backdrop" id="manualModal" onclick="if(event.target===this) fecharManual()">
   <div class="modal-box">
     <button class="mbtn-close" onclick="fecharManual()">×</button>
-    <h2>Registrar <i>sessão manual</i></h2>
-    <div class="modal-sub">Diga a matéria, quando você começa e quanto tempo pretende estudar. A sessão entra no calendário e aparece em <b>Planejado pra hoje</b>, no Histórico, como as sessões geradas automaticamente.</div>
+    <h2>Adicionar ao <i>planejamento</i></h2>
+    <div class="modal-sub">Escolha se vai <b>reservar um horário</b> ou só <b>marcar a matéria no dia</b>. Nos dois casos ela entra no calendário, nos afazeres e em <b>Planejado pra hoje</b>, no Histórico.</div>
     <form onsubmit="event.preventDefault(); salvarManual();">
       <div class="mfield"><label>Matéria</label>
         <select id="mDisc" onchange="mDiscChange()"></select>
       </div>
       <div class="mfield" id="mDiscOutraWrap" style="display:none"><label>Nome da matéria</label>
-        <input type="text" id="mDiscOutra" maxlength="80" placeholder="ex: Inglês, Programação, Direito…">
+        <input type="text" id="mDiscOutra" maxlength="80" placeholder="ex: Inglês, Programação, Direito…" oninput="if (manualModo === 'sem') atualizarManualPreview()">
       </div>
       <div class="mfield"><label>Atividade / etapa (opcional)</label><select id="mMaterial"></select></div>
       <div id="mConteudoWrap">
@@ -696,12 +736,20 @@
         </div>
       </div>
       <div class="mfield"><label>Data</label><input type="date" id="mData" onchange="atualizarManualPreview()"></div>
-      <div class="mfield row2">
+      <div class="mfield">
+        <label>Horário</label>
+        <div class="opt-grid c2" id="mModoBtns" role="group" aria-label="Com ou sem horário">
+          <button type="button" class="opt-btn modo-btn active" data-modo="com" onclick="setManualModo('com')">🕐 Com horário<small>reservo das __ às __</small></button>
+          <button type="button" class="opt-btn modo-btn" data-modo="sem" onclick="setManualModo('sem')">📌 Sem horário<small>só vou estudar nesse dia</small></button>
+        </div>
+      </div>
+      <div class="mfield row2" id="mHoraBox">
         <div><label>Horário de início</label><input type="time" id="mIni" step="60" oninput="mHorarioInput('ini')"></div>
         <div><label>Horário de término</label><input type="time" id="mFim" step="60" oninput="mHorarioInput('fim')"></div>
       </div>
-      <div class="mfield"><label>Tempo planejado de estudo</label>
+      <div class="mfield"><label id="mDurLbl">Tempo planejado de estudo</label>
         <div class="opt-grid c5" id="mDurBtns">
+          <button type="button" class="opt-btn" data-min="0" onclick="setManualDur(0)" style="display:none">Sem meta</button>
           <button type="button" class="opt-btn" data-min="30" onclick="setManualDur(30)">30min</button>
           <button type="button" class="opt-btn" data-min="45" onclick="setManualDur(45)">45min</button>
           <button type="button" class="opt-btn active" data-min="60" onclick="setManualDur(60)">1h</button>
@@ -713,7 +761,7 @@
       <div class="live-preview" id="mPreview">Informe o horário de início e o tempo planejado (ou o horário de término).</div>
       <div class="mactions">
         <button type="button" class="mbtn-cancel" onclick="fecharManual()">Cancelar</button>
-        <button type="submit" class="mbtn-save">Adicionar ao planejamento</button>
+        <button type="submit" class="mbtn-save" id="mSalvar">Adicionar ao planejamento</button>
       </div>
     </form>
   </div>
@@ -1527,7 +1575,7 @@ function gerarAuto() {
       const dia = DIA_IDX[a.dia];
       if (a.inicio && a.fim) marcar(wk, dia, parseTime(a.inicio), parseTime(a.fim));
     }));
-    (plan[wk] || []).forEach(b => marcar(wk, b.dia, parseTime(b.ini), parseTime(b.fim)));
+    (plan[wk] || []).forEach(b => { if (!naFaixa(b)) marcar(wk, b.dia, parseTime(b.ini), parseTime(b.fim)); });
     ROTINA_ATIVS.forEach(a => rotinaSlots(rotina[a.k]).forEach(s =>
       marcar(wk, DIA_IDX[s.dia], parseTime(s.inicio), parseTime(s.fim))
     ));
@@ -1538,8 +1586,15 @@ function gerarAuto() {
   dias.forEach(d => {
     const k = ocupKey(d.wkKey, d.wd);
     const existentes = (plan[d.wkKey] || []).filter(b => b.dia === d.wd && b.tipo === 'estudo');
-    usoDia[k] = existentes.reduce((s, b) => s + (parseTime(b.fim) - parseTime(b.ini)), 0);
+    // Sem horário conta a meta (sem meta, nada): não ocupa a grade, mas é tempo do dia.
+    usoDia[k] = existentes.reduce((s, b) => s + (naFaixa(b) ? blocoHoras(b) : (parseTime(b.fim) - parseTime(b.ini))), 0);
   });
+  // Dia em que a matéria já está marcada sem horário e sem meta: o gerador não
+  // põe outra sessão dela nesse dia (a intenção de estudar já está lá).
+  const semMetaNoDia = new Set();
+  wksTocadas.forEach(wk => (plan[wk] || []).forEach(b => {
+    if (b && b.tipo === 'estudo' && b.discId && naFaixa(b) && semMetaDe(b) && !b.feito && !b.transferidoPara) semMetaNoDia.add(`${b.discId}#${wk}#${b.dia}`);
+  }));
 
   // Faixas preferenciais por prioridade (manhã/tarde/noite)
   const FAIXAS = {
@@ -1574,7 +1629,7 @@ function gerarAuto() {
     return {
       disc: d,
       falta,
-      diasPermitidos: dias.filter(dd => !temFixos || d.diasFixos.includes(dd.wd))
+      diasPermitidos: dias.filter(dd => (!temFixos || d.diasFixos.includes(dd.wd)) && !semMetaNoDia.has(`${d.id}#${dd.wkKey}#${dd.wd}`))
     };
   }).filter(e => e.falta >= 0.5 - 0.001 && e.diasPermitidos.length > 0);
 
@@ -1753,7 +1808,22 @@ function ehEtapa(b) { return !!(b && (b.etapaDe || b.dividida)); }
 // Horas planejadas de um bloco. Etapa vale o que o site reservou pra ela: a
 // soma das etapas é sempre o planejado da sessão, inclusive o que ainda não tem
 // horário e sem contar o que passou do plano.
-function blocoHoras(b) { return ehEtapa(b) ? blocoPlannedMin(b) / 60 : parseTime(b.fim) - parseTime(b.ini); }
+function blocoHoras(b) { return (ehEtapa(b) || ehSemHorario(b)) ? blocoPlannedMin(b) / 60 : parseTime(b.fim) - parseTime(b.ini); }
+// ---- Sessão sem horário (formato em theme.js, "Sessão sem horário") ----
+// Matéria marcada no dia sem início nem término: fica na faixa do topo da
+// grade, não ocupa horário e `minutos` é a meta de tempo (0 = sem meta).
+function ehSemHorario(b) { return !!(b && b.semHorario); }
+function naFaixa(b) { return !!(b && b.semHorario && b.horaEstimada); }
+function semMetaDe(b) { return ehSemHorario(b) && !(parseInt(b.minutos, 10) > 0); }
+function tirarHorario(b, meta) {
+  if (AGE && AGE.tirarHorario) return AGE.tirarHorario(b, meta);
+  return Object.assign(b, { semHorario: true, horaEstimada: true, ini: '00:00', fim: '00:00', minutos: Math.max(0, Math.round(Number(meta) || 0)) });
+}
+function porHorario(b, ini, fim) {
+  if (AGE && AGE.porHorario) return AGE.porHorario(b, ini, fim);
+  delete b.semHorario; delete b.horaEstimada; b.ini = ini; b.fim = fim;
+  return b;
+}
 function dividirBlocoAtual() {
   const id = editSlot && editSlot.id;
   if (!id || !window.TrackerMedEtapas) return;
@@ -1801,9 +1871,26 @@ function salvarMateriaSessao(id) {
 }
 // Campos do modal que só valem pra um bloco inteiro (dia, horário, concluído).
 function prepararAdd(completo) {
-  ['aDiaBox', 'aHoraBox'].forEach(k => { document.getElementById(k).style.display = completo ? '' : 'none'; });
+  ['aDiaBox', 'aHoraBox', 'aModoBox'].forEach(k => { document.getElementById(k).style.display = completo ? '' : 'none'; });
   ['aIni', 'aFim'].forEach(k => { document.getElementById(k).disabled = !completo; });
-  ['btnDelBloco', 'aFeitoBox', 'aDividirBox'].forEach(k => { document.getElementById(k).style.display = 'none'; });
+  ['btnDelBloco', 'aFeitoBox', 'aDividirBox', 'aMetaBox'].forEach(k => { document.getElementById(k).style.display = 'none'; });
+  editModo = 'com';
+}
+// Com ou sem horário no modal de editar: sem horário troca início/fim pela
+// meta de tempo (opcional) e não oferece dividir em etapas.
+let editModo = 'com';
+function setEditModo(m) {
+  editModo = m === 'sem' ? 'sem' : 'com';
+  const sem = editModo === 'sem';
+  document.querySelectorAll('#aModoBox .opt-btn').forEach(b => b.classList.toggle('active', b.dataset.modo === editModo));
+  document.getElementById('aHoraBox').style.display = sem ? 'none' : '';
+  document.getElementById('aMetaBox').style.display = sem ? '' : 'none';
+  const div = document.getElementById('aDividirBox');
+  if (div && div.dataset.pode === '1') div.style.display = sem ? 'none' : '';
+  if (!sem) {
+    const ini = document.getElementById('aIni'), fim = document.getElementById('aFim');
+    if (!ini.value || ini.value === fim.value) { ini.value = '19:00'; fim.value = minToHHMM(19 * 60 + Math.max(30, parseInt(document.getElementById('aMeta').value) || 60)); }
+  }
 }
 function limparSemana() {
   const plan = loadPlan();
@@ -1849,7 +1936,9 @@ function abrirEditBloco(blocoId) {
   const podeDividir = !!(AGE && AGE.sessao && window.TrackerMedEtapas);
   if (podeDividir && AGE.sessao(blocoId, plan)) { abrirEtapas(blocoId); return; }
   prepararAdd(true);
-  document.getElementById('aDividirBox').style.display = podeDividir && AGE.planejada(b) && !(b.transferidoPara && !b.feito) ? '' : 'none';
+  const divBox = document.getElementById('aDividirBox');
+  divBox.dataset.pode = podeDividir && AGE.planejada(b) && !(b.transferidoPara && !b.feito) ? '1' : '';
+  divBox.style.display = divBox.dataset.pode ? '' : 'none';
   editSlot = { id: blocoId };
   document.getElementById('addTitle').innerHTML = 'Editar <i>bloco</i>';
   document.getElementById('addSub').textContent = 'Ajusta disciplina, dia e horário.';
@@ -1863,8 +1952,13 @@ function abrirEditBloco(blocoId) {
   // bloco aparece pré-selecionado (texto livre antigo é casado por nome).
   aHier.montar(b.discId, { conteudoId: b.conteudoId, topicoId: b.topicoId, texto: b.conteudo || '' });
   document.getElementById('aDia').value = String(b.dia);
-  document.getElementById('aIni').value = b.ini;
-  document.getElementById('aFim').value = b.fim;
+  const sh = naFaixa(b);
+  document.getElementById('aIni').value = sh ? '' : b.ini;
+  document.getElementById('aFim').value = sh ? '' : b.fim;
+  document.getElementById('aMeta').value = sh && parseInt(b.minutos, 10) > 0 ? parseInt(b.minutos, 10) : '';
+  // Já estudada com o horário registrado: o horário é o do estudo (fica com horário).
+  document.getElementById('aModoBox').style.display = (ehSemHorario(b) && !sh) || ehEtapa(b) ? 'none' : '';
+  setEditModo(sh ? 'sem' : 'com');
   document.getElementById('addModal').classList.add('open');
 }
 
@@ -1914,20 +2008,28 @@ function salvarBloco() {
   const dia = parseInt(document.getElementById('aDia').value);
   const ini = document.getElementById('aIni').value;
   const fim = document.getElementById('aFim').value;
-  if (!ini || !fim || parseTime(fim) <= parseTime(ini)) { alert('Horário inválido.'); return; }
+  const sem = editModo === 'sem' && document.getElementById('aModoBox').style.display !== 'none';
+  const meta = Math.max(0, parseInt(document.getElementById('aMeta').value) || 0);
+  if (!sem && (!ini || !fim || parseTime(fim) <= parseTime(ini))) { alert('Horário inválido.'); return; }
   const cont = aHier.ler();
   const discVal = document.getElementById('aDisc').value;
   const avulsa = discVal === '__outra__';
   if (editSlot && editSlot.id) {
-    plan[wk] = plan[wk].map(b => b.id === editSlot.id ? {
-      ...b, discId: avulsa ? null : discVal,
-      matNome: avulsa ? (b.matNome || 'Estudo') : undefined,
-      dia, ini, fim, feito: document.getElementById('aFeito').checked,
-      conteudo: cont.conteudo, conteudoId: cont.conteudoId, topicoId: cont.topicoId,
-      // blocos com data explícita (registrados pelo Histórico) acompanham o dia escolhido
-      data: b.data ? blocoDataReal(wk, { dia }) : undefined,
-      auto: false // edição manual protege o bloco em futuras regenerações
-    } : b);
+    plan[wk] = plan[wk].map(b => {
+      if (b.id !== editSlot.id) return b;
+      const novo = {
+        ...b, discId: avulsa ? null : discVal,
+        matNome: avulsa ? (b.matNome || 'Estudo') : undefined,
+        dia, feito: document.getElementById('aFeito').checked,
+        conteudo: cont.conteudo, conteudoId: cont.conteudoId, topicoId: cont.topicoId,
+        // blocos com data explícita (registrados pelo Histórico) acompanham o dia escolhido
+        data: b.data ? blocoDataReal(wk, { dia }) : undefined,
+        auto: false // edição manual protege o bloco em futuras regenerações
+      };
+      if (sem) return tirarHorario(novo, meta);
+      if (naFaixa(b)) return porHorario(novo, ini, fim);
+      return { ...novo, ini, fim };
+    });
   } else {
     plan[wk].push({
       id: uid(), tipo: 'estudo',
@@ -1993,11 +2095,30 @@ function abrirManual(pre) {
   document.getElementById('mFim').value = '';
   mFimAuto = true;
   document.getElementById('mDurCustom').value = '';
-  setManualDur(pre.dur || 60);
+  setManualModo(pre.semHorario ? 'sem' : 'com', pre.dur);
   document.getElementById('manualModal').classList.add('open');
   setTimeout(() => sel.focus(), 50);
 }
 function fecharManual() { document.getElementById('manualModal').classList.remove('open'); }
+// Com horário (início e término, como sempre) ou sem horário (só o dia, com a
+// meta de tempo opcional: o padrão é sem meta).
+let manualModo = 'com';
+function setManualModo(m, dur) {
+  manualModo = m === 'sem' ? 'sem' : 'com';
+  const sem = manualModo === 'sem';
+  document.querySelectorAll('#mModoBtns .opt-btn').forEach(b => b.classList.toggle('active', b.dataset.modo === manualModo));
+  document.getElementById('mHoraBox').style.display = sem ? 'none' : '';
+  const grid = document.getElementById('mDurBtns');
+  grid.classList.toggle('c6', sem); grid.classList.toggle('c5', !sem);
+  const semMeta = grid.querySelector('.opt-btn[data-min="0"]');
+  if (semMeta) semMeta.style.display = sem ? '' : 'none';
+  document.getElementById('mDurLbl').innerHTML = sem ? 'Quanto tempo pretende dedicar? <span style="text-transform:none;letter-spacing:0;font-weight:500">(opcional)</span>' : 'Tempo planejado de estudo';
+  document.getElementById('mSalvar').textContent = sem ? 'Adicionar ao dia' : 'Adicionar ao planejamento';
+  if (dur != null) setManualDur(dur);
+  else if (sem) setManualDur(0);
+  else if (!(manualDur > 0)) setManualDur(60);
+  else setManualDur(manualDur);
+}
 function mDiscChange() {
   const v = document.getElementById('mDisc').value;
   const outra = v === '__outra__';
@@ -2005,6 +2126,7 @@ function mDiscChange() {
   mHier.montar(outra ? null : v, {});
   mMontarMateriais(null);
   if (outra) setTimeout(() => document.getElementById('mDiscOutra').focus(), 30);
+  if (manualModo === 'sem') atualizarManualPreview();
 }
 // Select "Atividade / etapa (opcional)": a sessão reservada já nasce ligada à
 // etapa — o tempo dela entra como "reservado" no painel de atividades.
@@ -2045,7 +2167,7 @@ function mHorarioInput(qual) {
 function setManualDur(min, viaCustom, viaHorario) {
   manualDur = min;
   document.querySelectorAll('#mDurBtns .opt-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.min) === min));
-  if (!viaCustom) document.getElementById('mDurCustom').value = MANUAL_DUR_OPTS.includes(min) ? '' : min;
+  if (!viaCustom) document.getElementById('mDurCustom').value = (!min || MANUAL_DUR_OPTS.includes(min)) ? '' : min;
   if (!viaHorario) mSyncFim();
   atualizarManualPreview();
 }
@@ -2056,6 +2178,17 @@ function onManualDurCustom() {
 }
 function atualizarManualPreview() {
   const box = document.getElementById('mPreview');
+  if (manualModo === 'sem') {
+    const dt = fromISODate(document.getElementById('mData').value);
+    const diaLbl = dt ? `${DIAS_LONG[dt.getDay()]}, ${dt.getDate()}/${dt.getMonth() + 1} · ` : '';
+    const sel = document.getElementById('mDisc');
+    const nome = sel.value === '__outra__' ? ((document.getElementById('mDiscOutra').value || '').trim() || 'a matéria') : ((sel.options[sel.selectedIndex] || {}).text || 'a matéria');
+    box.classList.add('on');
+    box.innerHTML = manualDur > 0
+      ? `${escH(diaLbl)}<b>${escH(nome)}</b> no dia, sem horário marcado, com meta de <b>${fmtMinTransfer(manualDur)}</b>. Conta como uma sessão comum, só que fora da grade de horários.`
+      : `${escH(diaLbl)}<b>${escH(nome)}</b> no dia, sem horário marcado e sem meta de tempo. Fica ✓ quando você registrar estudo dela nesse dia, seja quanto tempo for.`;
+    return;
+  }
   const iniMin = hhmmToMin(document.getElementById('mIni').value);
   const fimDigitado = hhmmToMin(document.getElementById('mFim').value);
   if (!isNaN(iniMin) && !isNaN(fimDigitado) && fimDigitado <= iniMin) {
@@ -2087,7 +2220,7 @@ function conflitosNoDia(wk, dia, iniH, fimH) {
   const discById = {}; discList.forEach(d => { discById[d.id] = d; });
   const cruza = (a1, a2) => parseTime(a1) < fimH && parseTime(a2) > iniH;
   ((loadPlan()[wk]) || []).forEach(b => {
-    if (!b || b.semEtapa || b.dia !== dia || !b.ini || !b.fim || !cruza(b.ini, b.fim)) return;
+    if (!b || b.semEtapa || naFaixa(b) || b.dia !== dia || !b.ini || !b.fim || !cruza(b.ini, b.fim)) return;
     const d = b.discId ? discById[b.discId] : null;
     const isRev = b.tipo === 'revisao' || b.revisao;
     out.push(`${(d && d.nome) || b.matNome || (isRev ? 'Revisão' : 'Estudo')} (${b.ini}–${b.fim})`);
@@ -2117,6 +2250,7 @@ function salvarManual() {
   }
   const dt = fromISODate(document.getElementById('mData').value);
   if (!dt) { alert('Informe a data da sessão.'); return; }
+  if (manualModo === 'sem') { salvarManualSemHorario(dt, discId, matNome); return; }
   const iniMin = hhmmToMin(document.getElementById('mIni').value);
   if (isNaN(iniMin)) { alert('Informe o horário de início.'); return; }
   const fimDigitado = hhmmToMin(document.getElementById('mFim').value);
@@ -2143,6 +2277,28 @@ function salvarManual() {
   savePlan(plan);
   fecharManual();
   // Mostra a semana da sessão recém-criada, pra ela aparecer na grade na hora.
+  anchorDate = new Date(dt);
+  render();
+}
+
+// Sem horário: a matéria no dia, com a meta (0 = sem meta). Não ocupa horário,
+// então não há conflito com o que já está na grade.
+function salvarManualSemHorario(dt, discId, matNome) {
+  const wk = weekKey(dt), dia = dt.getDay();
+  const cont = mHier.ler();
+  const plan = loadPlan();
+  if (!plan[wk]) plan[wk] = [];
+  const bloco = tirarHorario({
+    id: uid(), tipo: 'estudo', discId,
+    conteudo: cont.conteudo, conteudoId: cont.conteudoId, topicoId: cont.topicoId,
+    dia, feito: false, auto: false, manual: true, criadoEm: new Date().toISOString()
+  }, manualDur > 0 ? manualDur : 0);
+  if (matNome) bloco.matNome = matNome;
+  const materialId = (document.getElementById('mMaterial') || {}).value || null;
+  if (materialId) bloco.materialId = materialId;
+  plan[wk].push(bloco);
+  savePlan(plan);
+  fecharManual();
   anchorDate = new Date(dt);
   render();
 }
@@ -2249,7 +2405,7 @@ function renderGrade(discList) {
     });
 
     // Blocos de estudo e de revisão
-    const blocos = (plan[wk] || []).filter(b => b.dia === d.getDay() && !b.semEtapa);
+    const blocos = (plan[wk] || []).filter(b => b.dia === d.getDay() && !b.semEtapa && !naFaixa(b));
     blocos.forEach(b => {
       const disc = discList.find(x => x.id === b.discId);
       const ini = parseTime(b.ini), fim = parseTime(b.fim);
@@ -2287,10 +2443,34 @@ function renderGrade(discList) {
     body += `</div>`;
   }
 
-  return `<div class="grade"><div class="grade-head">${head}</div><div class="grade-body" style="min-height:${horas.length*50}px">${body}</div></div>`;
+  return `<div class="grade"><div class="grade-head">${head}</div>${faixaSemHorario(wkStart, hoje, discList, plan[wk] || [])}<div class="grade-body" style="min-height:${horas.length*50}px">${body}</div></div>`;
+}
+// Faixa "sem horário" no topo de cada dia: as matérias marcadas sem início nem
+// término (com a meta, se houver) e um "+" pra marcar mais uma naquele dia.
+function faixaSemHorario(wkStart, hoje, discList, blocosSemana) {
+  let html = '<div class="sh-lbl">SEM<br>HORÁRIO</div>';
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(wkStart, i);
+    const isHoje = d.getTime() === hoje.getTime();
+    const doDia = blocosSemana.filter(b => b && b.dia === d.getDay() && !b.semEtapa && naFaixa(b) && !(b.transferidoPara && !b.feito));
+    const chips = doDia.map(b => {
+      const disc = discList.find(x => x.id === b.discId);
+      const nome = disc ? disc.nome : (b.matNome || 'Estudo');
+      const feitoMin = Math.round(blocoStudiedMin(b));
+      const meta = semMetaDe(b) ? 'sem meta' : `meta ${fmtMinTransfer(blocoPlannedMin(b))}`;
+      const cor = corDisc(disc);
+      const sub = b.feito ? `✓ ${feitoMin > 0 ? fmtMinTransfer(feitoMin) + ' estudadas' : 'feito'}` : (feitoMin > 0 ? `${fmtMinTransfer(feitoMin)} · ${meta}` : meta);
+      const tit = `${nome} · sem horário · ${semMetaDe(b) ? 'sem meta de tempo' : meta}${b.conteudo ? ' · ' + b.conteudo : ''} — clique p/ editar`;
+      return `<button type="button" class="sh-chip ${b.feito ? 'feito' : ''}" data-bloco-id="${escH(b.id)}" style="--sh-cor:${cor};--sh-bg:${cor}1F;--sh-tx:${hexDarken(cor, 50)}" title="${escH(tit)}"><span class="sh-n">${escH(nome)}</span><span class="sh-m">${escH(sub)}</span></button>`;
+    }).join('');
+    html += `<div class="sh-cel ${isHoje ? 'hoje' : ''}">${chips}<button type="button" class="sh-add ${chips ? 'mini' : ''}" data-sh-data="${toISODate(d)}" title="Marcar uma matéria nesse dia, sem horário" aria-label="Marcar uma matéria sem horário em ${DIAS_LONG[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1}">${chips ? '+' : '+ sem horário'}</button></div>`;
+  }
+  return `<div class="grade-sh">${html}</div>`;
 }
 
 function bindBlocoInteracoes() {
+  document.querySelectorAll('.grade-sh .sh-chip').forEach(el => el.addEventListener('click', () => abrirEditBloco(el.dataset.blocoId)));
+  document.querySelectorAll('.grade-sh .sh-add').forEach(el => el.addEventListener('click', () => abrirManual({ data: el.dataset.shData, semHorario: true })));
   const grade = document.querySelector('.grade-body');
   if (!grade) return;
   grade.querySelectorAll('.bloco.estudo').forEach(el => {
@@ -2522,6 +2702,7 @@ function saveTransDispensados(s) { localStorage.setItem(TRANS_DISMISS_KEY, JSON.
 
 function blocoPlannedMin(b) {
   if (b.minutos || (b.minutos === 0 && ehEtapa(b))) return b.minutos;
+  if (ehSemHorario(b)) return 0;   // sem horário e sem meta de tempo
   if (b.ini && b.fim) return Math.round((parseTime(b.fim) - parseTime(b.ini)) * 60);
   return 0;
 }
@@ -2568,10 +2749,12 @@ function findPendentesTransfer() {
       const planMin = blocoPlannedMin(b);
       const studiedMin = blocoStudiedMin(b);
       const faltaMin = planMin - studiedMin;
-      if (faltaMin <= 0) return;
+      // Sem horário e sem meta: pendente enquanto não tiver estudo nenhum.
+      const semMeta = semMetaDe(b) && studiedMin <= 0;
+      if (faltaMin <= 0 && !semMeta) return;
       const disc = discById[b.discId];
       const nome = disc ? disc.nome : (b.matNome || 'Estudo');
-      itens.push({ wk, blocoId: b.id, data, discId: b.discId, nome, faltaMin, planMin, studiedMin });
+      itens.push({ wk, blocoId: b.id, data, discId: b.discId, nome, faltaMin: Math.max(0, faltaMin), planMin, studiedMin, semHorarioBloco: ehSemHorario(b), semMeta });
     });
   });
   itens.sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
@@ -2592,7 +2775,7 @@ function abrirTransferModal() {
   const targetWk = weekKey(target);
   const targetDia = target.getDay();
   const plan = loadPlan();
-  const blocosDia = (plan[targetWk] || []).filter(b => b.dia === targetDia && b.tipo === 'estudo');
+  const blocosDia = (plan[targetWk] || []).filter(b => b.dia === targetDia && b.tipo === 'estudo' && !(b.transferidoPara && !b.feito));
   const minutosJaPlan = blocosDia.reduce((s, b) => s + blocoPlannedMin(b), 0);
   const dataLbl = `${DIAS_LONG[targetDia]}, ${target.getDate()}/${target.getMonth() + 1}`;
   const jaPlanLbl = minutosJaPlan > 0 ? fmtMinTransfer(minutosJaPlan) : '0h';
@@ -2603,11 +2786,13 @@ function abrirTransferModal() {
     const dt = fromISODate(it.data);
     const dtLbl = dt ? `${DIAS_LBL[dt.getDay()]} ${dt.getDate()}/${dt.getMonth() + 1}` : '—';
     const ids = it.etapas ? ` data-etapas="${escH(JSON.stringify({ etapas: it.etapas, semHorario: it.semHorario }))}"` : '';
-    const sub = it.studiedMin > 0
-      ? `${dtLbl} · estudou ${fmtMinTransfer(it.studiedMin)} de ${fmtMinTransfer(it.planMin)} · faltam <b>${fmtMinTransfer(it.faltaMin)}</b>`
-      : `${dtLbl} · não estudou · falta <b>${fmtMinTransfer(it.faltaMin)}</b>`;
+    const sub = it.semMeta
+      ? `${dtLbl} · sem horário · não estudou · vem pra hoje sem horário e sem meta`
+      : it.studiedMin > 0
+      ? `${dtLbl}${it.semHorarioBloco ? ' · sem horário' : ''} · estudou ${fmtMinTransfer(it.studiedMin)} de ${fmtMinTransfer(it.planMin)} · faltam <b>${fmtMinTransfer(it.faltaMin)}</b>`
+      : `${dtLbl}${it.semHorarioBloco ? ' · sem horário' : ''} · não estudou · falta <b>${fmtMinTransfer(it.faltaMin)}</b>`;
     return `<label class="trans-item">
-      <input type="checkbox" data-bloco-id="${escH(it.blocoId)}" data-wk="${escH(it.wk)}" data-falta="${it.faltaMin}"${ids} checked>
+      <input type="checkbox" data-bloco-id="${escH(it.blocoId)}" data-wk="${escH(it.wk)}" data-falta="${it.faltaMin}"${it.semHorarioBloco ? ' data-sem="1"' : ''}${ids} checked>
       <div class="trans-meta">
         <div class="trans-nome">${escH(it.nome)}</div>
         <div class="trans-sub">${sub}</div>
@@ -2629,10 +2814,12 @@ function atualizarTransferTotal() {
   const lbl = document.getElementById('transferSomaLbl');
   if (totMin > 0) {
     lbl.innerHTML = `${count} matéria${count !== 1 ? 's' : ''} selecionada${count !== 1 ? 's' : ''} · vai somar <b>${fmtMinTransfer(totMin)}</b> ao dia de hoje.`;
+  } else if (count > 0) {
+    lbl.innerHTML = `${count} matéria${count !== 1 ? 's' : ''} selecionada${count !== 1 ? 's' : ''} · ${count !== 1 ? 'vêm' : 'vem'} pra hoje sem horário.`;
   } else {
     lbl.textContent = 'Nenhuma matéria selecionada.';
   }
-  document.getElementById('btnTransferConfirma').disabled = totMin === 0;
+  document.getElementById('btnTransferConfirma').disabled = count === 0;
 }
 
 function fecharTransferModal() {
@@ -2658,6 +2845,7 @@ function confirmarTransferencia() {
     blocoId: cb.dataset.blocoId,
     wk: cb.dataset.wk,
     faltaMin: parseInt(cb.dataset.falta) || 0,
+    sem: cb.dataset.sem === '1',
     etapas: cb.dataset.etapas ? JSON.parse(cb.dataset.etapas) : null
   }));
   if (selecionados.length === 0) { fecharTransferModal(); return; }
@@ -2670,7 +2858,7 @@ function confirmarTransferencia() {
 
   // Cursor: começa logo depois do último bloco do dia, ou às 19h, sem nunca
   // antes de HORA_INI. Os novos blocos ficam empilhados em sequência.
-  const blocosDia = plan[targetWk].filter(b => b.dia === targetDia);
+  const blocosDia = plan[targetWk].filter(b => b.dia === targetDia && !naFaixa(b));
   let cursor = blocosDia.length > 0
     ? Math.max(...blocosDia.map(b => parseTime(b.fim)))
     : 19;
@@ -2693,6 +2881,17 @@ function confirmarTransferencia() {
     const arr = plan[s.wk] || [];
     const orig = arr.find(b => b.id === s.blocoId);
     if (!orig) return;
+    if (s.sem) {
+      // Sem horário continua sem horário hoje, com o que falta da meta (ou sem meta).
+      plan[targetWk].push(tirarHorario({
+        id: uid(), tipo: 'estudo', discId: orig.discId, matNome: orig.matNome || null,
+        conteudo: orig.conteudo || '', conteudoId: orig.conteudoId || null, topicoId: orig.topicoId || null,
+        dia: targetDia, feito: false, auto: false, transferidoDe: orig.id, transferidoDeData: blocoDataReal(s.wk, orig)
+      }, s.faltaMin));
+      transferidos++;
+      plan[s.wk] = plan[s.wk].map(b => b.id === orig.id ? { ...b, transferidoPara: targetWk + '#' + targetDia, transferidoEm: new Date().toISOString() } : b);
+      return;
+    }
     // Arredonda pra múltiplo de 30min, mínimo de 30min, pra encaixar na grade
     const durHoras = Math.max(0.5, Math.round((s.faltaMin / 60) * 2) / 2);
     const ini = cursor;
@@ -2897,7 +3096,7 @@ function render() {
       ${avisoPeriodo}
     </div>
     <div class="g-acts">
-      <button class="manual-btn" onclick="abrirManual()" title="Registrar à mão uma sessão de estudo: matéria, horário de início e término (ou tempo planejado)">+ Sessão manual</button>
+      <button class="manual-btn" onclick="abrirManual()" title="Adicionar uma matéria ao planejamento: com horário (início e término) ou sem horário (só o dia)">+ Sessão manual</button>
       <button class="limpar-btn" onclick="limparSemana()" ${blocosParaLimpar===0?'disabled':''} title="${escH(limparTitle)}">${limparLbl}</button>
       <button class="gerar-btn" onclick="gerarAuto()" ${gerarDisabled?'disabled':''}>${metaBatida ? '↻ Regenerar' : '✦ Gerar sugestão'}</button>
     </div>
@@ -2962,8 +3161,9 @@ function calCollect() {
         const disc = b.discId ? discMap[b.discId] : null;
         const etapa = ie ? AGE.rotuloEtapa(b.id, ie) : '';
         const nome = (disc ? disc.nome : (b.matNome || (b.tipo === 'revisao' ? 'Revisão' : 'Estudo'))) + (etapa ? ` · ${etapa}` : '');
+        const semH = naFaixa(b);
         acts.push({
-          date, ini: b.ini || '', fim: b.fim || '', min: blocoPlannedMin(b),
+          date, ini: semH ? '' : (b.ini || ''), fim: semH ? '' : (b.fim || ''), min: blocoPlannedMin(b), semH,
           feito: !!b.feito, nome, discCor: disc ? corDisc(disc) : cor,
           planoId: plano.id, planoNome: plano.nome, cor, tipo: b.tipo
         });
@@ -3091,7 +3291,7 @@ function renderCalMonth(acts, marks, sims) {
     const marksHTML = calMarksHTML(marks, ds, 'cc-mark');
     const MAX = 3;
     const chips = dayActs.slice(0, MAX).map(a =>
-      `<div class="cc-act ${a.feito?'feito':''}" style="border-left-color:${a.cor}" title="${escH(a.nome)} · ${escH(a.planoNome)}${a.ini?` · ${a.ini}–${a.fim}`:''}">${a.ini?`<span style="color:var(--text-mute)">${a.ini}</span> `:''}${escH(a.nome)}</div>`
+      `<div class="cc-act ${a.feito?'feito':''}" style="border-left-color:${a.cor}" title="${escH(a.nome)} · ${escH(a.planoNome)}${a.ini?` · ${a.ini}–${a.fim}`:(a.semH?' · sem horário':'')}">${a.ini?`<span style="color:var(--text-mute)">${a.ini}</span> `:''}${escH(a.nome)}</div>`
     ).join('');
     const mais = dayActs.length > MAX ? `<div class="cc-more">+${dayActs.length - MAX} mais</div>` : '';
     const daySims = simsPor[ds] || [];
@@ -3132,8 +3332,8 @@ function renderCalWeek(acts, marks, sims) {
     const totMin = dayActs.reduce((s,a) => s + (a.min||0), 0);
     const marksHTML = calMarksHTML(marks, ds, 'cw-mark');
     const chips = dayActs.map(a =>
-      `<div class="cw-act ${a.feito?'feito':''}" style="border-left-color:${a.cor}" title="${escH(a.planoNome)}">
-        ${a.ini?`<span class="cw-time">${a.ini}–${a.fim}</span>`:''}${escH(a.nome)}
+      `<div class="cw-act ${a.feito?'feito':''}" style="border-left-color:${a.cor}" title="${escH(a.planoNome)}${a.semH ? ' · sem horário' : ''}">
+        ${a.ini?`<span class="cw-time">${a.ini}–${a.fim}</span>`:(a.semH?'<span class="cw-time">sem horário</span>':'')}${escH(a.nome)}
       </div>`
     ).join('');
     const simsHTML = (simsPor[ds] || []).map(s => simAgBotao(s, 'cw-sim')).join('');

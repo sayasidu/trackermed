@@ -162,6 +162,7 @@
   .sess .mins { font-family: 'Fraunces', serif; font-style: italic; font-size: 19px; font-variant-numeric: tabular-nums; color: var(--cobalt); }
   .sess.rev .mins { color: #B26A00; }
   .sess.done .mins { color: #2E7D32; }
+  .sess .mins.sem-meta { font-family: inherit; font-style: normal; font-size: 12px; font-weight: 600; color: var(--muted, #7D6B77); white-space: nowrap; }
   .sess .play {
     width: 44px; height: 44px; border-radius: 10px; border: none; background: var(--grad); color: #fff;
     font-size: 14px; box-shadow: 0 8px 22px rgba(194,37,92,0.34);
@@ -312,7 +313,11 @@ function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate()+n); return
 function esc(s) { return String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 // Etapa de uma sessão dividida vale o que o site reservou pra ela, mesmo 0 (o que
 // passou do planejado não aumenta o planejado).
-function getPlannedMin(b) { if ((b.etapaDe || b.dividida) && b.minutos != null) return b.minutos; return b.minutos || Math.round((parseTime(b.fim)-parseTime(b.ini))*60) || 0; }
+function getPlannedMin(b) { if ((b.etapaDe || b.dividida) && b.minutos != null) return b.minutos; if (b.semHorario) return Math.max(0, parseInt(b.minutos, 10) || 0); return b.minutos || Math.round((parseTime(b.fim)-parseTime(b.ini))*60) || 0; }
+// Sessão sem horário (theme.js): na faixa do dia, sem horário; sem meta = `minutos` 0.
+const naFaixa = b => !!(b && b.semHorario && b.horaEstimada);
+const semMetaDe = b => !!(b && b.semHorario && !(parseInt(b.minutos, 10) > 0));
+const horaOrdem = b => naFaixa(b) ? -1 : parseTime(b.ini || '00:00');
 function getStudiedMin(b) { if (b.minutosFeitos != null) return b.minutosFeitos; return b.feito ? getPlannedMin(b) : 0; }
 function fmtHM(m) { return Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'); }
 function fmtRange(m) { const h = Math.floor(m/60), mm = m%60; return h > 0 ? h+'h'+String(mm).padStart(2,'0') : mm+'min'; }
@@ -624,36 +629,41 @@ function renderHist() {
 
   const sessHTML = blocos.length === 0
     ? `<div class="empty">Nada planejado pra hoje. <a href="plannerstudy.html">Planejar →</a><br>O botão <b>Estudar agora</b> abre um cronômetro de estudo extra.</div>`
-    : blocos.slice().sort((a, b) => parseTime(a.ini)-parseTime(b.ini)).map(b => {
+    : blocos.slice().sort((a, b) => horaOrdem(a)-horaOrdem(b)).map(b => {
         const isRev = b.tipo === 'revisao' || b.revisao;
         const ses = isRev ? null : sessaoDe(b.id);
         const studied = getStudiedMin(b);
+        // Sem horário e sem meta: qualquer estudo registrado fecha; não tem "faltam" nem "além".
+        const semMeta = !isRev && !ses && semMetaDe(b);
         // Etapa: a barra é a dela; o que falta da sessão vai na linha de baixo.
         const planned = ses ? (b.feito ? studied : AGE().duracao(b)) : getPlannedMin(b);
         const mins = b.feito || studied > 0 ? studied : planned;
         const pct = planned > 0 ? Math.min(100, Math.round(studied/planned*100)) : (b.feito ? 100 : 0);
-        const over = b.feito && studied > planned;
+        const over = !semMeta && b.feito && studied > planned;
         const motivo = b.feito
           ? (ses ? motivoBloco(b) : over ? 'concluída · +'+fmtRange(studied-planned)+' além do planejado' : 'concluída')
-          : motivoBloco(b);
+          : (semMeta ? ['sem meta de tempo', motivoBloco(b)].filter(Boolean).join(' · ') : motivoBloco(b));
         const rodape = ses
           ? `sessão: ${fmtRange(ses.feitoMin)} de ${fmtRange(ses.previstoMin)}${ses.encerrada ? ' · encerrada' : ses.alemMin >= AGE().AG_TOL ? ' · +'+fmtRange(ses.alemMin) : ''}`
-          : `${studied}min de ${planned}min planejados`;
+          : semMeta ? (b.feito ? `${fmtRange(studied)} estudadas` : studied > 0 ? `${fmtRange(studied)} até agora` : 'fica ✓ quando você registrar estudo dela hoje')
+          : `${studied}min de ${planned}min ${b.semHorario ? 'da meta' : 'planejados'}`;
+        const hora = naFaixa(b) || (b.horaEstimada && b.semHorario) ? 'sem horário' : `${esc(b.ini || '')}${b.fim ? '—'+esc(b.fim) : ''}`;
+        const minsTxt = semMeta && !(b.feito || studied > 0) ? 'sem meta' : (mins >= 60 ? fmtHM(mins) : mins+'min');
         return `<div class="sess ${isRev ? 'rev' : ''} ${b.feito ? 'done' : ''}">
           <div style="min-width:0">
-            <div class="hora">${esc(b.ini || '')}${b.fim ? '—'+esc(b.fim) : ''}</div>
+            <div class="hora">${hora}</div>
             <div class="nome">${isRev ? '⟳ ' : ''}${esc(nomeBloco(b, discById))}</div>
             <div class="motivo">${esc(motivo)}</div>
           </div>
           <div class="right">
-            <span class="mins">${mins >= 60 ? fmtHM(mins) : mins+'min'}</span>
+            <span class="mins${semMeta && !(b.feito || studied > 0) ? ' sem-meta' : ''}">${minsTxt}</span>
             ${b.feito
               ? `<button type="button" class="play" onclick="desmarcar('${wk}','${b.id}')" aria-label="Desmarcar sessão">✓</button>`
               : `<button type="button" class="play" onclick="startBloco('${wk}','${b.id}')" aria-label="Iniciar cronômetro">▶</button>`}
           </div>
           <div class="prog">
             <div class="bar"><i class="${b.feito ? 'ok' : ''}" style="width:${pct}%"></i></div>
-            <div class="lbl"><span>${rodape}</span><span>${pct}%</span></div>
+            <div class="lbl"><span>${rodape}</span><span>${semMeta ? (b.feito ? '✓' : '') : pct + '%'}</span></div>
           </div>
         </div>`;
       }).join('') + abertasHTML(blocos, discById);
@@ -1076,8 +1086,16 @@ function finishTimer() {
         if (b.id !== timer.blocoId) return b;
         // Guarda o que estava planejado (previsto x realizado nos afazeres).
         if (window.TrackerMedAgenda) window.TrackerMedAgenda.garantirPrevisto(b, wk);
+        const acum = (b.minutosFeitos || 0) + studied;
+        if (b.semHorario) {
+          // Sem horário: `minutos` é a meta (0 = sem meta). Sem meta, qualquer
+          // estudo fecha; com meta, abaixo dela a sessão continua em aberto.
+          const meta = getPlannedMin(b), A = AGE();
+          alvo = { ...b, feito: !(meta > 0) || meta - acum < (A ? A.AG_TOL : 5), minutos: meta, minutosFeitos: acum, data: todayKey() };
+          return alvo;
+        }
         const plannedMin = b.minutos || Math.round((parseTime(b.fim)-parseTime(b.ini))*60) || studied;
-        alvo = { ...b, feito: true, minutos: plannedMin, minutosFeitos: (b.minutosFeitos || 0) + studied, data: todayKey() };
+        alvo = { ...b, feito: true, minutos: plannedMin, minutosFeitos: acum, data: todayKey() };
         return alvo;
       });
     });
@@ -1133,6 +1151,7 @@ function finishEtapa(plan, studied) {
   if (!f || !A.planejada(f.b)) return null;
   const b = f.b, s = A.sessao(b.id, plan);
   const total = (Number(b.minutosFeitos) || 0) + studied;
+  if (!s && b.semHorario) return null;   // sem horário não se divide em etapas
   if (!s) {
     if (getPlannedMin(b) - total < A.AG_TOL) return null;
     if (!A.dividir(plan, b.id)) return null;

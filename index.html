@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
-<script src="theme.js?v=17"></script>
+<script src="theme.js?v=18"></script>
 <style>
 /* ---- Saudação ----------------------------------------------------------- */
 .hm-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px 40px; flex-wrap: wrap; }
@@ -398,6 +398,7 @@ a.hm-sess:hover { transform: translateX(2px); border-color: var(--cobalt); box-s
   // que passou do planejado não aumenta o planejado).
   function getPlannedMin(b) {
     if ((b.etapaDe || b.dividida) && b.minutos != null) return Number(b.minutos) || 0;
+    if (b.semHorario) return Math.max(0, parseInt(b.minutos, 10) || 0);   // sem horário: meta (0 = sem meta)
     return b.minutos || Math.max(0, Math.round((parseTime(b.fim) - parseTime(b.ini)) * 60));
   }
   function getStudiedMin(b) {
@@ -496,7 +497,9 @@ a.hm-sess:hover { transform: translateX(2px); border-color: var(--cobalt); box-s
       el.innerHTML = `<div class="hm-vazio">Nada planejado pra hoje.<br><a href="plannerstudy.html">Montar a semana no Planejamento →</a> ou <a href="historico.html">registrar um estudo avulso</a>.</div>`;
       return;
     }
-    sessoes.sort((a, b) => String(a.b.ini || '99').localeCompare(String(b.b.ini || '99')));
+    // Sem horário primeiro, como "dia inteiro" numa agenda.
+    const ord = b => (b.semHorario && b.horaEstimada) ? '' : String(b.ini || '99');
+    sessoes.sort((a, b) => ord(a.b).localeCompare(ord(b.b)));
     // O nome do plano só aparece quando as sessões de hoje vêm de mais de um plano.
     const nPlanos = new Set(sessoes.map(s => (s.p ? s.p.id : ''))).size;
     el.innerHTML = `<ul class="hm-sess-list">${sessoes.map(({ b, d, p, s }) => {
@@ -512,10 +515,11 @@ a.hm-sess:hover { transform: translateX(2px); border-color: var(--cobalt); box-s
       if (b.conteudo && b.conteudo !== titulo) subPartes.push(b.conteudo);
       if (nPlanos > 1 && p && p.nome) subPartes.push(p.nome);
       if (et && et.n === s.etapas.length && s.semHorarioMin) subPartes.push(`falta ${fmtDur(s.semHorarioMin)} sem horário`);
-      const hora = b.ini && b.fim ? `${esc(b.ini)}–${esc(b.fim)}` : '';
+      const semH = !!(b.semHorario && b.horaEstimada);
+      const hora = semH ? 'sem horário' : b.ini && b.fim ? `${esc(b.ini)}–${esc(b.fim)}` : '';
       const selo = ok
         ? `<span class="tm-status done">✓ ${fmtDur(feito || plan)}</span>`
-        : `<span class="tm-status idle">${fmtDur(plan)} planejadas</span>`;
+        : `<span class="tm-status idle">${b.semHorario ? (plan > 0 ? 'meta ' + fmtDur(plan) : 'sem meta') : fmtDur(plan) + ' planejadas'}</span>`;
       const cor = d && d.cor ? ` style="background:${esc(d.cor)}"` : '';
       return `<li><a class="hm-sess${ok ? ' done' : ''}" href="historico.html" title="Abrir o dia no Histórico">
         <span class="dot"${cor}></span>

@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
-<script src="theme.js?v=17"></script>
+<script src="theme.js?v=18"></script>
 <script src="simulados.js?v=4"></script>
 <script src="etapas.js?v=1"></script>
 <script src="revisoes.js?v=4"></script>
@@ -101,6 +101,15 @@ html[data-theme="dark"] .blk-item .blk-prog .lbl { color: #9AA0AA; }
 .extra-btn.secondary:hover { background: var(--cobalt); color: #fff; box-shadow: var(--sh-glow); }
 .sec-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .opt-grid.c5 { grid-template-columns: repeat(5, 1fr); }
+.opt-grid.c6 { grid-template-columns: 1.35fr repeat(5, 1fr); }
+.opt-grid.c2 { grid-template-columns: 1fr 1fr; }
+.modo-btn { padding: 11px 8px; font-size: 14px; line-height: 1.25; }
+.modo-btn small { display: block; font-weight: 500; font-size: 11.5px; opacity: .85; margin-top: 2px; }
+@media (max-width: 520px) { .opt-grid.c6 { grid-template-columns: repeat(3, 1fr); } }
+/* Sessão sem horário e sem meta de tempo */
+.blk-item .mins .sem-meta { font-family: 'Inter Tight', Inter, sans-serif; font-style: normal; font-size: 12px; font-weight: 600; color: #7D6B77; margin-right: 2px; white-space: nowrap; }
+.blk-prog .sh-dica { margin-top: 2px; }
+html[data-theme="dark"] .blk-item .mins .sem-meta { color: var(--text-soft, #CBB6C2); }
 
 .hist-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; padding: 12px 0; border-bottom: 1px solid #F1F1F1; gap: 14px; }
 .hist-row:last-child { border: none; }
@@ -534,10 +543,10 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
   <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
     <div>
       <h2 id="diaTitulo">Planejado <i>pra hoje</i></h2>
-      <div class="help">O que está reservado pro dia, o que já foi feito e o que falta. <b>+ Registrar estudo</b> grava em poucos passos (matéria, data e tempo — detalhes só se quiser), inclusive de dias atrás (<b>📅 Ir para</b> leva direto ao dia); se o estudo fechou o conteúdo, <b>Concluí este conteúdo</b> manda ele pras revisões contando da data do estudo; em <b>Como você estudou?</b> você marca uma ou mais modalidades (leitura, resumo, simulado, questões…) — simulado e bloco de questões pedem questões, acertos e tempo, e aparecem sozinhos em Simulados, na aba Questões e nas estatísticas; <b>✓ Registrar revisão</b> lança uma revisão feita sem o cronômetro (data, horas e minutos, o que revisou e as atividades); <b>+ Reservar sessão</b> só marca um horário; ▶ inicia o cronômetro. Em cada item: ✎ corrige (nas revisões, inclusive o que o cronômetro contou), ⇄ reagenda, ○ encerra.</div>
+      <div class="help">O que está reservado pro dia, o que já foi feito e o que falta. <b>+ Registrar estudo</b> grava em poucos passos (matéria, data e tempo — detalhes só se quiser), inclusive de dias atrás (<b>📅 Ir para</b> leva direto ao dia); se o estudo fechou o conteúdo, <b>Concluí este conteúdo</b> manda ele pras revisões contando da data do estudo; em <b>Como você estudou?</b> você marca uma ou mais modalidades (leitura, resumo, simulado, questões…) — simulado e bloco de questões pedem questões, acertos e tempo, e aparecem sozinhos em Simulados, na aba Questões e nas estatísticas; <b>✓ Registrar revisão</b> lança uma revisão feita sem o cronômetro (data, horas e minutos, o que revisou e as atividades); <b>+ Reservar sessão</b> só planeja: um horário ou só a matéria no dia, sem horário; ▶ inicia o cronômetro. Em cada item: ✎ corrige (nas revisões, inclusive o que o cronômetro contou), ⇄ reagenda, ○ encerra.</div>
     </div>
     <div class="sec-acts">
-      <button class="extra-btn secondary" onclick="abrirManual({ data: selectedDay })" title="Reservar um horário de estudo, sem registrar tempo realizado">+ Reservar sessão</button>
+      <button class="extra-btn secondary" onclick="abrirManual({ data: selectedDay })" title="Planejar uma sessão: com horário reservado ou só a matéria no dia, sem registrar tempo realizado">+ Reservar sessão</button>
       <button class="extra-btn secondary" onclick="abrirExtra()" title="Iniciar o cronômetro fora do planejamento">▶ Cronômetro</button>
       <button class="extra-btn secondary" onclick="abrirRegistroRevisao()" title="Registrar uma revisão já feita, sem o cronômetro — data, tempo, o que revisou e atividades">✓ Registrar revisão</button>
       <button class="extra-btn" id="btnRegistrar" onclick="abrirRegistro({ data: selectedDay })" title="Registrar um estudo já feito — hoje ou em outra data">+ Registrar estudo</button>
@@ -763,13 +772,13 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
   <div class="modal-box">
     <button class="mbtn-close" onclick="fecharManual()">×</button>
     <h2>Planejar <i>sessão</i></h2>
-    <div class="modal-sub">Diga a matéria, quando você começa e quanto tempo pretende estudar. A sessão entra aqui em <b>Planejado pra hoje</b> e no Planejamento, como as sessões geradas automaticamente.</div>
+    <div class="modal-sub">Escolha se vai <b>reservar um horário</b> ou só <b>marcar a matéria no dia</b>. Nos dois casos ela entra aqui em <b>Planejado pra hoje</b>, nos afazeres e no Planejamento.</div>
     <form onsubmit="event.preventDefault(); salvarManual(false);">
       <div class="mfield"><label>Matéria</label>
         <select id="mDisc" onchange="mDiscChange()"></select>
       </div>
       <div class="mfield" id="mDiscOutraWrap" style="display:none"><label>Nome da matéria</label>
-        <input type="text" id="mDiscOutra" maxlength="80" placeholder="ex: Inglês, Programação, Direito…">
+        <input type="text" id="mDiscOutra" maxlength="80" placeholder="ex: Inglês, Programação, Direito…" oninput="if (manualModo === 'sem') atualizarManualPreview()">
       </div>
       <div class="mfield"><label>Atividade / etapa (opcional)</label><select id="mMaterial"></select></div>
       <div id="mConteudoWrap">
@@ -784,12 +793,20 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
         </div>
       </div>
       <div class="mfield"><label>Data</label><input type="date" id="mData" onchange="atualizarManualPreview()"></div>
-      <div class="mfield row2">
+      <div class="mfield">
+        <label>Horário</label>
+        <div class="opt-grid c2" id="mModoBtns" role="group" aria-label="Com ou sem horário">
+          <button type="button" class="opt-btn modo-btn active" data-modo="com" onclick="setManualModo('com')">🕐 Com horário<small>reservo das __ às __</small></button>
+          <button type="button" class="opt-btn modo-btn" data-modo="sem" onclick="setManualModo('sem')">📌 Sem horário<small>só vou estudar nesse dia</small></button>
+        </div>
+      </div>
+      <div class="mfield row2" id="mHoraBox">
         <div><label>Horário de início</label><input type="time" id="mIni" step="60" oninput="mHorarioInput('ini')"></div>
         <div><label>Horário de término</label><input type="time" id="mFim" step="60" oninput="mHorarioInput('fim')"></div>
       </div>
-      <div class="mfield"><label>Tempo planejado de estudo</label>
+      <div class="mfield"><label id="mDurLbl">Tempo planejado de estudo</label>
         <div class="opt-grid c5" id="mDurBtns">
+          <button type="button" class="opt-btn" data-min="0" onclick="setManualDur(0)" style="display:none">Sem meta</button>
           <button type="button" class="opt-btn" data-min="30" onclick="setManualDur(30)">30min</button>
           <button type="button" class="opt-btn" data-min="45" onclick="setManualDur(45)">45min</button>
           <button type="button" class="opt-btn active" data-min="60" onclick="setManualDur(60)">1h</button>
@@ -801,7 +818,7 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
       <div class="live-preview" id="mPreview">Informe o horário de início e o tempo planejado (ou o horário de término).</div>
       <div class="mactions">
         <button type="button" class="mbtn-cancel" onclick="fecharManual()">Cancelar</button>
-        <button type="submit" class="mbtn-save">Salvar</button>
+        <button type="submit" class="mbtn-save" id="mSalvar">Salvar</button>
         <button type="button" class="mbtn-timer" id="mSalvarIniciar" onclick="salvarManual(true)" title="Salva a sessão e já abre o cronômetro pra ela">▶ Salvar e iniciar</button>
       </div>
     </form>
@@ -970,7 +987,7 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
         </div>
         <div class="mfield"><label>Anotações (opcional)</label><input type="text" id="rgNotas" maxlength="200" placeholder="ex: faltou revisar o tratamento"></div>
         <div class="mfield">
-          <label>Tempo reservado (opcional)</label>
+          <label id="rgPlanLbl">Tempo reservado (opcional)</label>
           <div class="ma-qtd-row"><input type="number" id="rgPlanMin" min="0" max="720" step="5" placeholder="= tempo estudado" oninput="rgPlanInput()"><span class="ma-unid">min</span></div>
         </div>
         <div class="mfield">
@@ -1197,7 +1214,26 @@ function blocoDate(wk, b) {
 function plural(n, singular, plural_) { return n === 1 ? singular : plural_; }
 // Etapa de sessão dividida: vale o reservado pra ela, mesmo 0 (o que passou do
 // planejado não aumenta o planejado).
-function getPlannedMin(b) { if ((b.etapaDe || b.dividida) && b.minutos != null) return b.minutos; return b.minutos || Math.round((parseTime(b.fim)-parseTime(b.ini))*60); }
+function getPlannedMin(b) { if ((b.etapaDe || b.dividida) && b.minutos != null) return b.minutos; if (b.semHorario) return Math.max(0, parseInt(b.minutos, 10) || 0); return b.minutos || Math.round((parseTime(b.fim)-parseTime(b.ini))*60); }
+// Sessão sem horário (theme.js, "Sessão sem horário"): na faixa do dia, sem
+// horário marcado nem registrado; sem meta = `minutos` 0.
+function naFaixa(b) { return !!(b && b.semHorario && b.horaEstimada); }
+function semMetaDe(b) { return !!(b && b.semHorario && !(parseInt(b.minutos, 10) > 0)); }
+// Ordem do dia: sem horário primeiro (como "dia inteiro" numa agenda).
+function horaOrdem(b) { return naFaixa(b) ? -1 : parseTime((b && b.ini) || '00:00'); }
+function tirarHorario(b, meta) {
+  if (AG && AG.tirarHorario) return AG.tirarHorario(b, meta);
+  b.semHorario = true; b.horaEstimada = true; b.ini = '00:00'; b.fim = '00:00';
+  b.minutos = Math.max(0, Math.round(Number(meta) || 0)); delete b.horarioManual;
+  return b;
+}
+function porHorario(b, ini, fim) {
+  if (AG && AG.porHorario) return AG.porHorario(b, ini, fim);
+  const era = !!b.semHorario;
+  delete b.semHorario; delete b.horaEstimada; b.ini = ini; b.fim = fim;
+  if (era && !(b.etapaDe || b.dividida) && !b.feito && !(Number(b.minutosFeitos) > 0)) delete b.minutos;
+  return b;
+}
 function getStudiedMin(b) {
   if (b.minutosFeitos != null) return b.minutosFeitos;
   return b.feito ? getPlannedMin(b) : 0;
@@ -1336,8 +1372,10 @@ function renderTodayItem(it, plansCount) {
   const et = it.sess ? it.sess.etapas.find(e => e.id === b.id) : null;
   const mins = !et ? getPlannedMin(b) : !et.feito ? et.dur : ((b.etapaDe && b.previsto && b.previsto.minutos) || et.feitoMin);
   const studiedMin = getStudiedMin(b);
+  // Sem horário e sem meta de tempo: qualquer estudo registrado fecha; não há "faltam" nem "superou".
+  const semMeta = !isRev && !et && semMetaDe(b);
   const parcial = !b.feito && studiedMin > 0;
-  const excedeu = b.feito && studiedMin > mins;
+  const excedeu = !semMeta && b.feito && studiedMin > mins;
   const discNome = it.discNome;
   const discNomeAttr = JSON.stringify(discNome).replace(/"/g,'&quot;');
   const horarioTxt = b.horaEstimada ? '<span class="sem-hora">sem horário</span>' : `${escHtml(b.ini)}—${escHtml(b.fim)}`;
@@ -1357,15 +1395,18 @@ function renderTodayItem(it, plansCount) {
       const det = RV.resumoHTML(b.revHistId, { data: false, tempo: false });
       if (det) motivoBase += ` · ${det}`;
     }
+  } else if (semMeta) {
+    motivoBase = b.feito ? `concluído · ${fmtHrange(studiedMin)} estudadas` : parcial ? `${fmtHrange(studiedMin)} estudadas · em aberto` : 'planejado sem horário · sem meta de tempo';
   } else if (b.feito) {
     motivoBase = b.reagendadoPara ? 'sessão encerrada' : (excedeu ? `concluído · <span class="super">superou meta em ${fmtHrange(studiedMin - mins)}</span>` : 'concluído');
   } else if (parcial) {
     motivoBase = `parcial · ${fmtHrange(studiedMin)} de ${fmtHrange(mins)}`;
   } else {
-    motivoBase = 'planejado';
+    motivoBase = naFaixa(b) ? 'planejado sem horário' : 'planejado';
   }
   let minsLabel;
-  if (parcial) minsLabel = `${fmtHrange(studiedMin)}<span style="color:#7D6B77;font-size:13px"> / ${fmtHrange(mins)}</span>`;
+  if (semMeta) minsLabel = (b.feito || studiedMin > 0) ? fmtHrange(studiedMin) : '<span class="sem-meta">sem meta</span>';
+  else if (parcial) minsLabel = `${fmtHrange(studiedMin)}<span style="color:#7D6B77;font-size:13px"> / ${fmtHrange(mins)}</span>`;
   else if (excedeu) minsLabel = `${fmtHrange(studiedMin)} <span class="over">+${fmtHrange(studiedMin - mins)}</span>`;
   else minsLabel = fmtHrange(b.feito ? studiedMin : mins);
   const cls = `${b.feito?'done':''} ${isRev?'revisao':''} ${excedeu?'exceeded':''} ${interactive?'':'readonly'}`.trim();
@@ -1384,13 +1425,15 @@ function renderTodayItem(it, plansCount) {
       <div class="bar"><div class="fill" style="width:${b.feito ? 100 : pct}%"></div></div>
       <div class="lbl"><span>${fmtHrange(studiedMin)} <span class="sep">de</span> ${fmtHrange(mins)}</span><span>${dir}</span></div>
     </div>`;
+  } else if (semMeta && !b.feito && interactive && !(b.transferidoPara)) {
+    progHTML = `<div class="blk-prog sh-dica"><div class="lbl"><span>Fica ✓ quando você registrar estudo de ${escHtml(discNome)} neste dia: ▶, + Registrar estudo ou ○.</span></div></div>`;
   }
   if (interactive) {
     const bId = escHtml(b.id), wkA = escHtml(wk);
     const editBtn = isRev
       ? `<button class="edit-btn" onclick="abrirSessaoRevisao('${bId}')" title="${(b.feito || studiedMin > 0) ? 'Corrigir a revisão: data, tempo, o que revisou e as atividades' : 'Registrar a revisão sem o cronômetro: data, tempo, o que revisou e as atividades'}">✎</button>`
       : `<button class="edit-btn" onclick="abrirRegistro({ wk: '${wkA}', blocoId: '${bId}' })" title="Corrigir registro (tempo, data, atividade, quantidade)">✎</button>`;
-    const reagBtn = (isRev || b.feito) ? '' : et
+    const reagBtn = (isRev || b.feito || (b.semHorario && studiedMin > 0)) ? '' : et
       ? `<button class="edit-btn" onclick="abrirEtapas('${bId}')" title="Mudar o dia ou o horário desta etapa">⇄</button>`
       : `<button class="edit-btn" onclick="abrirReagendar('${wkA}','${bId}')" title="Reagendar pra outro dia">⇄</button>`;
     // Sessão que ainda não começou (nada estudado) pode ser removida daqui mesmo.
@@ -1405,14 +1448,14 @@ function renderTodayItem(it, plansCount) {
     // Sessão do planejamento ainda aberta (ou encerrada antes do previsto): dá
     // pra cumprir em etapas.
     const faltou = !isRev && b.feito && b.previsto && (Number(b.previsto.minutos) || 0) - studiedMin >= (AG ? AG.AG_TOL : 5) && !b.reagendadoPara;
-    const divBtn = (ETAPAS && !isRev && !et && (!b.feito || faltou) && AG.planejada(b) && (b.feito || !b.transferidoPara))
+    const divBtn = (ETAPAS && !isRev && !et && !b.semHorario && (!b.feito || faltou) && AG.planejada(b) && (b.feito || !b.transferidoPara))
       ? `<div class="et-pe"><button type="button" class="et-mini" onclick="abrirEtapas('${bId}')" title="Cumprir esta sessão em mais de um horário, sem criar outro planejamento">Dividir em etapas</button></div>` : '';
     return `<div class="blk-item ${cls}">
       <div class="horario">${horarioTxt}</div>
       <div><div class="nome">${prefix}${escHtml(discNome)}${tag}</div><div class="motivo">${motivoBase}${b.extra && !isRev?' · extra':''}${conteudoLine}</div></div>
       <div class="mins"><span class="mins-wrap">${minsLabel}${editBtn}${reagBtn}${delBtn}</span></div>
       ${playBtn}
-      <button class="check-btn" onclick="toggleFeito('${wkA}', '${bId}')" title="${isRev?'Marcar revisão como feita':et?(b.feito?'Reabrir etapa':'Registrar etapa'):(b.feito?'Reabrir sessão':'Encerrar sessão')}">${b.feito?'✓':'○'}</button>
+      <button class="check-btn" onclick="toggleFeito('${wkA}', '${bId}')" title="${isRev?'Marcar revisão como feita':et?(b.feito?'Reabrir etapa':'Registrar etapa'):(b.feito?'Reabrir sessão':semMeta?'Registrar o estudo desta matéria':'Encerrar sessão')}">${b.feito?'✓':'○'}</button>
       ${progHTML}${divBtn}
     </div>`;
   }
@@ -1862,7 +1905,8 @@ function timerFinish(auto) {
         plan[wk] = (plan[wk]||[]).map(b => {
           if (b.id !== blocoIdAlvo) return b;
           if (AG) AG.garantirPrevisto(b, wk);   // o planejado fica guardado (previsto x realizado)
-          const plannedMin = b.minutos || Math.round((parseTime(b.fim)-parseTime(b.ini))*60);
+          // Sem horário: `minutos` é a meta (0 = sem meta), não o tempo da reserva.
+          const plannedMin = b.semHorario ? getPlannedMin(b) : (b.minutos || Math.round((parseTime(b.fim)-parseTime(b.ini))*60));
           const studiedAcum = (b.minutosFeitos || 0) + studied;
           const updated = { ...b, feito: !!b.feito, minutos: plannedMin, minutosFeitos: studiedAcum, data: todayKey() };
           if (sessaoConteudo) { updated.conteudo = sessaoConteudo; updated.conteudoId = sessaoConteudoId; updated.topicoId = sessaoTopicoId; }
@@ -2557,11 +2601,30 @@ function abrirManual(pre) {
   document.getElementById('mFim').value = '';
   mFimAuto = true;
   document.getElementById('mDurCustom').value = '';
-  setManualDur(pre.dur || 60);
+  setManualModo(pre.semHorario ? 'sem' : 'com', pre.dur || (pre.semHorario ? 0 : 60));
   document.getElementById('manualModal').classList.add('open');
   setTimeout(() => sel.focus(), 50);
 }
 function fecharManual() { document.getElementById('manualModal').classList.remove('open'); }
+// Com horário (início e término, como sempre) ou sem horário (só o dia, com a
+// meta de tempo opcional: o padrão é sem meta). Mesmo modal do Planejamento.
+let manualModo = 'com';
+function setManualModo(m, dur) {
+  manualModo = m === 'sem' ? 'sem' : 'com';
+  const sem = manualModo === 'sem';
+  document.querySelectorAll('#mModoBtns .opt-btn').forEach(b => b.classList.toggle('active', b.dataset.modo === manualModo));
+  document.getElementById('mHoraBox').style.display = sem ? 'none' : '';
+  const grid = document.getElementById('mDurBtns');
+  grid.classList.toggle('c6', sem); grid.classList.toggle('c5', !sem);
+  const semMeta = grid.querySelector('.opt-btn[data-min="0"]');
+  if (semMeta) semMeta.style.display = sem ? '' : 'none';
+  document.getElementById('mDurLbl').innerHTML = sem ? 'Quanto tempo pretende dedicar? <span style="text-transform:none;letter-spacing:0;font-weight:500">(opcional)</span>' : 'Tempo planejado de estudo';
+  document.getElementById('mSalvar').textContent = sem ? 'Adicionar ao dia' : 'Salvar';
+  if (dur != null) setManualDur(dur);
+  else if (sem) setManualDur(0);
+  else if (!(manualDur > 0)) setManualDur(60);
+  else setManualDur(manualDur);
+}
 function mDiscChange() {
   const v = document.getElementById('mDisc').value;
   const outra = v === '__outra__';
@@ -2569,6 +2632,7 @@ function mDiscChange() {
   mHier.montar(outra ? null : v, {});
   mMontarMateriais(null);
   if (outra) setTimeout(() => document.getElementById('mDiscOutra').focus(), 30);
+  if (manualModo === 'sem') atualizarManualPreview();
 }
 // Início, término e tempo planejado andam juntos: o término é preenchido
 // sozinho (início + tempo) até a aluna digitar um — daí vale o que ela digitou
@@ -2597,7 +2661,7 @@ function mHorarioInput(qual) {
 function setManualDur(min, viaCustom, viaHorario) {
   manualDur = min;
   document.querySelectorAll('#mDurBtns .opt-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.min) === min));
-  if (!viaCustom) document.getElementById('mDurCustom').value = MANUAL_DUR_OPTS.includes(min) ? '' : min;
+  if (!viaCustom) document.getElementById('mDurCustom').value = (!min || MANUAL_DUR_OPTS.includes(min)) ? '' : min;
   if (!viaHorario) mSyncFim();
   atualizarManualPreview();
 }
@@ -2612,6 +2676,17 @@ function atualizarManualPreview() {
   // "Salvar e iniciar" só faz sentido pra sessão de hoje.
   const btnIniciar = document.getElementById('mSalvarIniciar');
   if (btnIniciar) btnIniciar.style.display = (dataStr === todayKey()) ? '' : 'none';
+  if (manualModo === 'sem') {
+    const dt = manualParseDate(dataStr);
+    const diaLbl = dt ? (dataStr === todayKey() ? 'Hoje' : dt.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })) + ' · ' : '';
+    const sel = document.getElementById('mDisc');
+    const nome = sel.value === '__outra__' ? ((document.getElementById('mDiscOutra').value || '').trim() || 'a matéria') : ((sel.options[sel.selectedIndex] || {}).text || 'a matéria');
+    box.classList.add('on');
+    box.innerHTML = manualDur > 0
+      ? `${escHtml(diaLbl)}<b>${escHtml(nome)}</b> no dia, sem horário marcado, com meta de <b>${fmtHrange(manualDur)}</b>. Conta como uma sessão comum, só que fora da grade de horários.`
+      : `${escHtml(diaLbl)}<b>${escHtml(nome)}</b> no dia, sem horário marcado e sem meta de tempo. Fica ✓ quando você registrar estudo dela nesse dia, seja quanto tempo for.`;
+    return;
+  }
   const iniMin = hhmmToMin(document.getElementById('mIni').value);
   const fimDigitado = hhmmToMin(document.getElementById('mFim').value);
   if (!isNaN(iniMin) && !isNaN(fimDigitado) && fimDigitado <= iniMin) {
@@ -2643,7 +2718,7 @@ function conflitosNoDia(wk, dia, iniH, fimH) {
   const discById = {}; discList.forEach(d => { discById[d.id] = d; });
   const cruza = (a1, a2) => parseTime(a1) < fimH && parseTime(a2) > iniH;
   ((loadPlan()[wk]) || []).forEach(b => {
-    if (!b || b.dia !== dia || !b.ini || !b.fim || !cruza(b.ini, b.fim)) return;
+    if (!b || naFaixa(b) || b.dia !== dia || !b.ini || !b.fim || !cruza(b.ini, b.fim)) return;
     const d = b.discId ? discById[b.discId] : null;
     const isRev = b.tipo === 'revisao' || b.revisao;
     out.push(`${(d && d.nome) || b.matNome || (isRev ? 'Revisão' : 'Estudo')} (${b.ini}–${b.fim})`);
@@ -2670,6 +2745,7 @@ function salvarManual(iniciar) {
   const dataStr = document.getElementById('mData').value;
   const dt = manualParseDate(dataStr);
   if (!dt) { alert('Informe a data da sessão.'); return; }
+  if (manualModo === 'sem') { salvarManualSemHorario(dt, dataStr, discId, matNome, nome, iniciar); return; }
   const iniMin = hhmmToMin(document.getElementById('mIni').value);
   if (isNaN(iniMin)) { alert('Informe o horário de início.'); return; }
   const fimDigitado = hhmmToMin(document.getElementById('mFim').value);
@@ -2703,6 +2779,27 @@ function salvarManual(iniciar) {
     const lbl = dt.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
     alert(`Sessão de ${nome} registrada pra ${lbl}, ${ini}–${fim}. Ela já aparece no Planejamento e, no dia, aqui em "Planejado pra hoje".`);
   }
+}
+// Matéria no dia, sem horário (theme.js, "Sessão sem horário"): meta opcional.
+function salvarManualSemHorario(dt, dataStr, discId, matNome, nome, iniciar) {
+  const wk = weekKey(dt), dia = dt.getDay();
+  const cont = mHier.ler();
+  const plan = loadPlan();
+  if (!plan[wk]) plan[wk] = [];
+  const bloco = tirarHorario({
+    id: uid(), tipo: 'estudo', discId,
+    conteudo: cont.conteudo, conteudoId: cont.conteudoId, topicoId: cont.topicoId,
+    dia, feito: false, auto: false, manual: true, criadoEm: new Date().toISOString()
+  }, manualDur > 0 ? manualDur : 0);
+  if (matNome) bloco.matNome = matNome;
+  const materialId = (document.getElementById('mMaterial') || {}).value || null;
+  if (materialId) bloco.materialId = materialId;
+  plan[wk].push(bloco);
+  savePlan(plan);
+  fecharManual();
+  selectedDay = dataStr; semanaAnchor = null;
+  render();
+  if (iniciar && dataStr === todayKey()) abrirPlayDuracao(discId, nome, bloco.id);
 }
 
 // Modal duração (escolher antes do play, ou editar duração planejada)
@@ -2888,7 +2985,7 @@ function render() {
   const sessoesDia = coll.sessoes.filter(x => x.date === yyyy && (histFiltro === 'todos' || x.planoId === histFiltro));
   const noCard = it => !!(it.sess && it.sess.data === yyyy);
   const todayItems = selItems.filter(it => it.date === yyyy)
-    .sort((a,b) => parseTime(a.b.ini||'00:00') - parseTime(b.b.ini||'00:00'));
+    .sort((a,b) => horaOrdem(a.b) - horaOrdem(b.b));
   // Aulas fixas pra hoje (das disciplinas)
   const DIA_IDX = { dom:0, seg:1, ter:2, qua:3, qui:4, sex:5, sab:6 };
   const aulasHoje = [];
@@ -2914,8 +3011,9 @@ function render() {
   const SIMH = window.TrackerMedSimulados;
   const simAgHoje = SIMH && SIMH.statusDe ? simuladosDoDia(yyyy).filter(s => SIMH.statusDe(s) === 'agendado') : [];
   const simSub = simAgHoje.length ? `📅 ${SIMH.rotuloAgendados(simAgHoje)}` : '';
+  const nSemMeta = estudoHojeItems.filter(it => !it.isRev && semMetaDe(it.b) && !(it.b.transferidoPara && !it.b.feito)).length;
   document.getElementById('subPlan').textContent = (todayItems.length || sessoesDia.length)
-    ? `${nSess - nFeitas} pendentes${revHojeItems.length>0?` · ${revHojeItems.filter(it=>!it.b.feito).length} revisões`:''}${simSub ? ' · ' + simSub : ''}`
+    ? `${nSess - nFeitas} pendentes${nSemMeta ? ` · ${nSemMeta} ${plural(nSemMeta, 'sessão', 'sessões')} sem meta` : ''}${revHojeItems.length>0?` · ${revHojeItems.filter(it=>!it.b.feito).length} revisões`:''}${simSub ? ' · ' + simSub : ''}`
     : (simSub || 'nada agendado');
 
   // Banner meme: cumpriu ou superou meta diária
@@ -2975,7 +3073,7 @@ function render() {
     });
     // blocos de estudo, revisões agendadas (de todos os planos) e simulados do
     // dia, na ordem do horário (simulado sem horário vai pro fim).
-    const linhasDia = todayItems.filter(it => !noCard(it)).map((it, i) => ({ t: parseTime(it.b.ini || '00:00'), i, html: renderTodayItem(it, plansCount) }));
+    const linhasDia = todayItems.filter(it => !noCard(it)).map((it, i) => ({ t: horaOrdem(it.b), i, html: renderTodayItem(it, plansCount) }));
     sessoesDia.forEach((x, i) => linhasDia.push({ t: parseTime(x.s.ini || '00:00'), i: 500 + i, html: renderSessaoDividida(x, plansCount) }));
     const S = window.TrackerMedSimulados;
     simsDia.forEach((s, i) => {
@@ -3371,6 +3469,10 @@ function abrirRegistro(opts) {
   rgEl('rgData').value = (!antecipada && dataBloco) || opts.data || todayKey();
   rgEl('rgPlanMin').value = (bloco && !dividida) ? (getPlannedMin(bloco) || '') : '';
   rgCtx.planMinIni = rgEl('rgPlanMin').value;
+  // Sem horário: o campo é a meta de tempo (vazio = sem meta), não a reserva.
+  const shReg = !!(bloco && bloco.semHorario && !dividida);
+  rgEl('rgPlanLbl').textContent = shReg ? 'Meta de tempo (opcional)' : 'Tempo reservado (opcional)';
+  rgEl('rgPlanMin').placeholder = shReg ? 'sem meta' : '= tempo estudado';
   rgEl('rgPlanMin').closest('.mfield').style.display = dividida ? 'none' : '';
   const temHorario = !!(bloco && !bloco.horaEstimada && bloco.ini && !antecipada);
   rgFimAuto = !(bloco && (bloco.horarioManual || (dividida && bloco.feito)));
@@ -3527,8 +3629,10 @@ function rgModsLer() {
 // estudo a mais.
 function rgVinculoFmt(p) {
   const partes = [fmtDiaCurto(p.data)];
-  if (p.ini && p.fim) partes.push(`${p.ini}–${p.fim}`);
-  if (p.minutos > 0) partes.push(fmtHrange(p.minutos));
+  if (p.semHorario) partes.push('sem horário');
+  else if (p.ini && p.fim) partes.push(`${p.ini}–${p.fim}`);
+  if (p.minutos > 0) partes.push(p.semHorario ? 'meta ' + fmtHrange(p.minutos) : fmtHrange(p.minutos));
+  else if (p.semHorario) partes.push('sem meta de tempo');
   if (p.conteudo) partes.push(escHtml(p.conteudo));
   return partes.join(' · ');
 }
@@ -3631,7 +3735,9 @@ function rgRestoBase() {
   if (!f || !AG.planejada(f.b) || f.b.reagendadoPara || (f.b.transferidoPara && !f.b.feito)) return null;
   const digitado = parseInt(rgEl('rgPlanMin').value);
   const total = (digitado > 0 && String(digitado) !== String(rgCtx.planMinIni)) ? digitado : (AG.previstoDe(f.wk, f.b).minutos || 0);
-  return { s: null, total, feitoOutros: 0, outros: 0, abertas: [] };
+  // `sh`: sessão sem horário (com meta) não se divide em etapas: o que faltar fica
+  // em aberto nela mesma ou ela é encerrada assim.
+  return { s: null, total, feitoOutros: 0, outros: 0, abertas: [], sh: !!f.b.semHorario };
 }
 function rgRestoMontar(bloco) {
   const box = rgEl('rgFalta');
@@ -3673,6 +3779,10 @@ function rgRestoAtualizar() {
   if (r.visivel) feitoEl.value = 'sim';
   if (!r.visivel) return base;
   if (falta !== r.falta) { r.falta = falta; if (!r.tocado) r.sugerido = false; }
+  const opOutra = box.querySelector('input[value="outra"]'), opAberto = box.querySelector('input[value="aberto"]');
+  if (opOutra) opOutra.closest('label').style.display = base.sh ? 'none' : '';
+  if (base.sh && r.op === 'outra') { r.op = null; opOutra.checked = false; }
+  if (opAberto) opAberto.closest('label').querySelector('small').textContent = base.sh ? '· a sessão sem horário continua em aberto no dia, com o que falta da meta' : '· sem horário por enquanto; o afazer continua em andamento';
   const tot = base.feitoOutros + min;
   rgEl('rgFaltaT').innerHTML = `${falta === 60 || falta >= 60 && falta < 120 ? 'Faltou' : 'Faltaram'} <b>${fmtHrange(falta)}</b> das ${fmtHrange(base.total)} planejadas${base.abertas.length ? ', além do que já está marcado' : ''}. O que fazer com o restante?`;
   rgEl('rgFaltaFim').textContent = `· fica concluída com ${fmtHrange(tot)} de ${fmtHrange(base.total)}${base.abertas.length ? (base.abertas.length === 1 ? '; a etapa já marcada sai da agenda' : `; as ${base.abertas.length} etapas já marcadas saem da agenda`) : ''}`;
@@ -3707,6 +3817,12 @@ function rgRestoAplicar(plan, id, esc) {
   if (!AG) return [];
   const s = AG.sessao(id, plan);
   if (!esc) { if (s) AG.ajustarSessao(plan, id); return []; }
+  // Sem horário: em aberto = a própria sessão continua aberta (sem etapas).
+  const fsh = s ? null : AG.achar(plan, id);
+  if (fsh && fsh.b.semHorario) {
+    if (esc.op === 'aberto') { fsh.b.feito = false; delete fsh.b.encerradoEm; }
+    return [];
+  }
   if (esc.op === 'encerrar') return s ? AG.encerrarSessao(plan, id) : [];
   const r = AG.dividir(plan, id);
   if (!r) return [];
@@ -4056,7 +4172,8 @@ function salvarRegistro() {
     material = MAT.get(material.id) || material;
   }
   if (criarBloco) {
-    const minutosPlan = planMin != null ? planMin : (bloco ? (getPlannedMin(bloco) || min) : min);
+    // Sem horário: a meta fica como está (0 = sem meta), mesmo com o tempo estudado.
+    const minutosPlan = planMin != null ? planMin : (bloco ? (bloco.semHorario ? getPlannedMin(bloco) : (getPlannedMin(bloco) || min)) : min);
     const parcial = !!(rgCtx.dividida || etapaNova || (resto && resto.op));   // o horário é só o do que foi feito
     const slot = Math.max(parcial && min > 0 ? min : minutosPlan, min, 5);
     let iniMin, fimMin, horaEstimada = false, horarioManual = false;
@@ -4211,7 +4328,9 @@ function abrirReagendar(wk, blocoId) {
   const nome = (d && d.nome) || b.matNome || 'Estudo';
   const planned = getPlannedMin(b), studied = getStudiedMin(b), falta = Math.max(0, planned - studied);
   rgEl('reagNome').textContent = nome + (b.conteudo ? ' · ' + b.conteudo : '') + ' · ' + fmtDiaCurto(blocoDate(f.wk, b));
-  rgEl('reagInfo').innerHTML = studied > 0
+  rgEl('reagInfo').innerHTML = (b.semHorario && studied <= 0)
+    ? `Sessão sem horário${planned > 0 ? `, com meta de <b>${fmtHrange(planned)}</b>` : ' e sem meta de tempo'}, ainda não iniciada: ela vai inteira pra nova data. Sem o horário de início, continua <b>sem horário</b>; com ele, vira uma sessão comum${planned > 0 ? '' : ' de 1h'}.`
+    : studied > 0
     ? `Já estudou <b>${fmtHrange(studied)}</b> de ${fmtHrange(planned)} nessa sessão — isso fica registrado no dia original. ${falta >= 60 && falta < 120 ? 'A' : 'Os'} <b>${fmtHrange(falta)}</b> que falta${falta >= 60 && falta < 120 ? '' : 'm'} vira${falta >= 60 && falta < 120 ? '' : 'm'} outra etapa desta mesma sessão, no dia que você escolher.`
     : `Sessão de <b>${fmtHrange(planned)}</b> ainda não iniciada — ela é movida inteira pra nova data.`;
   const hoje = todayKey();
@@ -4233,7 +4352,20 @@ function salvarReagendar() {
   if (idx < 0) { fecharReagendar(); return; }
   const b = arr[idx];
   const planned = getPlannedMin(b), studied = getStudiedMin(b), falta = Math.max(0, planned - studied);
-  const dur = Math.max(studied > 0 ? falta : planned, 15);
+  // Sem horário, ainda não iniciada: sem o início digitado, vai pro novo dia sem horário
+  // (com a mesma meta); com ele, vira uma sessão comum (1h se não tinha meta).
+  if (b.semHorario && studied <= 0 && !iniStr) {
+    arr.splice(idx, 1);
+    const wkSh = weekKey(dt);
+    if (!plan[wkSh]) plan[wkSh] = [];
+    plan[wkSh].push(tirarHorario({ ...b, dia: dt.getDay(), data: dataKey, auto: false, reagendadoEm: new Date().toISOString() }, planned));
+    savePlan(plan);
+    fecharReagendar();
+    selectedDay = dataKey; semanaAnchor = null;
+    render();
+    return;
+  }
+  const dur = Math.max(studied > 0 ? falta : (b.semHorario && !(planned > 0) ? 60 : planned), 15);
   let iniMin = !isNaN(hhmmToMin(iniStr)) ? hhmmToMin(iniStr) : hhmmToMin(b.ini || '');
   if (isNaN(iniMin)) iniMin = 19 * 60;
   const fimMin = Math.min(24 * 60, iniMin + dur);
@@ -4255,6 +4387,7 @@ function salvarReagendar() {
     arr.splice(idx, 1);
     const mov = { ...b, dia: dt.getDay(), data: dataKey, ini: minToHHMM(iniMin), fim: minToHHMM(fimMin), minutos: dur, auto: false, reagendadoEm: new Date().toISOString() };
     if (iniStr) delete mov.horaEstimada;
+    if (mov.semHorario) { porHorario(mov, mov.ini, mov.fim); mov.minutos = dur; }
     plan[wkNew].push(mov);
   }
   savePlan(plan);
