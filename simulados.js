@@ -2201,6 +2201,8 @@
     box.innerHTML = `📅 <b>${esc(fmtDataSemana(d))}</b> · ${esc(fmtRelativo(d))}${hora ? ' · às ' + esc(hora) : ''}<br>` +
       (prev.length ? esc(prev.join(' · ')) + '. ' : '') +
       'Fica na agenda e só entra nas estatísticas quando você registrar o resultado.';
+    const fg = window.TrackerMedFolgas && TrackerMedFolgas.em(d);
+    if (fg) box.innerHTML += `<br><strong style="color:var(--tms-warn)">Esse dia é de ${esc(TrackerMedFolgas.nome(fg))}:</strong> o site vai estar fechado. O registro do resultado fica pra depois da volta, ${esc(TrackerMedFolgas.diaCurto(TrackerMedFolgas.retornoDe(fg)))}.`;
   }
   function previewResultado() {
     const box = $('tmsPreview');

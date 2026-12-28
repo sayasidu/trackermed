@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="pt-BR"><head><link rel="icon" type="image/png" href="favicon.png"><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TrackerMed"><meta name="theme-color" content="#2B0F26"><script defer src="pwa.js"></script><script defer src="copias.js?v=2"></script><script defer src="sync.js?v=3"></script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TrackerMed"><meta name="theme-color" content="#2B0F26"><script defer src="pwa.js"></script><script defer src="copias.js?v=3"></script><script defer src="sync.js?v=4"></script>
 <title>Histórico · TrackerMed</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=13">
-<script src="theme.js?v=21"></script>
-<script src="simulados.js?v=6"></script>
-<script src="etapas.js?v=2"></script>
-<script src="revisoes.js?v=4"></script>
+<script src="theme.js?v=22"></script>
+<script src="folgas.js?v=1"></script>
+<script src="simulados.js?v=7"></script>
+<script src="etapas.js?v=3"></script>
+<script src="revisoes.js?v=5"></script>
 <style>
 .hoje-head { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; margin-bottom: 20px; }
 .hoje-head .stat-card { background: #fff; border: 1px solid #E0E0E0; padding: 18px 20px; min-width: 140px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
@@ -263,6 +264,10 @@ html[data-theme="dark"] .ma-tipo-btn.active { background: var(--cobalt); color: 
 .sem-dia.sel { border-color: var(--cobalt); box-shadow: 0 0 0 2px rgba(194,37,92,.18); }
 .sem-dia.hoje .sd-dia { color: var(--cobalt); }
 .sem-dia.passado { opacity: .85; }
+.sem-dia.folga { background: #EFE7F6; border-color: #DCCDEB; }
+.sem-dia.folga .sd-txt { color: #5B3A86; }
+[data-theme="dark"] .sem-dia.folga { background: #33264A; border-color: #4A3869; }
+[data-theme="dark"] .sem-dia.folga .sd-txt { color: #D3BFF2; }
 .sem-dia .sd-dia { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: #7D6B77; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sem-dia .sd-num { font-family: 'Fraunces', serif; font-size: 20px; line-height: 1; }
 .sem-dia .sd-bar { height: 5px; background: rgba(43,15,38,.10); border-radius: 99px; overflow: hidden; display: block; }
@@ -1585,6 +1590,8 @@ function makeTimerState() {
   return { etapaDe: null, discId: null, discNome: '', conteudo: '', conteudoId: null, topicoId: null, focusSec: 0, pauseSec: 0, sections: 1, currentSection: 1, mode: 'focus', leftSec: 0, running: false, intervalId: null, anchorMs: null, anchorSec: 0, fracMs: 0, linkedBlocoId: null, fromModal: false, revisar: false, studiedSec: 0, freeMode: false, elapsedSec: 0, revHistId: null, extraFlow: false, plannedTotalMin: 0, pomodoroMin: 0, accumStudiedMin: 0, accumStudiedSec: 0 };
 }
 let timerState = makeTimerState();
+// Quem está com o cronômetro rodando na virada do dia termina antes de o site fechar (folgas.js).
+window.tmTimerRodando = () => !!timerState.running;
 function beep() {
   try { new Audio('data:audio/wav;base64,UklGRjYEAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRIEAAB/f3+Af39/f39/f39/f39/f39/').play(); } catch(e){}
 }
@@ -2745,6 +2752,7 @@ function salvarManual(iniciar) {
   const dataStr = document.getElementById('mData').value;
   const dt = manualParseDate(dataStr);
   if (!dt) { alert('Informe a data da sessão.'); return; }
+  if (TrackerMedFolgas.recusar(dataStr)) return;
   if (manualModo === 'sem') { salvarManualSemHorario(dt, dataStr, discId, matNome, nome, iniciar); return; }
   const iniMin = hhmmToMin(document.getElementById('mIni').value);
   if (isNaN(iniMin)) { alert('Informe o horário de início.'); return; }
@@ -3198,16 +3206,17 @@ function renderSemanaStrip(coll) {
     const revs = dia.filter(it => it.isRev && !it.b.feito).length;
     const simsAg = simAgPorDia[k] || [];
     const pct = plan > 0 ? Math.min(100, Math.round(done / plan * 100)) : (done > 0 ? 100 : 0);
-    const cls = ['sem-dia', k === selectedDay ? 'sel' : '', k === hojeK ? 'hoje' : '', k < hojeK ? 'passado' : ''].join(' ').trim();
+    const fg = TrackerMedFolgas.em(k);
+    const cls = ['sem-dia', fg ? 'folga' : '', k === selectedDay ? 'sel' : '', k === hojeK ? 'hoje' : '', k < hojeK ? 'passado' : ''].join(' ').trim();
     const dots = (pend && k < hojeK ? '<span class="dot pend" title="sessão pendente"></span>' : '')
       + (revs ? '<span class="dot rev" title="revisão agendada"></span>' : '')
       + (simsAg.length ? `<span class="dot sim" title="${escHtml(SIMS.rotuloAgendados(simsAg))}"></span>` : '')
       + (plan > 0 && done >= plan ? '<span class="dot ok" title="meta do dia cumprida"></span>' : '');
-    html += `<button type="button" class="${cls}" onclick="selecionarDia('${k}')" title="${k === hojeK ? 'Hoje' : fmtDiaCurto(k)}">
+    html += `<button type="button" class="${cls}" onclick="selecionarDia('${k}')" title="${k === hojeK ? 'Hoje' : fmtDiaCurto(k)}${fg ? ` · ${TrackerMedFolgas.nome(fg)}` : ''}">
       <span class="sd-dia">${DIAS_LBL[d.getDay()]}${k === hojeK ? ' · hoje' : ''}</span>
       <span class="sd-num">${d.getDate()}</span>
       <span class="sd-bar"><i style="width:${pct}%"></i></span>
-      <span class="sd-txt">${(done > 0 || plan > 0) ? `${fmtHrange(done)}<span class="sep"> / ${fmtHrange(plan)}</span>` : '—'}</span>
+      <span class="sd-txt">${(done > 0 || plan > 0) ? `${fmtHrange(done)}<span class="sep"> / ${fmtHrange(plan)}</span>` : fg ? `${TrackerMedFolgas.icone(fg)} ${TrackerMedFolgas.nome(fg)}` : '—'}</span>
       <span class="sd-dots">${dots}</span>
     </button>`;
   }
@@ -3829,6 +3838,8 @@ function rgRestoLer() {
   if (r.op !== 'outra') return { op: r.op };
   const data = rgEl('rgRestoData').value, ini = rgEl('rgRestoIni').value, fim = rgEl('rgRestoFim').value;
   if (!manualParseDate(data)) return { erro: 'Informe o dia da próxima etapa.', el: rgEl('rgRestoData') };
+  const fg = TrackerMedFolgas.em(data);
+  if (fg && fg.fim >= todayKey()) return { erro: `Esse dia é de ${TrackerMedFolgas.nome(fg)}. Escolha a partir de ${TrackerMedFolgas.diaCurto(TrackerMedFolgas.retornoDe(fg))}.`, el: rgEl('rgRestoData') };
   if (isNaN(hhmmToMin(ini)) || isNaN(hhmmToMin(fim))) return { erro: 'Informe o início e o término da próxima etapa.', el: rgEl('rgRestoIni') };
   if (hhmmToMin(fim) <= hhmmToMin(ini)) return { erro: 'O término da próxima etapa precisa ser depois do início.', el: rgEl('rgRestoFim') };
   const i0 = hhmmToMin(rgEl('rgIni').value), f0 = hhmmToMin(rgEl('rgFim').value);
@@ -3938,7 +3949,7 @@ function rgAtualizarConcl() {
     if (mudou && dataStr > hojeK) html += ` <span class="erro">A data de conclusão não pode estar no futuro.</span>`;
     else if (mudou && offs.length && RV) {
       const prev = RV.previsao(offs, dataStr);
-      html += `<br>Ao salvar, as revisões pendentes são <b>recalculadas a partir de ${escHtml(dia)}</b> (as já feitas ficam como estão):<br><span class="rg-datas">${prev.map(p => `<span class="${p.passou ? 'passou' : ''}">${escHtml(p.rotulo)} · ${escHtml(fmtDiaCurto(p.data))}</span>`).join('')}</span>`;
+      html += `<br>Ao salvar, as revisões pendentes são <b>recalculadas a partir de ${escHtml(dia)}</b> (as já feitas ficam como estão):<br><span class="rg-datas">${prev.map(p => `<span class="${p.passou ? 'passou' : ''}">${escHtml(p.rotulo)} · ${escHtml(fmtDiaCurto(p.data))}${p.folga ? ' · depois da folga' : ''}</span>`).join('')}</span>`;
     } else if (mudou) html += `<br>Ao salvar, a data de conclusão passa a ser ${escHtml(dia)}.`;
     else html += ' Mudar a data deste estudo recalcula as revisões pendentes.';
     hint.innerHTML = html;
@@ -4370,6 +4381,7 @@ function salvarReagendar() {
   const dataKey = rgEl('reagData').value;
   const dt = manualParseDate(dataKey);
   if (!dt) { alert('Informe a nova data.'); return; }
+  if (TrackerMedFolgas.recusar(dataKey)) return;
   const iniStr = rgEl('reagIni').value;
   const plan = loadPlan();
   const arr = plan[reagCtx.wk] || [];

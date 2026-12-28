@@ -116,6 +116,7 @@
     'trackermed.simulados.v2': 'lista',
     'trackermed.materiais.v1': 'lista',
     'trackermed.tarefas.v1': 'lista',
+    'trackermed.folgas.v1': 'lista',
     'trackermed.disciplinas.v1': 'lista',
     'trackermed.planos.v1': 'lista'
   };
