@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
-<script src="theme.js?v=19"></script>
+<script src="theme.js?v=20"></script>
 <script src="simulados.js?v=6"></script>
 <style>
 .greet-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; margin-bottom: 36px; align-items: start; }
@@ -422,7 +422,9 @@ function fmtHrange(m) { const h=Math.floor(m/60), mm=m%60; return h>0 ? `${h}h${
 function esc(s) { return String(s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 // Etapa de uma sessão dividida vale o que o site reservou pra ela, mesmo 0 (o que
 // passou do planejado não aumenta o planejado).
-function getPlannedMin(b) { if ((b.etapaDe || b.dividida) && b.minutos != null) return Number(b.minutos) || 0; return b.minutos || Math.round((parseTime(b.fim)-parseTime(b.ini))*60); }
+function getPlannedMin(b) { if ((b.etapaDe || b.dividida) && b.minutos != null) return Number(b.minutos) || 0; if (b.semHorario) return Math.max(0, parseInt(b.minutos, 10) || 0); return b.minutos || Math.round((parseTime(b.fim)-parseTime(b.ini))*60); }
+// Sessão sem horário (theme.js): na faixa do dia; sem meta = `minutos` 0.
+function naFaixa(b) { return !!(b && b.semHorario && b.horaEstimada); }
 // Sessões divididas em etapas: as contas são do motor da agenda (theme.js).
 const AGE = window.TrackerMedAgenda && window.TrackerMedAgenda.sessaoIE ? window.TrackerMedAgenda : null;
 const indiceEtapas = plan => AGE ? AGE.indice(plan) : null;
@@ -682,19 +684,22 @@ function render() {
     tEl.innerHTML = `<div class="empty-inline">Nada planejado pra hoje. <a href="plannerstudy.html">Planejar →</a></div>`;
   } else {
     const discById = Object.fromEntries(disc.map(d => [d.id, d]));
-    tEl.innerHTML = blocosHoje.sort((a,b)=>parseTime(a.ini)-parseTime(b.ini)).slice(0,6).map(b => {
+    const ordem = b => naFaixa(b) ? -1 : parseTime(b.ini);
+    tEl.innerHTML = blocosHoje.sort((a,b)=>ordem(a)-ordem(b)).slice(0,6).map(b => {
       const d = discById[b.discId];
       const et = ieHoje && AGE.rotuloEtapa(b.id, ieHoje);
       const planned = et ? AGE.duracao(b) : getPlannedMin(b);
       const studied = getStudiedMin(b);
       const showMins = b.feito || studied > 0 ? studied : planned;
-      const over = b.feito && !et && studied > planned;
+      const semMeta = !et && b.semHorario && !(planned > 0);
+      const over = b.feito && !et && !semMeta && studied > planned;
       const h = Math.floor(showMins/60), m = showMins%60;
       const overTag = over ? ` <span style="color:#2E7D32;font-style:normal;font-size:11px;font-weight:700">+${fmtHrange(studied-planned)}</span>` : '';
+      const minsTxt = semMeta && !(b.feito || studied > 0) ? '<span style="font-style:normal;font-size:11px;font-weight:600;opacity:.75">sem meta</span>' : `${h>0?h+'h':''}${String(m).padStart(2,'0')}${overTag}`;
       return `<div class="today-item ${b.feito?'done':''}">
-        <div class="hora">${b.ini}—${b.fim}</div>
-        <div class="nome">${esc(d?d.nome:'Estudo')}${et ? ` <small style="opacity:.65;font-size:11px">${esc(et)}</small>` : ''}</div>
-        <div class="mins">${h>0?h+'h':''}${String(m).padStart(2,'0')}${overTag}</div>
+        <div class="hora">${b.horaEstimada && b.semHorario ? 'sem horário' : `${b.ini}—${b.fim}`}</div>
+        <div class="nome">${esc(d?d.nome:(b.matNome||'Estudo'))}${et ? ` <small style="opacity:.65;font-size:11px">${esc(et)}</small>` : ''}</div>
+        <div class="mins">${minsTxt}</div>
       </div>`;
     }).join('');
   }
@@ -931,7 +936,7 @@ function metricasDoPlan(planData, hoje) {
         m.planejadoAteHoje += pm; m.feitoAteHoje += sm;
         if (s) { /* contada acima */ }
         else if (b.feito) m.blocosFeitos++;
-        else if (date < hojeKey && sm < pm) m.atrasados++;
+        else if (date < hojeKey && (sm < pm || (b.semHorario && !(pm > 0) && sm <= 0 && !b.transferidoPara))) m.atrasados++;
         if (sm > 0) { m.diasEstudo.add(date); if (date >= ini14) m.dias14.add(date); }
         if (date >= ini7) m.min7 += sm;
         else if (date >= ini14 && date <= fimPrev7) m.minPrev7 += sm;
