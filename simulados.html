@@ -6,7 +6,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
 <script src="theme.js?v=18"></script>
-<script src="simulados.js?v=4"></script>
+<script src="simulados.js?v=5"></script>
 <style>
 .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 32px; margin-bottom: 28px; }
 .stat-card { background: #fff; border: 1px solid var(--line); padding: 18px 20px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
@@ -210,9 +210,51 @@
 .dg-acts button.del:hover { border-color: var(--tms-crit); color: var(--tms-crit); }
 .dg-acts button[aria-pressed="true"] { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
 
+/* ---- Assunto de cada registro e aba "Por assunto" ----------------------- */
+.sim-row .ver-arv { margin-top: 10px; border: 0; background: none; color: var(--cobalt); font: inherit; font-size: 12.5px; font-weight: 700; padding: 0; cursor: pointer; }
+.sim-row .ver-arv:hover { text-decoration: underline; }
+[data-theme="dark"] .sim-row .ver-arv { color: var(--acid); }
+.sim-row .arv-box { grid-column: 1 / -1; margin-top: -4px; border-top: 1px dashed var(--border); padding-top: 12px; min-width: 0; }
+.as-filtros { display: flex; gap: 10px; flex-wrap: wrap; margin: 22px 0 0; }
+.as-filtros select { padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
+.as-grid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 2fr); gap: 18px; align-items: start; }
+.as-grid > .diag-card { margin-bottom: 0; }
+.as-pior { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+.as-pior:first-of-type { margin-top: 14px; }
+.as-pior .n { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; color: var(--tms-on); background: var(--tms-warn); }
+.as-pior .n.c { background: var(--tms-crit); }
+.as-pior .t { font-weight: 600; font-size: 13.5px; color: var(--text); min-width: 0; overflow-wrap: anywhere; }
+.as-pior .t small { display: block; font-weight: 500; font-size: 11.5px; color: var(--text-mute); margin-top: 2px; }
+.as-pior .v { font-family: 'Fraunces', serif; font-size: 20px; color: var(--tms-crit); text-align: right; white-space: nowrap; }
+.as-pior .v.mid { color: var(--tms-warn); }
+.as-pior .v small { display: block; font-family: 'Inter Tight', system-ui, sans-serif; font-size: 11px; color: var(--text-mute); }
+.as-nota { font-size: 12px; color: var(--text-mute); margin-top: 12px; line-height: 1.5; }
+.as-nota b { color: var(--text-soft); font-weight: 600; }
+.as-vazio { font-size: 13px; color: var(--text-soft); margin-top: 14px; padding: 14px; border-radius: 10px; background: var(--surface-soft); line-height: 1.5; }
+.as-tab { margin-top: 14px; min-width: 0; }
+.as-tr { display: grid; grid-template-columns: minmax(0, 2.2fr) 54px 54px minmax(40px, .6fr) 44px 112px; gap: 10px; align-items: center; padding: 6px 0; font-size: 13.5px; color: var(--text); }
+.as-tr.h { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--text-mute); border-bottom: 1px solid var(--border); padding-bottom: 7px; margin-bottom: 2px; }
+.as-tr .nm { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.as-tr.n1 .nm { font-weight: 700; }
+.as-tr.n2 .nm { padding-left: 18px; font-weight: 600; }
+.as-tr.n3 .nm { padding-left: 40px; color: var(--text-soft); }
+.as-tr.n3 .nm::before { content: '↳ '; color: var(--text-mute); }
+.as-tr .c { text-align: right; color: var(--text-soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+.as-tr.h .c { color: var(--text-mute); font-size: 10px; }
+.as-tr .bar { height: 7px; border-radius: 99px; background: var(--surface-soft); overflow: hidden; border: 1px solid var(--border); }
+.as-tr .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cobalt), #8B5CF6); }
+.as-tr .bar i.low { background: var(--tms-crit); }
+.as-tr .bar i.mid { background: var(--tms-warn); }
+.as-tr .p { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.as-tr .p.low { color: var(--tms-crit); }
+.as-tr .p.mid { color: var(--tms-warn); }
+.as-tr .tg { font-size: 11.5px; color: var(--text-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.as-tr.mudo .nm, .as-tr.mudo .c, .as-tr.mudo .p { color: var(--text-mute); font-weight: 500; font-style: italic; }
+.as-tr .tms-nivel { font-size: 12px; }
+.as-tr .c.mob { display: none; }
 /* ---- Telas menores ---------------------------------------------------- */
 @media (max-width: 1100px) {
-  .diag-grid { grid-template-columns: minmax(0, 1fr); }
+  .diag-grid, .as-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
   .sim-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px 18px; padding: 18px 20px; }
@@ -250,6 +292,12 @@
   .dg-mob { display: block; }
   .meter-cell { min-width: 0; }
   .dg-acts { justify-content: flex-start; }
+  .as-filtros select { flex: 1 1 140px; min-width: 0; }
+  .as-tr { grid-template-columns: minmax(0, 1fr) 64px 40px; gap: 8px; }
+  .as-tr .c.qs, .as-tr .c.ac, .as-tr .bar, .as-tr .tg-col { display: none; }
+  .as-tr .c.mob { display: block; }
+  .as-tr.n2 .nm { padding-left: 10px; }
+  .as-tr.n3 .nm { padding-left: 20px; }
 }
 @media (max-width: 520px) {
   .criterios { grid-template-columns: 1fr 1fr; }
@@ -293,6 +341,7 @@
 <div class="cat-tabs" role="tablist" aria-label="Categorias de simulado">
   <button type="button" role="tab" id="tabTreino" aria-controls="painelTreino" aria-selected="true" class="active" data-aba="treino">Simulados, provas e testes <span class="n" id="nTreino">0</span></button>
   <button type="button" role="tab" id="tabQuest" aria-controls="painelQuest" aria-selected="false" tabindex="-1" data-aba="quest">Questões <span class="n" id="nQuest">0</span></button>
+  <button type="button" role="tab" id="tabAssunto" aria-controls="painelAssunto" aria-selected="false" tabindex="-1" data-aba="assunto">Por assunto</button>
   <button type="button" role="tab" id="tabDiag" aria-controls="painelDiag" aria-selected="false" tabindex="-1" data-aba="diag">Simulado diagnóstico <span class="n" id="nDiag">0</span></button>
 </div>
 
@@ -370,6 +419,46 @@
   <div id="qLista"></div>
 </section>
 
+<!-- Por assunto: soma do período por matéria › conteúdo › subtema, a partir do
+     que cada registro diz que caiu (simulados.js → porAssunto). Cada nível é
+     somado à parte: nada conta em dobro. -->
+<section id="painelAssunto" role="tabpanel" aria-labelledby="tabAssunto" hidden>
+  <div class="as-filtros">
+    <select id="aPlano" aria-label="Filtrar por plano"><option value="">Todos os planos</option></select>
+    <select id="aFin" aria-label="Filtrar por finalidade">
+      <option value="">Fixação e revisão</option>
+      <option value="fixacao">Só fixação</option>
+      <option value="revisao">Só revisão</option>
+    </select>
+    <select id="aTipos" aria-label="Filtrar por tipo">
+      <option value="">Simulados, provas, testes e questões</option>
+      <option value="sim">Só simulados, provas e testes</option>
+      <option value="questoes">Só blocos de questões</option>
+    </select>
+    <select id="aPeriodo" aria-label="Período">
+      <option value="7">Últimos 7 dias</option>
+      <option value="30">Últimos 30 dias</option>
+      <option value="90">Últimos 90 dias</option>
+      <option value="365">Último ano</option>
+      <option value="tudo">Desde o começo</option>
+    </select>
+  </div>
+  <div class="stats-row">
+    <div class="stat-card"><div class="lbl">Questões no período</div><div class="val" id="aQ" style="color:var(--cobalt)">0</div><div class="sub" id="aQSub">nenhuma ainda</div></div>
+    <div class="stat-card"><div class="lbl">Aproveitamento geral</div><div class="val" id="aPct">—</div><div class="sub" id="aPctSub">sem dados ainda</div></div>
+    <div class="stat-card"><div class="lbl">Assuntos a reforçar</div><div class="val" id="aRef" style="color:var(--tms-crit)">0</div><div class="sub">abaixo de 70% com 10+ questões</div></div>
+    <div class="stat-card dark"><div class="lbl">Ponto mais forte</div><div class="val" id="aForte" style="font-size:22px">—</div><div class="sub" id="aForteSub">precisa de 10+ questões num assunto</div></div>
+  </div>
+  <div class="as-grid">
+    <div class="diag-card"><h3>Onde você mais <i>erra</i></h3>
+      <div class="sub">Subtemas (ou conteúdos, quando não foram separados) abaixo de 70%, do pior pro melhor. É por aqui que as próximas revisões começam.</div>
+      <div id="aPiores"></div></div>
+    <div class="diag-card"><h3>Por matéria, conteúdo e <i>subtema</i></h3>
+      <div class="sub">Soma todos os registros do período. Cada nível é somado à parte (nada conta em dobro) e, dentro de cada nível, o pior vem primeiro.</div>
+      <div id="aArvore"></div></div>
+  </div>
+</section>
+
 <section id="painelDiag" role="tabpanel" aria-labelledby="tabDiag" hidden>
   <div class="agenda-wrap" id="agendaDiag"></div>
   <div id="diagConteudo"></div>
@@ -386,8 +475,8 @@ const esc = S.esc, plu = S.plural;
 // Remove dados antigos de simulados (versões anteriores / mocks).
 ['trackermed.simulados', 'trackermed.simulados.v1'].forEach(k => localStorage.removeItem(k));
 
-let aba = 'treino';       // 'treino' | 'quest' | 'diag'
-const ABAS = ['treino', 'quest', 'diag'];
+let aba = 'treino';       // 'treino' | 'quest' | 'assunto' | 'diag'
+const ABAS = ['treino', 'quest', 'assunto', 'diag'];
 let diagSel = null;       // id do diagnóstico em análise (padrão: o mais recente)
 let evoPontos = null;     // série desenhada no gráfico de evolução (pra redesenhar no resize)
 
@@ -402,9 +491,10 @@ function setAba(qual, mexerNoHash) {
   });
   document.getElementById('painelTreino').hidden = aba !== 'treino';
   document.getElementById('painelQuest').hidden = aba !== 'quest';
+  document.getElementById('painelAssunto').hidden = aba !== 'assunto';
   document.getElementById('painelDiag').hidden = aba !== 'diag';
   if (mexerNoHash !== false) {
-    try { history.replaceState(null, '', aba === 'diag' ? '#diagnostico' : aba === 'quest' ? '#questoes' : location.pathname + location.search); } catch (e) {}
+    try { history.replaceState(null, '', aba === 'diag' ? '#diagnostico' : aba === 'quest' ? '#questoes' : aba === 'assunto' ? '#assunto' : location.pathname + location.search); } catch (e) {}
   }
   if (aba === 'diag') desenharEvolucao();   // o gráfico precisa da largura real do painel
 }
@@ -432,13 +522,19 @@ function popularFiltroPlano(selId) {
 }
 
 // Uma linha da lista (simulados, provas, testes e blocos de questões).
+// Registros com a árvore aberta ("Ver por matéria, conteúdo e subtema").
+const arvAbertas = new Set();
 function linhaSim(s) {
   const r = S.resumo(s);
   const pct = r.pct == null ? 0 : r.pct;
   const c = S.classificar(pct);
   const planoNm = S.nomePlano(s);
-  const contNm = S.nomeConteudo(s);
-  const todosCont = s.conteudoId === S.TODOS;
+  // O que caiu: matéria › conteúdo › subtema (do detalhe ou, nos registros
+  // antigos, da matéria e do conteúdo de sempre).
+  const arv = S.arvore(s);
+  const todosCont = !arv.materias.length && s.conteudoId === S.TODOS;
+  let contNm = arv.materias.length ? S.rotuloAssunto(s, arv) : S.nomeConteudo(s);
+  if (contNm && S.norm(contNm) === S.norm(s.materia)) contNm = '';   // já é o nome do registro
   // De onde veio: do registro de estudo do Histórico ou de uma revisão.
   const origem = s.sessaoBlocoId ? `<a class="chip origem" href="historico.html?data=${esc(S.dataDe(s))}" title="Lançado numa sessão de estudo — abrir o dia no Histórico">↳ do Histórico</a>`
     : s.fromRevisao ? '<span class="chip origem">↻ de uma revisão</span>' : '';
@@ -452,12 +548,15 @@ function linhaSim(s) {
   const ag = s.agenda && s.agenda.data
     ? ` · <span class="plan">📅 ${s.agenda.data !== S.dataDe(s) ? 'planejado p/ ' + esc(S.fmtData(s.agenda.data)) : 'feito na data agendada'}${S.nReagendamentos(s) ? ' · reagendado ' + S.nReagendamentos(s) + '×' : ''}</span>`
     : '';
+  const aberta = arv.ramificada && arvAbertas.has(s.id);
+  const ver = arv.ramificada ? `<button type="button" class="ver-arv" data-act="arvore" data-id="${esc(s.id)}" aria-expanded="${aberta}">${aberta ? '▴ Esconder o detalhamento' : '▾ Ver por matéria, conteúdo e subtema'}</button>` : '';
   return `<div class="sim-row ${c.key}">
     <div>
-      <div class="linha-tipo">${S.chipTipo(S.tipoDe(s))}</div>
+      <div class="linha-tipo">${S.chipTipo(S.tipoDe(s))}${S.chipFinalidade(s)}</div>
       <div class="materia">${esc(s.materia)}</div>
       <div class="meta">${r.a}/${r.q} acertos · ${r.e} ${plu(r.e, 'erro', 'erros')}${data ? ' · ' + esc(data) : ''}${ag}</div>
       ${vinculo}
+      ${ver}
     </div>
     <div class="col"><div class="k">Aproveitamento</div><div class="v">${pct}%</div></div>
     <div class="col"><div class="k">Tempo</div><div class="v" style="font-size:18px">${esc(S.fmtTempo(s.tempo))}</div></div>
@@ -466,7 +565,15 @@ function linhaSim(s) {
       <button type="button" data-act="editar" data-id="${esc(s.id)}">Editar</button>
       <button type="button" class="del" data-act="apagar" data-id="${esc(s.id)}">Apagar</button>
     </div>
+    ${aberta ? `<div class="arv-box">${S.htmlArvore(s, arv)}</div>` : ''}
   </div>`;
+}
+// Texto de busca de um registro: matéria, plano, conteúdo e tudo o que caiu.
+function textoBusca(s) {
+  const nomes = [];
+  const juntar = n => { nomes.push(n.nome); (n.kids || []).forEach(juntar); };
+  S.arvore(s).materias.forEach(juntar);
+  return S.norm(`${s.materia} ${S.nomePlano(s)} ${S.nomeConteudo(s)} ${nomes.join(' ')} ${S.TIPOS[S.tipoDe(s)].label} ${S.FINALIDADES[S.finalidadeDe(s)] ? S.FINALIDADES[S.finalidadeDe(s)].label : ''}`);
 }
 
 function renderTreino(todos) {
@@ -514,8 +621,7 @@ function renderTreino(todos) {
   }
 
   let lista = S.ordenar(sims);
-  if (search) lista = lista.filter(s =>
-    S.norm(`${s.materia} ${S.nomePlano(s)} ${S.nomeConteudo(s)} ${S.TIPOS[S.tipoDe(s)].label}`).includes(search));
+  if (search) lista = lista.filter(s => textoBusca(s).includes(search));
   if (ft) lista = lista.filter(s => S.tipoDe(s) === ft);
   if (fc) lista = lista.filter(s => { const r = S.resumo(s); return r.pct != null && S.classificar(r.pct).key === fc; });
   if (fp === 'sem-plano') lista = lista.filter(s => !s.planoId);
@@ -574,7 +680,7 @@ function renderQuest(todos) {
     : 'informe o tempo de resolução';
 
   let lista = S.ordenar(blocos);
-  if (search) lista = lista.filter(s => S.norm(`${s.materia} ${S.nomePlano(s)} ${S.nomeConteudo(s)}`).includes(search));
+  if (search) lista = lista.filter(s => textoBusca(s).includes(search));
   if (fp === 'sem-plano') lista = lista.filter(s => !s.planoId);
   else if (fp) lista = lista.filter(s => s.planoId === fp);
   if (fo) lista = lista.filter(s => origemDe(s) === fo);
@@ -587,6 +693,114 @@ function renderQuest(todos) {
     return;
   }
   el.innerHTML = lista.map(linhaSim).join('');
+}
+
+// ---- Aba "Por assunto" ---------------------------------------------------------
+// Soma do período por matéria › conteúdo › subtema (simulados.js → porAssunto):
+// cada nível somado à parte, o pior primeiro. Os filtros ficam só neste
+// aparelho (chave sem o prefixo trackermed.: não sincroniza).
+const FILTROS_ASSUNTO = 'tmsim.assunto.filtros';
+function lerFiltrosAssunto() {
+  let f = {};
+  try { f = JSON.parse(localStorage.getItem(FILTROS_ASSUNTO) || '{}') || {}; } catch (e) {}
+  [['aPlano', 'plano'], ['aFin', 'fin'], ['aTipos', 'tipos'], ['aPeriodo', 'periodo']].forEach(([id, k]) => {
+    const el = document.getElementById(id);
+    if (f[k] != null) el.value = f[k];
+    if (el.selectedIndex < 0) el.value = id === 'aPeriodo' ? '30' : '';
+  });
+  if (f.periodo == null) document.getElementById('aPeriodo').value = '30';
+}
+function gravarFiltrosAssunto() {
+  try {
+    localStorage.setItem(FILTROS_ASSUNTO, JSON.stringify({
+      plano: document.getElementById('aPlano').value, fin: document.getElementById('aFin').value,
+      tipos: document.getElementById('aTipos').value, periodo: document.getElementById('aPeriodo').value
+    }));
+  } catch (e) {}
+}
+const ROTULO_NIVEL = { 1: 'matéria', 2: 'conteúdo', 3: 'subtema' };
+function renderAssunto(todos) {
+  popularFiltroPlano('aPlano');
+  const fp = document.getElementById('aPlano').value;
+  const ff = document.getElementById('aFin').value;
+  const ft = document.getElementById('aTipos').value;
+  const per = document.getElementById('aPeriodo').value;
+  const desde = per === 'tudo' ? '' : S.somarDias(S.hoje(), -(Number(per) - 1));
+  let lista = todos.filter(s => S.realizado(s) && S.tipoDe(s) !== 'diagnostico');
+  if (desde) lista = lista.filter(s => String(S.dataDe(s)) >= desde);
+  if (fp === 'sem-plano') lista = lista.filter(s => !s.planoId);
+  else if (fp) lista = lista.filter(s => s.planoId === fp);
+  if (ff) lista = lista.filter(s => S.finalidadeDe(s) === ff);
+  if (ft === 'questoes') lista = lista.filter(s => S.tipoDe(s) === 'questoes');
+  else if (ft === 'sim') lista = lista.filter(s => S.tipoDe(s) !== 'questoes');
+  const r = S.porAssunto(lista);
+
+  const $ = id => document.getElementById(id);
+  $('aQ').textContent = r.q;
+  const comMat = r.q - r.qSemMateria;
+  $('aQSub').textContent = !r.q ? 'nenhuma no período'
+    : r.qSemMateria ? `${comMat} com matéria definida · ${r.qSemMateria} só no geral`
+    : `em ${r.n} ${plu(r.n, 'registro', 'registros')}`;
+  $('aPct').textContent = r.pct == null ? '—' : r.pct + '%';
+  $('aPctSub').textContent = r.q ? `${r.a} ${plu(r.a, 'acerto', 'acertos')} · ${r.e} ${plu(r.e, 'erro', 'erros')}` : 'sem dados ainda';
+  $('aRef').textContent = r.piores.length;
+  if (r.forte) { $('aForte').textContent = r.forte.pct + '%'; $('aForteSub').textContent = r.forte.nome; }
+  else { $('aForte').textContent = '—'; $('aForteSub').textContent = 'precisa de 10+ questões num assunto'; }
+
+  // Onde você mais erra.
+  const elP = $('aPiores');
+  const temArvore = r.materias.some(m => m.q > 0);
+  if (!r.q) elP.innerHTML = '<div class="as-vazio">Nenhum simulado ou bloco de questões no período escolhido.</div>';
+  else if (!temArvore) elP.innerHTML = '<div class="as-vazio">Os registros do período não dizem a matéria. Ao registrar, preencha <b>O que caiu</b> com a matéria, os conteúdos e os subtemas — e o desempenho de cada um aparece aqui.</div>';
+  else if (!r.piores.length) elP.innerHTML = `<div class="as-vazio">Nenhum assunto abaixo de 70% com 10 ou mais questões no período.${r.pontos.length ? ' Bom sinal — siga revisando com questões mistas.' : ''}</div>`;
+  else {
+    elP.innerHTML = r.piores.slice(0, 6).map((p, i) => {
+      const onde = p.caminho.slice(0, -1).join(' › ');
+      const tp = S.rotuloTipos(p.tipos);
+      return `<div class="as-pior"><span class="n ${p.pct < 50 ? 'c' : ''}">${i + 1}</span>` +
+        `<span class="t">${esc(p.nome)}<small>${esc([onde, tp].filter(Boolean).join(' · '))}</small></span>` +
+        `<span class="v ${p.pct < 50 ? '' : 'mid'}">${p.pct}%<small>${p.e} ${plu(p.e, 'erro', 'erros')} em ${p.q}</small></span></div>`;
+    }).join('') + (r.piores.length > 6 ? `<div class="as-nota">+ ${r.piores.length - 6} na tabela ao lado.</div>` : '');
+  }
+  if (temArvore && r.pequenos.length) {
+    const nm = r.pequenos.slice(0, 3).map(p => `<b>${esc(p.nome)}</b> (${p.pct}%, ${p.e} ${plu(p.e, 'erro', 'erros')} em ${p.q})`);
+    elP.innerHTML += `<div class="as-nota">${nm.join(', ')}${r.pequenos.length > 3 ? ` e mais ${r.pequenos.length - 3}` : ''} ${r.pequenos.length === 1 ? 'ainda tem' : 'ainda têm'} poucas questões: ${r.pequenos.length === 1 ? 'entra' : 'entram'} no ranking a partir de ${S.AMOSTRA_MIN}.</div>`;
+  }
+
+  // Árvore do período.
+  const elA = $('aArvore');
+  if (!temArvore && !r.materias.length) { elA.innerHTML = '<div class="as-vazio">Sem assuntos no período.</div>'; return; }
+  const linha = (n, nivel, nome, extra) => {
+    const tem = n.q > 0;
+    const c = tem ? S.corPct(n.pct) : '';
+    let tg;
+    if (extra) tg = `<span class="tg">${extra}</span>`;
+    else if (!tem) tg = `<span class="tg">caiu ${n.cobertos} ${plu(n.cobertos, 'vez', 'vezes')}, sem números</span>`;
+    else if (n.amostraPequena) tg = '<span class="tg">poucas questões</span>';
+    else tg = S.chipNivel(n.nivelLabel);
+    return `<div class="as-tr n${nivel}${tem && !extra ? '' : ' mudo'}"><span class="nm" title="${esc(nome)}">${esc(nome)}</span>` +
+      `<span class="c qs">${tem ? n.q : '—'}</span><span class="c ac">${tem ? n.a : '—'}</span><span class="c mob">${tem ? `${n.a}/${n.q}` : '—'}</span>` +
+      `<span class="bar" aria-hidden="true"><i class="${c}" style="width:${tem ? Math.min(100, n.pct) : 0}%"></i></span>` +
+      `<span class="p ${c}">${tem ? n.pct + '%' : '—'}</span><span class="tg-col">${tg}</span></div>`;
+  };
+  let h = '<div class="as-tr h" aria-hidden="true"><span>Assunto</span><span class="c qs">Questões</span><span class="c ac">Acertos</span><span class="c mob">Acertos</span><span class="bar" style="visibility:hidden"></span><span class="c">%</span><span class="tg-col">Situação</span></div>';
+  const desce = (nos, nivel) => nos.forEach(n => {
+    h += linha(n, nivel, nivel === 2 ? '📖 ' + n.nome : n.nome);
+    const kids = n.kids || [];
+    desce(kids, nivel + 1);
+    // O que foi contado neste nível sem dizer o de baixo ("sem subtema").
+    const comNum = kids.filter(k => k.q > 0);
+    if (comNum.length && nivel < 3) {
+      const rq = n.q - comNum.reduce((t, k) => t + k.q, 0), ra = n.a - comNum.reduce((t, k) => t + k.a, 0);
+      if (rq > 0) {
+        const pct = Math.round(ra / rq * 100);
+        h += linha({ q: rq, a: Math.max(0, ra), pct }, nivel + 1, `sem ${ROTULO_NIVEL[nivel + 1]} definido`, 'só no nível de cima');
+      }
+    }
+  });
+  desce(r.materias, 1);
+  if (r.qSemMateria > 0) h += `<div class="as-nota">+ ${r.qSemMateria} ${plu(r.qSemMateria, 'questão', 'questões')} de registros sem matéria definida (ex.: simulado geral) ${r.qSemMateria === 1 ? 'entra' : 'entram'} só no geral.</div>`;
+  elA.innerHTML = `<div class="as-tab">${h}</div>`;
 }
 
 // ---- Aba "Simulado diagnóstico" ------------------------------------------------
@@ -903,6 +1117,7 @@ function render() {
     (nAg ? ` · ${nAg} ${plu(nAg, 'agendado', 'agendados')}` : '');
   renderTreino(todos);
   renderQuest(todos);
+  renderAssunto(todos);
   renderDiag();
 }
 
@@ -910,7 +1125,14 @@ document.querySelector('main').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]');
   if (!b) return;
   const id = b.dataset.id;
-  if (b.dataset.act === 'editar') S.abrir({ id });
+  if (b.dataset.act === 'arvore') {
+    if (arvAbertas.has(id)) arvAbertas.delete(id); else arvAbertas.add(id);
+    const todos = S.load();
+    if (aba === 'quest') renderQuest(todos); else renderTreino(todos);
+    const nb = document.querySelector(`button[data-act="arvore"][data-id="${CSS.escape(id)}"]`);
+    if (nb) nb.focus();
+  }
+  else if (b.dataset.act === 'editar') S.abrir({ id });
   else if (b.dataset.act === 'apagar') S.apagar(id);
   else if (b.dataset.act === 'novo-diag') S.abrir({ modo: 'registrar', tipo: 'diagnostico', aoSalvar: s => { if (S.realizado(s)) diagSel = s.id; setAba('diag'); render(); } });
   else if (b.dataset.act === 'agendar-diag') S.abrir({ modo: 'agendar', tipo: 'diagnostico' });
@@ -933,6 +1155,10 @@ document.getElementById('qSearch').addEventListener('input', () => renderQuest(S
 // Diagnóstico agendado aparece também na aba dele (só quando houver algum).
 S.agenda('agendaDiag', { maxAgenda: 3, tipos: ['diagnostico'], titulo: 'Diagnósticos agendados', seVazia: false });
 
+lerFiltrosAssunto();
+['aPlano', 'aFin', 'aTipos', 'aPeriodo'].forEach(id =>
+  document.getElementById(id).addEventListener('change', () => { gravarFiltrosAssunto(); renderAssunto(S.load()); }));
+
 document.getElementById('searchInput').addEventListener('input', () => renderTreino(S.load()));
 ['filterClass', 'filterPlano', 'filterTipo'].forEach(id =>
   document.getElementById(id).addEventListener('change', () => renderTreino(S.load())));
@@ -940,7 +1166,7 @@ S.onChange(render);
 
 // simulados.html#diagnostico abre direto na aba do diagnóstico (link do
 // Planejamento); simulados.html#questoes, na aba Questões (aviso do Histórico).
-function abaDoHash() { return /^#diag/i.test(location.hash) ? 'diag' : /^#quest/i.test(location.hash) ? 'quest' : 'treino'; }
+function abaDoHash() { return /^#diag/i.test(location.hash) ? 'diag' : /^#quest/i.test(location.hash) ? 'quest' : /^#assunto/i.test(location.hash) ? 'assunto' : 'treino'; }
 window.addEventListener('hashchange', () => setAba(abaDoHash(), false));
 render();
 setAba(abaDoHash(), false);
