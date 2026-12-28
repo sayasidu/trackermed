@@ -5,8 +5,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
-<script src="theme.js?v=18"></script>
-<script src="simulados.js?v=5"></script>
+<script src="theme.js?v=20"></script>
+<script src="simulados.js?v=6"></script>
 <script src="etapas.js?v=2"></script>
 <style>
 .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
@@ -680,12 +680,12 @@
         </div>
       </div>
       <div class="mfield row2" id="aHoraBox">
-        <div><label>Início</label><input type="time" id="aIni" step="1800" value="19:00"></div>
-        <div><label>Fim</label><input type="time" id="aFim" step="1800" value="20:00"></div>
+        <div><label>Início</label><input type="time" id="aIni" step="60" value="19:00"></div>
+        <div><label>Fim</label><input type="time" id="aFim" step="60" value="20:00"></div>
       </div>
       <div class="mfield" id="aMetaBox" style="display:none">
         <label>Quanto tempo pretende dedicar? <span style="text-transform:none;letter-spacing:0;font-weight:500">(opcional)</span></label>
-        <div class="dur-custom" style="margin-top:0"><input type="number" id="aMeta" min="0" max="720" step="5" placeholder="sem meta de tempo · ou minutos (ex: 60)"></div>
+        <div class="dur-custom" style="margin-top:0"><input type="number" id="aMeta" min="0" max="720" step="1" placeholder="sem meta de tempo · ou minutos (ex: 60)"></div>
       </div>
       <div class="mfield check-row" id="aFeitoBox" style="display:none">
         <input type="checkbox" id="aFeito">
@@ -756,7 +756,7 @@
           <button type="button" class="opt-btn" data-min="90" onclick="setManualDur(90)">1h30</button>
           <button type="button" class="opt-btn" data-min="120" onclick="setManualDur(120)">2h</button>
         </div>
-        <div class="dur-custom"><input type="number" id="mDurCustom" min="5" max="720" step="5" placeholder="outro valor, em minutos (ex: 100)" oninput="onManualDurCustom()"></div>
+        <div class="dur-custom"><input type="number" id="mDurCustom" min="1" max="720" step="1" placeholder="outro valor, em minutos (ex: 100)" oninput="onManualDurCustom()"></div>
       </div>
       <div class="live-preview" id="mPreview">Informe o horário de início e o tempo planejado (ou o horário de término).</div>
       <div class="mactions">
@@ -2005,6 +2005,7 @@ function salvarBloco() {
   const plan = loadPlan();
   const wk = weekKey(anchorDate);
   if (!plan[wk]) plan[wk] = [];
+  const antesEdit = editSlot && editSlot.id ? { ...(plan[wk].find(b => b.id === editSlot.id) || {}) } : null;
   const dia = parseInt(document.getElementById('aDia').value);
   const ini = document.getElementById('aIni').value;
   const fim = document.getElementById('aFim').value;
@@ -2038,9 +2039,36 @@ function salvarBloco() {
       dia, ini, fim, feito: false, auto: false
     });
   }
+  if (antesEdit) seguirDuracao(plan[wk], editSlot.id, antesEdit);
   savePlan(plan);
   fecharAdd();
   render();
+}
+// Mudou o horário de uma sessão aqui no Planejamento: o tempo planejado e o
+// estudado acompanham a nova duração quando eram iguais à antiga (estudo sem
+// pausa; 14:30–15:30 → 15:33 passa de 1h pra 1h03, também no Histórico). Se o
+// estudado era diferente do horário (teve pausa), ele fica como está.
+function seguirDuracao(lista, id, antes) {
+  const b = (lista || []).find(x => x.id === id);
+  if (!b || !antes || !antes.id || ehEtapa(b) || b.semHorario || antes.semHorario) return;
+  if (b.ini === antes.ini && b.fim === antes.fim) return;
+  const durAntes = hhmmToMin(antes.fim) - hhmmToMin(antes.ini), durNova = hhmmToMin(b.fim) - hhmmToMin(b.ini);
+  if (!(durAntes > 0) || !(durNova > 0)) return;
+  if (b.minutos != null && Number(b.minutos) === durAntes) b.minutos = durNova;
+  if (b.minutosFeitos != null && Number(b.minutosFeitos) === durAntes) {
+    b.minutosFeitos = durNova;
+    // O registro do estudo no Histórico (mesma sessão) segue junto.
+    try {
+      const feed = JSON.parse(localStorage.getItem('historicoEstudos') || '[]');
+      let mudou = false;
+      const novo = Array.isArray(feed) ? feed.map(r => {
+        if (!r || r.blocoId !== id || r.parentId || Number(r.minutos) !== durAntes) return r;
+        mudou = true;
+        return { ...r, minutos: durNova };
+      }) : feed;
+      if (mudou) localStorage.setItem('historicoEstudos', JSON.stringify(novo));
+    } catch {}
+  }
 }
 
 function apagarBlocoAtual() {
@@ -2075,10 +2103,10 @@ function hhmmToMin(t) {
   return h * 60 + m;
 }
 function minToHHMM(min) { return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
-// Hora atual (Cuiabá) arredondada pra baixo em 5min — sugestão de início.
+// Hora atual (Cuiabá), no minuto exato — sugestão de início.
 function horaAgoraArredondada() {
   const n = nowCuiaba();
-  return minToHHMM(n.getHours() * 60 + Math.floor(n.getMinutes() / 5) * 5);
+  return minToHHMM(n.getHours() * 60 + n.getMinutes());
 }
 function abrirManual(pre) {
   pre = pre || {};
@@ -2865,10 +2893,8 @@ function confirmarTransferencia() {
   if (cursor < HORA_INI) cursor = HORA_INI;
   const limite = HORA_FIM + 1;
 
-  const toHHMMmin = (h) => {
-    const hh = Math.floor(h), mm = Math.round((h - hh) * 60);
-    return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
-  };
+  // Contas em minutos inteiros (hora fracionada podia virar "15:60").
+  const toHHMMmin = (h) => minToHHMM(Math.max(0, Math.min(24 * 60 - 1, Math.round(h * 60))));
 
   let transferidos = 0, semEspaco = 0;
   selecionados.forEach(s => {
@@ -2892,8 +2918,8 @@ function confirmarTransferencia() {
       plan[s.wk] = plan[s.wk].map(b => b.id === orig.id ? { ...b, transferidoPara: targetWk + '#' + targetDia, transferidoEm: new Date().toISOString() } : b);
       return;
     }
-    // Arredonda pra múltiplo de 30min, mínimo de 30min, pra encaixar na grade
-    const durHoras = Math.max(0.5, Math.round((s.faltaMin / 60) * 2) / 2);
+    // Leva exatamente o que falta, no minuto (faltavam 33min = sessão de 33min).
+    const durHoras = Math.max(1, s.faltaMin) / 60;
     const ini = cursor;
     let fim = ini + durHoras;
     if (ini >= limite - 0.49) { semEspaco++; return; }
@@ -2964,23 +2990,27 @@ function render() {
   blocos.forEach(b => { const s = ie ? AGE.sessaoIE(b.id, ie) : null; sessoes[s ? s.id : b.id] = s ? s.fechada : !!b.feito; });
   const nSess = Object.keys(sessoes).length, nFeitas = Object.values(sessoes).filter(Boolean).length;
   const revBlocos = blocosTodos.filter(b => b.tipo === 'revisao' || b.revisao);
-  const feitoTot = blocos.filter(b => b.feito || ehEtapa(b)).reduce((s,b) => s + (ehEtapa(b) ? blocoStudiedMin(b) / 60 : parseTime(b.fim) - parseTime(b.ini)), 0);
+  // Feito = o tempo estudado de verdade (o registrado no Histórico ou no
+  // cronômetro), não o horário reservado. Totais em minutos inteiros, mostrados
+  // em horas e minutos (63min = 1h03, não "1.1h").
+  const feitoMin = blocos.reduce((s,b) => s + (Number(blocoStudiedMin(b)) || 0), 0);
   const estudoPlan = blocos.reduce((s,b) => s + blocoHoras(b), 0);
-  const planTot = estudoPlan + aulasTot;
-  const planH = Math.floor(planTot), planM = Math.round((planTot-planH)*60);
-  document.getElementById('statPlan').innerHTML = `${planH}<sup>h${String(planM).padStart(2,'0')}m</sup>`;
-  document.getElementById('statPlanSub').textContent = `${aulasTot.toFixed(1)}h aula + ${estudoPlan.toFixed(1)}h estudo`;
+  const estudoPlanMin = Math.round(estudoPlan * 60), aulasMin = Math.round(aulasTot * 60);
+  const planMinTot = estudoPlanMin + aulasMin;
+  document.getElementById('statPlan').innerHTML = `${Math.floor(planMinTot / 60)}<sup>h${String(planMinTot % 60).padStart(2,'0')}m</sup>`;
+  document.getElementById('statPlanSub').textContent = `${aulasMin ? fmtMinTransfer(aulasMin) : '0h'} aula + ${estudoPlanMin ? fmtMinTransfer(estudoPlanMin) : '0h'} estudo`;
   document.getElementById('statSess').textContent = nSess;
   const revInfo = revBlocos.length > 0
     ? ` · ${revBlocos.length} revisão${revBlocos.length!==1?'ões':''} agendada${revBlocos.length!==1?'s':''}`
     : '';
-  document.getElementById('statSessSub').textContent = `${nFeitas} feitas · ${feitoTot.toFixed(1)}h${revInfo}`;
-  document.getElementById('statMeta').innerHTML = `${calcTot.toFixed(1)}<sup>h</sup>`;
+  document.getElementById('statSessSub').textContent = `${nFeitas} feitas · ${fmtMinTransfer(feitoMin)} estudados${revInfo}`;
+  const metaMin = Math.round(calcTot * 60);
+  document.getElementById('statMeta').innerHTML = `${Math.floor(metaMin / 60)}<sup>h${String(metaMin % 60).padStart(2,'0')}m</sup>`;
   document.getElementById('statMetaSub').textContent = diasLivresCount === 0
     ? 'selecione dias livres'
     : (() => {
-      const falta = Math.max(0, calcTot - estudoPlan);
-      return falta < 0.1 ? 'meta batida ✓' : `${falta.toFixed(1)}h faltando`;
+      const falta = Math.max(0, Math.round(calcTot * 60) - estudoPlanMin);
+      return falta < 1 ? 'meta batida ✓' : `${fmtMinTransfer(falta)} faltando`;
     })();
   let nProvas = 0, menorDias = null;
   discList.forEach(d => (d.provas||[]).forEach(p => {
@@ -3080,10 +3110,10 @@ function render() {
   }
 
   const pendentes = findPendentesTransfer();
-  const pendHoras = pendentes.reduce((s, p) => s + p.faltaMin, 0) / 60;
+  const pendMin = pendentes.reduce((s, p) => s + p.faltaMin, 0);
   const pendBanner = pendentes.length > 0
     ? `<div class="pend-banner">
-        <div class="pb-msg">⚠ Você tem <b>${pendentes.length} matéria${pendentes.length!==1?'s':''}</b> pendente${pendentes.length!==1?'s':''} de dias anteriores (<b>${pendHoras.toFixed(1)}h</b> não estudada${pendHoras===1?'':'s'}). Transferir pra hoje?</div>
+        <div class="pb-msg">⚠ Você tem <b>${pendentes.length} matéria${pendentes.length!==1?'s':''}</b> pendente${pendentes.length!==1?'s':''} de dias anteriores (<b>${fmtMinTransfer(pendMin)}</b> sem estudar). Transferir pra hoje?</div>
         <button type="button" onclick="abrirTransferModal()">Revisar pendências</button>
        </div>`
     : '';

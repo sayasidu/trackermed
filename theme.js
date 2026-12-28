@@ -2214,7 +2214,7 @@
           return Object.assign({}, b, { transferidoPara: wkT + '#' + dia, transferidoEm: agora });
         }
         if (falta <= 0) return b;
-        var dur = Math.max(30, Math.round(falta / 30) * 30);
+        var dur = Math.max(1, Math.round(falta));   // exatamente o que falta, no minuto
         var ini = Math.min(cursor, 24 * 60 - dur);
         var fim = Math.min(24 * 60 - 1, ini + dur);
         cursor = fim;

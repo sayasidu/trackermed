@@ -327,7 +327,7 @@ function saudacaoHora() {
   if (h < 6) return 'Boa madrugada'; if (h < 12) return 'Bom dia'; if (h < 18) return 'Boa tarde'; return 'Boa noite';
 }
 function uid() { return 'b-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7); }
-function toHHMM(h) { const hh = Math.max(0, Math.min(23, Math.floor(h))); const mm = Math.round((h-hh)*60)%60; return String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0'); }
+function toHHMM(h) { const t = Math.max(0, Math.min(24*60-1, Math.round(h*60))); return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'); }
 
 const FRASES = [
   'Você está aqui. Isso já é mais do que a maioria fez hoje.',
@@ -1070,7 +1070,8 @@ function closeTimer() {
 }
 function finishTimer() {
   if (!timer) return;
-  const studied = Math.max(1, Math.floor(elapsedSec()/60));
+  // Minuto mais próximo, como no cronômetro do Histórico (62min50s = 63min).
+  const studied = Math.max(1, Math.round(elapsedSec()/60));
   const plan = loadJSON(PLAN_KEY, {});
   const raizId = finishEtapa(plan, studied);
   if (raizId) {
@@ -1115,7 +1116,7 @@ function finishTimer() {
     const now = nowCuiaba();
     const wk = weekKey(now);
     if (!plan[wk]) plan[wk] = [];
-    const endH = now.getHours() + now.getMinutes()/60;
+    const endH = (now.getHours() * 60 + now.getMinutes() + Math.round(now.getSeconds() / 60)) / 60;   // término no minuto mais próximo
     const startH = Math.max(0, endH - studied/60);
     plan[wk].push({
       id: uid(), tipo: 'estudo', discId: null, matNome: 'Estudo extra', conteudo: '',
@@ -1139,7 +1140,7 @@ function finishEtapa(plan, studied) {
   const A = AGE();
   if (!A) return null;
   const hoje = todayKey(), now = nowCuiaba();
-  const agoraH = now.getHours() + now.getMinutes()/60;
+  const agoraH = (now.getHours() * 60 + now.getMinutes() + Math.round(now.getSeconds() / 60)) / 60;   // agora, no minuto mais próximo
   if (timer.etapaDe) {
     if (!A.sessao(timer.etapaDe, plan)) return null;
     const n = A.novaEtapa(plan, timer.etapaDe, { data: hoje, ini: toHHMM(Math.max(0, agoraH - studied/60)), fim: toHHMM(agoraH), feita: true, feitoMin: studied });

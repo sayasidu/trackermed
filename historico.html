@@ -5,8 +5,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
-<script src="theme.js?v=18"></script>
-<script src="simulados.js?v=5"></script>
+<script src="theme.js?v=20"></script>
+<script src="simulados.js?v=6"></script>
 <script src="etapas.js?v=2"></script>
 <script src="revisoes.js?v=4"></script>
 <style>
@@ -813,7 +813,7 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
           <button type="button" class="opt-btn" data-min="90" onclick="setManualDur(90)">1h30</button>
           <button type="button" class="opt-btn" data-min="120" onclick="setManualDur(120)">2h</button>
         </div>
-        <div class="dur-custom" style="margin-top:8px"><input type="number" id="mDurCustom" min="5" max="720" step="5" placeholder="outro valor, em minutos (ex: 100)" oninput="onManualDurCustom()"></div>
+        <div class="dur-custom" style="margin-top:8px"><input type="number" id="mDurCustom" min="1" max="720" step="1" placeholder="outro valor, em minutos (ex: 100)" oninput="onManualDurCustom()"></div>
       </div>
       <div class="live-preview" id="mPreview">Informe o horário de início e o tempo planejado (ou o horário de término).</div>
       <div class="mactions">
@@ -915,7 +915,7 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
           <button type="button" class="opt-btn" data-min="90" onclick="rgSetMin(90)">1h30</button>
           <button type="button" class="opt-btn" data-min="120" onclick="rgSetMin(120)">2h</button>
         </div>
-        <div class="dur-custom" style="margin-top:8px"><input type="number" id="rgMin" min="0" max="720" step="5" placeholder="outro valor, em minutos (ex: 100)" oninput="rgMinInput()"><span class="ma-unid">min</span></div>
+        <div class="dur-custom" style="margin-top:8px"><input type="number" id="rgMin" min="0" max="720" step="1" placeholder="outro valor, em minutos (ex: 100)" oninput="rgMinInput()"><span class="ma-unid">min</span></div>
       </div>
       <div class="mfield row2" style="margin-bottom:6px">
         <div><label>Horário de início (opcional)</label><input type="time" id="rgIni" step="60" oninput="rgHorarioInput('ini')"></div>
@@ -988,7 +988,7 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
         <div class="mfield"><label>Anotações (opcional)</label><input type="text" id="rgNotas" maxlength="200" placeholder="ex: faltou revisar o tratamento"></div>
         <div class="mfield">
           <label id="rgPlanLbl">Tempo reservado (opcional)</label>
-          <div class="ma-qtd-row"><input type="number" id="rgPlanMin" min="0" max="720" step="5" placeholder="= tempo estudado" oninput="rgPlanInput()"><span class="ma-unid">min</span></div>
+          <div class="ma-qtd-row"><input type="number" id="rgPlanMin" min="0" max="720" step="1" placeholder="= tempo estudado" oninput="rgPlanInput()"><span class="ma-unid">min</span></div>
         </div>
         <div class="mfield">
           <label for="rgFeito">Sessão encerrada?</label><select id="rgFeito" onchange="rgAtualizar()"><option value="sim">Sim</option><option value="nao">Não — continuo depois</option></select>
@@ -1018,7 +1018,7 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
     <form onsubmit="event.preventDefault(); salvarReagendar();">
       <div class="mfield row2">
         <div><label>Nova data</label><input type="date" id="reagData"></div>
-        <div><label>Horário de início (opcional)</label><input type="time" id="reagIni" step="300"></div>
+        <div><label>Horário de início (opcional)</label><input type="time" id="reagIni" step="60"></div>
       </div>
       <div class="mactions">
         <button type="button" class="mbtn-cancel" onclick="fecharReagendar()">Cancelar</button>
@@ -1066,7 +1066,7 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
         <div><label id="atTotalLbl">Total</label><input type="number" id="atTotal" min="0" step="any" placeholder="ex: 20"></div>
       </div>
       <div class="mfield" id="atEtapaNomeWrap" style="display:none"><label>Nome da etapa</label><input type="text" id="atEtapaNome" maxlength="60" placeholder="ex: Mapa mental"></div>
-      <div class="mfield"><label>Estimativa de tempo pra concluir (opcional, em minutos)</label><input type="number" id="atEst" min="0" step="15" placeholder="ex: 180 — sem isso, o site estima pelo seu ritmo"></div>
+      <div class="mfield"><label>Estimativa de tempo pra concluir (opcional, em minutos)</label><input type="number" id="atEst" min="0" step="1" placeholder="ex: 180 — sem isso, o site estima pelo seu ritmo"></div>
       <div class="mactions">
         <button type="button" class="mbtn-cancel" onclick="fecharAtividade()">Cancelar</button>
         <button type="submit" class="mbtn-save">Salvar</button>
@@ -1084,7 +1084,7 @@ html[data-theme="dark"] .blk-item.sim .motivo a { color: var(--acid); }
     <div class="live-preview on" id="estAtual" style="margin-bottom:14px">—</div>
     <form onsubmit="event.preventDefault(); salvarEstimativa();">
       <div class="mfield"><label>Sua estimativa (minutos)</label>
-        <div class="dur-custom"><input type="number" id="estMin" min="0" step="15" placeholder="ex: 120"><span class="ma-unid">min</span></div>
+        <div class="dur-custom"><input type="number" id="estMin" min="0" step="1" placeholder="ex: 120"><span class="ma-unid">min</span></div>
         <div class="rg-chips"><button type="button" onclick="estSet(30)">30min</button><button type="button" onclick="estSet(60)">1h</button><button type="button" onclick="estSet(120)">2h</button><button type="button" onclick="estSet(180)">3h</button><button type="button" onclick="estSet(300)">5h</button></div>
         <div class="rg-hint">O site desconta dessa estimativa o que você estudar daqui pra frente. Deixe em branco pra voltar à previsão automática pelo ritmo.</div>
       </div>
@@ -1197,8 +1197,8 @@ function startOfWeek(d) { const x=new Date(d); x.setHours(0,0,0,0); const w=(x.g
 // assim independe do fuso do navegador e casa com plannerstudy.html.
 function weekKey(d) { return dateKey(startOfWeek(d)); }
 function addDays(d,n) { const x=new Date(d); x.setDate(x.getDate()+n); return x; }
-function toHHMM(x) { const h=Math.max(0,Math.floor(x)), m=Math.max(0,Math.round((x-h)*60)); return String(h).padStart(2,'0')+':'+String(Math.min(59,m)).padStart(2,'0'); }
-function fmtH(h) { const H=Math.floor(h), M=Math.round((h-H)*60); return `${H}<span style="font-size:16px;color:#7D6B77">h${String(M).padStart(2,'0')}</span>`; }
+function toHHMM(x) { const t=Math.max(0,Math.min(24*60-1,Math.round(x*60))); return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'); }
+function fmtH(h) { const t=Math.round(h*60), H=Math.floor(t/60), M=t%60; return `${H}<span style="font-size:16px;color:#7D6B77">h${String(M).padStart(2,'0')}</span>`; }
 function fmtHrange(m) { const h=Math.floor(m/60), mm=m%60; return h>0 ? `${h}h${String(mm).padStart(2,'0')}` : `${mm}min`; }
 function dateKey(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function todayKey() { return (window.TrackerMedTime && window.TrackerMedTime.todayKey()) || dateKey(new Date()); }
@@ -1923,7 +1923,7 @@ function timerFinish(auto) {
     const wk = weekKey(nowCuiaba());
     if (!plan[wk]) plan[wk] = [];
     const now = nowCuiaba();
-    const endH = now.getHours() + now.getMinutes()/60;
+    const endH = (now.getHours() * 60 + now.getMinutes() + Math.round(now.getSeconds() / 60)) / 60;   // término no minuto mais próximo
     const startH = Math.max(0, endH - studied/60);
     novoRevBlocoId = uid();
     plan[wk].push({
@@ -1956,7 +1956,7 @@ function timerFinish(auto) {
     const wk = weekKey(nowCuiaba());
     if (!plan[wk]) plan[wk] = [];
     const now = nowCuiaba();
-    const endH = now.getHours() + now.getMinutes()/60;
+    const endH = (now.getHours() * 60 + now.getMinutes() + Math.round(now.getSeconds() / 60)) / 60;   // término no minuto mais próximo
     const startH = Math.max(0, endH - studied/60);
     const bloco = { id: uid(), tipo:'estudo', discId: timerState.discId, matNome: timerState.discNome, conteudo: timerState.conteudo || '', conteudoId: sessaoConteudoId, topicoId: sessaoTopicoId, dia: now.getDay(), ini: toHHMM(startH), fim: toHHMM(endH), feito: false, fromTimer: true, minutos: studied, minutosFeitos: studied, extra: true, data: todayKey(), revisar: timerState.revisar };
     // Estudo extra com tempo máximo planejado: guarda plano x realizado (o
@@ -2581,10 +2581,10 @@ function manualParseDate(s) {
   if (!y || !m || !d) return null;
   return new Date(y, m - 1, d, 12, 0, 0);
 }
-// Hora atual (Cuiabá) arredondada pra baixo em 5min — sugestão de início.
+// Hora atual (Cuiabá), no minuto exato — sugestão de início.
 function horaAgoraArredondada() {
   const n = nowCuiaba();
-  return minToHHMM(n.getHours() * 60 + Math.floor(n.getMinutes() / 5) * 5);
+  return minToHHMM(n.getHours() * 60 + n.getMinutes());
 }
 function abrirManual(pre) {
   pre = pre || {};

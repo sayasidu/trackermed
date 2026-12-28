@@ -1837,7 +1837,7 @@
     <div class="tms-ag-campos" id="tmsAgCampos" hidden>
       <div class="tms-row2">
         <div class="tms-field"><label for="tmsAgData">Data planejada *</label><input type="date" id="tmsAgData"></div>
-        <div class="tms-field"><label for="tmsAgHora">Horário (opcional)</label><input type="time" id="tmsAgHora" step="300"></div>
+        <div class="tms-field"><label for="tmsAgHora">Horário (opcional)</label><input type="time" id="tmsAgHora" step="60"></div>
       </div>
       <div class="tms-row2">
         <div class="tms-field"><label for="tmsAgQ">Questões previstas (opcional)</label><input type="number" id="tmsAgQ" min="1" step="1" inputmode="numeric" placeholder="ex: 100"></div>
