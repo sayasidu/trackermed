@@ -68,6 +68,7 @@
     'trackermed.simulados.v2': 'lista',
     'trackermed.materiais.v1': 'lista',
     'trackermed.tarefas.v1': 'lista',
+    'trackermed.folgas.v1': 'lista',
     'trackermed.disciplinas.v1': 'lista',
     'trackermed.planos.v1': 'lista',
     'trackermed.semestres.v1': 'mapa'
@@ -82,6 +83,7 @@
     'antes-sync-nova': 'Antes da sincronização nova (registro a registro)',
     'antes-trocar-plano': 'Antes de trocar o plano em foco',
     'antes-apagar-plano': 'Antes de apagar um plano',
+    'antes-folga': 'Antes de marcar ou mudar uma folga',
     'antes-nuvem': 'Antes de uma mudança vinda de outro aparelho',
     'antes-restaurar': 'Antes de voltar para uma cópia'
   };
@@ -274,6 +276,7 @@
       return t + (o.materia || o.nome ? ' de ' + (o.materia || o.nome) : '') + (o.questoes ? ' · ' + (o.acertos || 0) + '/' + o.questoes : '') + (o.data ? ' · ' + diaMes(o.data) : '');
     }
     if (k === 'trackermed.materiais.v1') return 'atividade ' + (o.nome || 'sem nome');
+    if (k === 'trackermed.folgas.v1') return (o.tipo === 'folga' ? 'folga' : 'férias') + ' · ' + diaMes(o.ini) + (o.fim && o.fim !== o.ini ? ' a ' + diaMes(o.fim) : '');
     if (k === 'trackermed.tarefas.v1') return 'tarefa "' + (o.texto || '') + '"' + (o.data ? ' · ' + diaMes(o.data) : '');
     if (k === 'trackermed.disciplinas.v1') return 'disciplina ' + (o.nome || 'sem nome');
     if (k === 'trackermed.planos.v1') return 'plano ' + (o.nome || 'sem nome');

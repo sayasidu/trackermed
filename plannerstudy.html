@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="pt-BR"><head><link rel="icon" type="image/png" href="favicon.png"><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TrackerMed"><meta name="theme-color" content="#2B0F26"><script defer src="pwa.js"></script><script defer src="copias.js?v=2"></script><script defer src="sync.js?v=3"></script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TrackerMed"><meta name="theme-color" content="#2B0F26"><script defer src="pwa.js"></script><script defer src="copias.js?v=3"></script><script defer src="sync.js?v=4"></script>
 <title>Planejamento · TrackerMed</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=13">
-<script src="theme.js?v=21"></script>
-<script src="simulados.js?v=6"></script>
-<script src="etapas.js?v=2"></script>
+<script src="theme.js?v=22"></script>
+<script src="folgas.js?v=1"></script>
+<script src="simulados.js?v=7"></script>
+<script src="etapas.js?v=3"></script>
 <style>
 .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
 .stat-card { background: #fff; border: 1px solid #E0E0E0; padding: 18px 20px; border-radius: 12px; box-shadow: var(--sh-1); transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .2s var(--ease); }
@@ -530,6 +531,61 @@
   .prio-breakdown .pb-row > :first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 400px) { .periodo-row { grid-template-columns: 1fr; } }
+/* Folga e férias (folgas.js) */
+.fg-dia, .grade-head .gh-cell.fg-dia, .cal-cell.fg-dia { background: #EFE7F6; }
+.fg-pill { margin-top: 5px; font-size: 10.5px; font-weight: 700; color: #5B3A86; white-space: nowrap; }
+.grade-head .gh-cell.hoje.fg-dia .gh-num { color: var(--ink); }
+.col-dia.fg-col { background: repeating-linear-gradient(135deg, #F6F1FA 0 10px, #EFE7F6 10px 20px); }
+.fg-col .hora-tick, .fg-col .hora-tick:hover { border-bottom-color: transparent; background: transparent; cursor: default; }
+.fg-desc { position: absolute; top: 190px; left: 0; right: 0; text-align: center; font-family: 'Fraunces', serif; font-style: italic; font-size: 17px; color: #5B3A86; pointer-events: none; }
+.fg-tag { display: inline-block; background: rgba(255,255,255,.92); color: #2B0F26; font-size: 9.5px; font-weight: 700; line-height: 1; padding: 3px 5px; border-radius: 4px; margin-bottom: 2px; vertical-align: top; letter-spacing: 0; }
+.fg-nm { display: block; }
+.bloco.adiado.curto .fg-tag { margin-bottom: 0; }
+.bloco.adiado.curto .fg-nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fg-rev { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; }
+.bloco.revisao.adiado .tempo { display: none; }
+.cal-folga { font-size: 10px; font-weight: 700; color: #5B3A86; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fg-item { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; justify-content: space-between; background: #EFE7F6; color: #3B2360; border-radius: 12px; padding: 12px 16px; margin-bottom: 12px; font-size: 14px; }
+.fg-it-txt { min-width: 0; line-height: 1.45; }
+.fg-it-acts { display: flex; gap: 8px; }
+.fg-it-acts button { border: 1px solid rgba(91,58,134,.35); background: #fff; color: #5B3A86; font: inherit; font-size: 12.5px; font-weight: 600; padding: 7px 13px; border-radius: 999px; cursor: pointer; }
+.fg-it-acts button:hover { border-color: #5B3A86; }
+#fgModal .modal-box { width: 560px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+#fgModal .row2 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+#fgModal input[type="date"] { min-width: 0; }
+/* A prévia pode ser longa: a janela rola e os botões ficam sempre à vista. */
+#fgModal .mactions { flex-wrap: wrap; position: sticky; bottom: -30px; margin: 18px -30px -30px; padding: 14px 30px 22px; background: #fff; z-index: 1; }
+[data-theme="dark"] #fgModal .mactions { background: var(--surface); }
+.fg-prev { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-top: 4px; }
+.fg-ret { padding: 13px 16px; background: var(--paper); font-size: 14px; color: var(--ink2); }
+.fg-ret b { font-family: 'Fraunces', serif; font-size: 19px; font-weight: 500; color: var(--ink); }
+.fg-ret.erro { color: var(--rose); font-weight: 600; }
+.fg-gr { padding: 12px 16px 13px; border-top: 1px solid var(--line); }
+.fg-gr h4 { font-size: 13px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+.fg-li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; font-size: 13px; line-height: 1.75; color: var(--text-soft); }
+.fg-li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fg-li b { color: var(--cobalt); font-weight: 700; }
+.fg-li span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fg-li input { width: auto; vertical-align: -2px; margin-right: 6px; accent-color: var(--cobalt); }
+.fg-nota { font-size: 12.5px; color: var(--text-mute); margin-top: 6px; line-height: 1.45; }
+.fg-gr > .fg-nota:first-child { margin-top: 0; }
+.fg-aviso { font-size: 13px; line-height: 1.5; color: var(--text); background: rgba(244,167,47,.14); }
+.fg-mais { border: 0; background: none; padding: 4px 0; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--cobalt); cursor: pointer; }
+.fg-mais:hover { text-decoration: underline; }
+.fg-desmarcar { margin-right: auto; border: 0; background: none; color: var(--rose); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 10px 2px; }
+.fg-desmarcar:hover { text-decoration: underline; }
+#fgSalvar:disabled { opacity: .45; cursor: default; transform: none; }
+[data-theme="dark"] .fg-dia, [data-theme="dark"] .grade-head .gh-cell.fg-dia, [data-theme="dark"] .cal-cell.fg-dia { background: #33264A; }
+[data-theme="dark"] .fg-pill, [data-theme="dark"] .fg-desc, [data-theme="dark"] .cal-folga { color: #D3BFF2; }
+[data-theme="dark"] .grade-head .gh-cell.hoje.fg-dia .gh-num { color: var(--text); }
+[data-theme="dark"] .col-dia.fg-col { background: repeating-linear-gradient(135deg, #2A203B 0 10px, #33264A 10px 20px); }
+[data-theme="dark"] .fg-col .hora-tick, [data-theme="dark"] .fg-col .hora-tick:hover { border-color: transparent; background: transparent; }
+[data-theme="dark"] .fg-ret { background: rgba(255,255,255,.05); color: var(--text-soft); }
+[data-theme="dark"] .fg-ret b { color: var(--text); }
+[data-theme="dark"] .fg-item { background: #33264A; color: #EADFFB; }
+[data-theme="dark"] .fg-it-acts button { background: transparent; color: #D3BFF2; border-color: rgba(211,191,242,.4); }
+[data-theme="dark"] .fg-li b, [data-theme="dark"] .fg-mais { color: var(--acid); }
+@media (max-width: 480px) { #fgModal .mactions > button { flex: 1; padding-left: 8px; padding-right: 8px; white-space: nowrap; } #fgModal .fg-desmarcar { flex: 1 0 100%; padding: 4px; } .fg-li { grid-template-columns: 1fr; gap: 0; margin-bottom: 7px; line-height: 1.5; } .fg-li span:first-child { white-space: normal; } }
 </style></head><body>
 <div class="app">
 <aside class="sidebar" id="tmSidebar" aria-label="Menu do painel">
@@ -767,6 +823,31 @@
   </div>
 </div>
 
+<!-- Modal: marcar folga ou férias (motor em folgas.js) -->
+<div class="modal-backdrop" id="fgModal" onclick="if(event.target===this) fecharFolga()">
+  <div class="modal-box">
+    <button class="mbtn-close" onclick="fecharFolga()" aria-label="Fechar">×</button>
+    <h2 id="fgTitulo">Marcar <i>folga ou férias</i></h2>
+    <div class="modal-sub">Nesses dias o site fica fechado em todos os seus aparelhos.</div>
+    <form onsubmit="event.preventDefault(); salvarFolga()">
+      <div class="mfield"><div class="opt-grid c2" id="fgTipos" role="group" aria-label="Folga ou férias">
+        <button type="button" class="opt-btn modo-btn" data-tipo="folga" onclick="setFolgaTipo('folga')">☀️ Folga<small>um dia</small></button>
+        <button type="button" class="opt-btn modo-btn" data-tipo="ferias" onclick="setFolgaTipo('ferias')">🌴 Férias<small>vários dias</small></button>
+      </div></div>
+      <div class="mfield row2">
+        <div><label for="fgIni" id="fgIniLbl">Primeiro dia</label><input type="date" id="fgIni" oninput="folgaIniMudou()"></div>
+        <div id="fgFimBox"><label for="fgFim">Último dia</label><input type="date" id="fgFim" oninput="folgaPrevia()"></div>
+      </div>
+      <div class="fg-prev" id="fgPrev" aria-live="polite"></div>
+      <div class="mactions">
+        <button type="button" class="fg-desmarcar" id="fgDesmarcar" onclick="desmarcarFolga(fgCtx.id)">Desmarcar</button>
+        <button type="button" class="mbtn-cancel" onclick="fecharFolga()">Cancelar</button>
+        <button type="submit" class="mbtn-save" id="fgSalvar">Marcar férias</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- Modal: transferir matérias pendentes de dias passados -->
 <div class="modal-backdrop" id="transferModal" onclick="if(event.target===this) fecharTransferModal()">
   <div class="modal-box" style="width:540px">
@@ -913,11 +994,16 @@ function periodoHorasTotal(periodo, disp) {
   let tot = 0;
   for (const cur = new Date(a); cur <= b; cur.setDate(cur.getDate()+1)) {
     const day = DISP_DAYS.find(x => x.wd === cur.getDay());
-    if (day) tot += Number(disp[day.k]) || 0;
+    if (day && !folgaEm(toISODate(cur))) tot += Number(disp[day.k]) || 0;
   }
   return tot;
 }
-// Lista os dias do período com horas > 0, com chave da semana e dia da semana
+// Folga ou férias marcada nesse dia (folgas.js): o site fica fechado, então o dia
+// não recebe sessão nenhuma e a meta da semana encolhe na mesma proporção.
+const FOLGAS = window.TrackerMedFolgas;
+function folgaEm(dataKey) { return FOLGAS ? FOLGAS.em(dataKey) : null; }
+function fatorFolga(ini, fim) { return FOLGAS ? FOLGAS.fatorEntre(ini, fim, loadDisp()) : 1; }
+// Lista os dias do período com horas > 0 e sem folga, com chave da semana e dia da semana
 function computePeriodoDias(periodo, disp) {
   const a = fromISODate(periodo.ini), b = fromISODate(periodo.fim);
   if (!a || !b || b < a) return [];
@@ -926,7 +1012,7 @@ function computePeriodoDias(periodo, disp) {
     const cfg = DISP_DAYS.find(x => x.wd === cur.getDay());
     if (!cfg) continue;
     const cap = Number(disp[cfg.k]) || 0;
-    if (cap <= 0) continue;
+    if (cap <= 0 || folgaEm(toISODate(cur))) continue;
     dias.push({
       date: new Date(cur),
       wkKey: weekKey(cur),
@@ -1189,7 +1275,7 @@ function renderPeriodo() {
       const excl = loadExcl();
       const ativas = loadDisc().filter(d => (d.status === 'em-curso' || !d.status) && !excl.has(d.id));
       const diasLivresWds = [...new Set(computePeriodoDias(p, disp).map(x => x.wd))];
-      const totalMetas = ativas.reduce((s, d) => s + targetHoras(d, diasLivresWds.length), 0);
+      const totalMetas = ativas.reduce((s, d) => s + metaNoPeriodo(d, diasLivresWds.length, p), 0);
       if (totalMetas > total + 0.05) {
         statusLbl.innerHTML = `<span class="warn">metas (${fmtDispHoras(totalMetas)}) ultrapassam ${fmtDispHoras(totalMetas - total)} a disponibilidade — distribuição proporcional</span>`;
       } else {
@@ -1445,13 +1531,21 @@ function targetHoras(d, diasLivresCount) {
   return m > 0 ? m : metaPrioHoras(d, diasLivresCount);
 }
 
+// Meta num período com folga: a manual encolhe com as horas que sobram; a da
+// prioridade já é por dia livre (`nDias` conta só os dias sem folga).
+function metaNoPeriodo(d, nDias, periodo) {
+  const m = Number(d.metaHorasSemana) || 0;
+  return m > 0 ? m * fatorFolga(periodo.ini, periodo.fim) : metaPrioHoras(d, nDias);
+}
+
 function resumoSugestoes(discList, wkKey, plan, diasLivresCount) {
   const blocos = (plan[wkKey] || []);
+  const fator = fatorFolga(wkKey, toISODate(addDays(fromISODate(wkKey), 6)));
   const excl = loadExcl();
   const itens = [];
   discList.filter(d => (d.status === 'em-curso' || !d.status) && !excl.has(d.id)).forEach(d => {
     const agendado = blocos.filter(b => b.discId === d.id).reduce((s,b) => s + blocoHoras(b), 0);
-    const meta = targetHoras(d, diasLivresCount);
+    const meta = targetHoras(d, diasLivresCount) * fator;
     const falta = Math.max(0, meta - agendado);
     const prox = (d.provas || []).map(p => {
       if (!p.data) return Infinity;
@@ -1468,10 +1562,10 @@ const PESO_PRIO = { 'muito-alta': 4, 'alta': 3, 'media': 2, 'baixa': 1 };
 // Calcula a alocação por disciplina considerando metas e disponibilidade do período.
 // Se a soma das metas semanais excede o total disponível, redistribui proporcionalmente
 // ponderado pela prioridade. Retorna {alocacoes, excede, totalMetas, totalDisponivel}.
-function calcularAlocacaoPeriodo(ativas, diasLivresWdsCount, totalDisponivel) {
+function calcularAlocacaoPeriodo(ativas, diasLivresWdsCount, totalDisponivel, periodo) {
   const metas = ativas.map(d => ({
     disc: d,
-    meta: targetHoras(d, diasLivresWdsCount),
+    meta: metaNoPeriodo(d, diasLivresWdsCount, periodo),
     peso: PESO_PRIO[d.prioridade || 'media'] || 2
   }));
   const totalMetas = metas.reduce((s, m) => s + m.meta, 0);
@@ -1514,7 +1608,9 @@ function gerarAuto() {
   const periodo = loadPeriodo();
   const dias = computePeriodoDias(periodo, disp);
   if (dias.length === 0) {
-    alert('Sem dias disponíveis no período. Verifique as datas e as horas dos dias da semana.');
+    alert(folgaEm(periodo.ini) && folgaEm(periodo.fim)
+      ? 'O período inteiro é de descanso. Escolha datas depois da volta pra gerar a sugestão.'
+      : 'Sem dias disponíveis no período. Verifique as datas e as horas dos dias da semana.');
     return;
   }
   const excl = loadExcl();
@@ -1532,7 +1628,7 @@ function gerarAuto() {
   const wksTocadas = [...new Set(dias.map(d => d.wkKey))];
 
   const { alocacoes, excede, totalMetas } = calcularAlocacaoPeriodo(
-    ativas, diasLivresWds.length, totalDisponivel
+    ativas, diasLivresWds.length, totalDisponivel, periodo
   );
 
   const plan = loadPlan();
@@ -2039,6 +2135,8 @@ function salvarBloco() {
       dia, ini, fim, feito: false, auto: false
     });
   }
+  const alvoFolga = blocoDataReal(wk, { dia });
+  if ((!antesEdit || antesEdit.dia !== dia) && FOLGAS && FOLGAS.recusar(alvoFolga)) return;
   if (antesEdit) seguirDuracao(plan[wk], editSlot.id, antesEdit);
   savePlan(plan);
   fecharAdd();
@@ -2278,6 +2376,7 @@ function salvarManual() {
   }
   const dt = fromISODate(document.getElementById('mData').value);
   if (!dt) { alert('Informe a data da sessão.'); return; }
+  if (FOLGAS && FOLGAS.recusar(toISODate(dt))) return;
   if (manualModo === 'sem') { salvarManualSemHorario(dt, discId, matNome); return; }
   const iniMin = hhmmToMin(document.getElementById('mIni').value);
   if (isNaN(iniMin)) { alert('Informe o horário de início.'); return; }
@@ -2343,6 +2442,7 @@ function recarregarHistorico(histId) {
   if (!confirm(`Substituir blocos da semana atual pelos ${snap.blocos.length} desse snapshot?${ficam.length ? ` O que você já estudou nesta semana fica como está.` : ''}`)) return;
   plan[wk] = [...ficam, ...snap.blocos.map(b => ({...b, id: uid()}))];
   savePlan(plan);
+  if (FOLGAS) FOLGAS.varrer();   // o que caiu num dia de folga vai pra depois da volta
   render();
 }
 function excluirHistorico(histId) {
@@ -2369,7 +2469,8 @@ function renderGrade(discList) {
     const simsHTML = sims.length
       ? `<div class="gh-sims">${sims.slice(0, 2).map(s => simAgBotao(s, 'gh-sim')).join('')}${sims.length > 2 ? `<button type="button" class="gh-sim" onclick="calAbrirSemana('${toISODate(d)}'); document.getElementById('calGeral').scrollIntoView({behavior:'smooth',block:'start'})" title="Ver todos no Calendário geral">+${sims.length - 2} ${sims.length - 2 === 1 ? 'agendado' : 'agendados'}</button>` : ''}</div>`
       : '';
-    head += `<div class="gh-cell ${isHoje?'hoje':''}"><div class="gh-dia">${DIAS_LBL[d.getDay()]}</div><div class="gh-num">${d.getDate()}</div>${simsHTML}</div>`;
+    const fg = folgaEm(toISODate(d));
+    head += `<div class="gh-cell ${isHoje?'hoje':''} ${fg?'fg-dia':''}"><div class="gh-dia">${DIAS_LBL[d.getDay()]}</div><div class="gh-num">${d.getDate()}</div>${fg ? `<div class="fg-pill">${FOLGAS.icone(fg)} ${FOLGAS.nome(fg)}</div>` : ''}${simsHTML}</div>`;
   }
 
   // Corpo
@@ -2389,7 +2490,9 @@ function renderGrade(discList) {
   for (let i = 0; i < 7; i++) {
     const d = addDays(wkStart, i);
     const isHoje = d.getTime() === hoje.getTime();
-    body += `<div class="col-dia ${isHoje?'hoje':''}" data-dia="${d.getDay()}">`;
+    // Dia de folga: só o que já foi estudado nele (se houver); aulas e rotina somem.
+    const fg = folgaEm(toISODate(d));
+    body += `<div class="col-dia ${isHoje?'hoje':''} ${fg?'fg-col':''}" data-dia="${d.getDay()}"${fg ? ` title="Dia de ${FOLGAS.nome(fg)}"` : ''}>`;
     horas.forEach(() => body += `<div class="hora-tick"></div>`);
     if (isHoje) {
       const now = nowCuiaba();
@@ -2401,7 +2504,7 @@ function renderGrade(discList) {
     }
 
     // Aulas (cor da disciplina)
-    discList.forEach(disc => {
+    if (!fg) discList.forEach(disc => {
       (disc.aulas || []).forEach(a => {
         if (DIA_IDX[a.dia] !== d.getDay()) return;
         if (!a.inicio || !a.fim) return;
@@ -2419,7 +2522,7 @@ function renderGrade(discList) {
 
     // Rotina fixa (almoço, jantar, academia)
     const diaKey = (DISP_DAYS.find(x => x.wd === d.getDay()) || {}).k;
-    ROTINA_ATIVS.forEach(a => {
+    if (!fg) ROTINA_ATIVS.forEach(a => {
       const s = rotinaSlots(rotina[a.k]).find(x => x.dia === diaKey);
       if (!s) return;
       const ini = parseTime(s.inicio), fim = parseTime(s.fim);
@@ -2434,6 +2537,7 @@ function renderGrade(discList) {
 
     // Blocos de estudo e de revisão
     const blocos = (plan[wk] || []).filter(b => b.dia === d.getDay() && !b.semEtapa && !naFaixa(b));
+    if (fg && !blocos.length) body += '<div class="fg-desc">Descanso</div>';
     blocos.forEach(b => {
       const disc = discList.find(x => x.id === b.discId);
       const ini = parseTime(b.ini), fim = parseTime(b.fim);
@@ -2446,23 +2550,26 @@ function renderGrade(discList) {
       const titleHint = isRev
         ? `Revisão${b.revisaoOrdem?` ${b.revisaoOrdem}/${b.revisaoTotal||'?'}`:''} — ${escH(nomeBase)} · cadastrada em Revisões`
         : `${escH(nomeBase)}${etapaLbl ? ` · ${escH(etapaLbl)} da mesma sessão — clique p/ ver as etapas` : ' — clique p/ editar'} · arrasta p/ mover`;
-      let bg, fg, bl, cssCls;
+      let bg, cor, bl, cssCls;
       if (isRev) {
         cssCls = 'revisao';
         bg = b.feito ? '#E8F5E9' : '#FFF3E0';
-        fg = b.feito ? '#2E7D32' : '#6b4500';
+        cor = b.feito ? '#2E7D32' : '#6b4500';
         bl = b.feito ? '#43A047' : '#FB8C00';
       } else {
-        const cor = corDisc(disc);
+        const corD = corDisc(disc);
         cssCls = 'estudo';
-        bg = b.feito ? '#E8F5E9' : cor;
-        fg = b.feito ? '#2E7D32' : '#fff';
-        bl = b.feito ? '#43A047' : hexDarken(cor, 30);
+        bg = b.feito ? '#E8F5E9' : corD;
+        cor = b.feito ? '#2E7D32' : '#fff';
+        bl = b.feito ? '#43A047' : hexDarken(corD, 30);
       }
       const badge = isRev ? `<span class="rev-badge">↻ rev${b.revisaoOrdem?` ${b.revisaoOrdem}/${b.revisaoTotal||''}`:''}${b.revisaoOffset?` · ${escH(b.revisaoOffset)}`:''}</span>` : (etapaLbl ? `<span class="et-badge">${escH(etapaLbl.replace(' de ', '/'))}</span>` : '');
-      body += `<div class="bloco ${cssCls} ${b.feito?'concluido':''}" data-bloco-id="${escH(b.id)}" style="top:${top}px;height:${h}px;background:${bg};color:${fg};border-left:3px solid ${bl}" title="${titleHint}">
+      // Adiado por uma folga: de que dia veio. A revisão (faixa de 30min) mostra o conteúdo.
+      const adiado = b.adiadoDe && !b.feito ? `era ${b.adiadoDe.slice(8)}/${b.adiadoDe.slice(5, 7)}` : '';
+      const nomeHTML = adiado && isRev && b.conteudo ? `<span class="fg-rev">↻ ${escH(b.conteudo)}</span>` : `${badge}${escH(nomeBase)}`;
+      body += `<div class="bloco ${cssCls} ${b.feito?'concluido':''} ${adiado ? 'adiado' + (h < 90 ? ' curto' : '') : ''}" data-bloco-id="${escH(b.id)}" style="top:${top}px;height:${h}px;background:${bg};color:${cor};border-left:3px solid ${bl}" title="${titleHint}${adiado ? ` · adiada pela folga, ${adiado}` : ''}">
         <div class="check">${b.feito?'✓':''}</div>
-        <div class="nome">${badge}${escH(nomeBase)}</div>
+        <div class="nome">${adiado && !isRev ? `<span class="fg-tag">${adiado}</span><span class="fg-nm">${nomeHTML}</span>` : nomeHTML}</div>
         <div class="tempo">${escH(b.ini)}—${escH(b.fim)}${b.conteudo?` · ${escH(b.conteudo)}`:''}${(b.materialId && matById[b.materialId]) ? ` · ${escH(matById[b.materialId].nome)}${MATG.etapaLabel ? ' — ' + escH(MATG.etapaLabel(matById[b.materialId])) : ''}` : ''}</div>
         <div class="resize-handle" data-resize="${escH(b.id)}"></div>
       </div>`;
@@ -2491,6 +2598,7 @@ function faixaSemHorario(wkStart, hoje, discList, blocosSemana) {
       const tit = `${nome} · sem horário · ${semMetaDe(b) ? 'sem meta de tempo' : meta}${b.conteudo ? ' · ' + b.conteudo : ''} — clique p/ editar`;
       return `<button type="button" class="sh-chip ${b.feito ? 'feito' : ''}" data-bloco-id="${escH(b.id)}" style="--sh-cor:${cor};--sh-bg:${cor}1F;--sh-tx:${hexDarken(cor, 50)}" title="${escH(tit)}"><span class="sh-n">${escH(nome)}</span><span class="sh-m">${escH(sub)}</span></button>`;
     }).join('');
+    if (folgaEm(toISODate(d))) { html += `<div class="sh-cel fg-dia">${chips}</div>`; continue; }
     html += `<div class="sh-cel ${isHoje ? 'hoje' : ''}">${chips}<button type="button" class="sh-add ${chips ? 'mini' : ''}" data-sh-data="${toISODate(d)}" title="Marcar uma matéria nesse dia, sem horário" aria-label="Marcar uma matéria sem horário em ${DIAS_LONG[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1}">${chips ? '+' : '+ sem horário'}</button></div>`;
   }
   return `<div class="grade-sh">${html}</div>`;
@@ -2520,6 +2628,8 @@ function bindBlocoInteracoes() {
       if (hora < HORA_INI || hora >= HORA_FIM + 1) return;
       const dia = parseInt(col.dataset.dia);
       const d = addDays(startOfWeek(anchorDate), dia === 0 ? 6 : dia - 1);
+      const fg = folgaEm(toISODate(d));
+      if (fg) { if (fg.ini > toISODate(nowCuiaba())) abrirFolga(fg.id); return; }
       abrirManual({ data: toISODate(d), ini: minToHHMM(Math.round(hora * 60)) });
     });
   });
@@ -2595,6 +2705,9 @@ function onDragEnd(e) {
     const hh = Math.floor(h), mm = Math.round((h%1)*60);
     return String(hh).padStart(2,'0') + ':' + String(mm).padStart(2,'0');
   };
+  if (mode === 'move' && dragState.novoDia != null && dragState.novoDia !== dragState.origDia && FOLGAS && FOLGAS.recusar(blocoDataReal(wk, { dia: dragState.novoDia }))) {
+    dragState = null; render(); return;   // dia de folga: o bloco volta pro lugar
+  }
   if (AGE && AGE.sessao && AGE.sessao(id, plan)) {
     // Etapa de uma sessão dividida: muda só ela, e a sessão refaz as contas.
     const b = plan[wk][idx];
@@ -2749,6 +2862,114 @@ function blocoDataReal(wk, b) {
   const offset = b.dia === 0 ? 6 : b.dia - 1;
   return toISODate(addDays(monday, offset));
 }
+
+// ============ Folga e férias ============
+// Marcar, mudar e desmarcar. Quem adia, reorganiza e devolve tudo é folgas.js; a
+// prévia é a mesma conta, sem gravar nada.
+let fgCtx = null;   // { id, tipo, manter, res, abertos }
+function folgasHTML() {
+  if (!FOLGAS) return '';
+  const hoje = toISODate(nowCuiaba());
+  const l = FOLGAS.lista().filter(f => f.fim >= hoje);
+  return l.map(f => {
+    const nome = FOLGAS.nome(f);
+    return `<div class="fg-item">
+      <div class="fg-it-txt"><b>${FOLGAS.icone(f)} ${nome === 'folga' ? 'Folga' : 'Férias'}</b> <span>${f.ini === f.fim ? escH(FOLGAS.diaLongo(f.ini)) : escH(FOLGAS.periodo(f)) + ` · ${FOLGAS.dias(f)} dias`} · volta ${escH(FOLGAS.diaCurto(FOLGAS.retornoDe(f)))}</span></div>
+      <div class="fg-it-acts"><button type="button" onclick="abrirFolga('${escH(f.id)}')">Mudar</button><button type="button" onclick="desmarcarFolga('${escH(f.id)}')">Desmarcar</button></div>
+    </div>`;
+  }).join('');
+}
+function abrirFolga(id) {
+  const f = id ? FOLGAS.lista().find(x => x.id === id) : null;
+  const hoje = toISODate(nowCuiaba()), amanha = toISODate(addDays(nowCuiaba(), 1));
+  fgCtx = { id: f ? f.id : null, tipo: f ? FOLGAS.tipoDe(f) : 'folga', manter: f ? [...new Set([...(f.manter || []), ...FOLGAS.noPeriodo(f.ini, f.fim)])] : null, res: null, abertos: {} };
+  document.getElementById('fgTitulo').innerHTML = f ? `Mudar <i>${FOLGAS.nome(f)}</i>` : 'Marcar <i>folga ou férias</i>';
+  document.getElementById('fgDesmarcar').style.display = f ? '' : 'none';
+  const ini = document.getElementById('fgIni'), fim = document.getElementById('fgFim');
+  ini.min = fim.min = hoje;
+  ini.value = f ? f.ini : amanha;
+  fim.value = f ? f.fim : toISODate(addDays(fromISODate(amanha), 6));
+  setFolgaTipo(fgCtx.tipo);
+  document.getElementById('fgModal').classList.add('open');
+}
+function fecharFolga() { document.getElementById('fgModal').classList.remove('open'); fgCtx = null; }
+function setFolgaTipo(t) {
+  fgCtx.tipo = t;
+  document.querySelectorAll('#fgTipos .opt-btn').forEach(b => { const on = b.dataset.tipo === t; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+  document.getElementById('fgFimBox').style.display = t === 'folga' ? 'none' : '';
+  document.getElementById('fgIniLbl').textContent = t === 'folga' ? 'Dia' : 'Primeiro dia';
+  document.getElementById('fgSalvar').textContent = fgCtx.id ? 'Salvar mudança' : (t === 'folga' ? 'Marcar folga' : 'Marcar férias');
+  folgaPrevia();
+}
+// O último dia acompanha o primeiro quando ficaria antes dele.
+function folgaIniMudou() {
+  const ini = document.getElementById('fgIni'), fim = document.getElementById('fgFim');
+  if (ini.value && fromISODate(ini.value)) { fim.min = ini.value; if (fim.value < ini.value) fim.value = toISODate(addDays(fromISODate(ini.value), 6)); }
+  folgaPrevia();
+}
+function folgaPedido() {
+  const ini = document.getElementById('fgIni').value;
+  return { id: fgCtx.id || undefined, ini, fim: fgCtx.tipo === 'folga' ? ini : document.getElementById('fgFim').value, tipo: fgCtx.tipo, manter: fgCtx.manter || undefined };
+}
+function folgaPrevia() {
+  if (!fgCtx) return;
+  const box = document.getElementById('fgPrev'), btn = document.getElementById('fgSalvar');
+  const r = FOLGAS.simular(folgaPedido());
+  btn.disabled = !r.ok;
+  if (!r.ok) { fgCtx.res = null; box.innerHTML = `<div class="fg-ret erro">${escH(r.erro)}</div>`; return; }
+  const c = fgCtx.res = r.res, D = FOLGAS.diaCurto, MAX = 6;
+  const linha = (i, pre, fica) => `<div class="fg-li"><span title="${escH(i.nome + (i.sub ? ' · ' + i.sub : ''))}">${pre || ''}${escH(i.nome)}${i.sub ? ' · ' + escH(i.sub) : ''}</span><span>${fica ? `fica em ${escH(D(i.de))}` : `${escH(D(i.de))} → <b>${escH(D(i.para))}</b>`}</span></div>`;
+  const grupo = (k, lista, titulo, nota) => {
+    if (!lista.length) return '';
+    const todas = fgCtx.abertos[k] || lista.length <= MAX + 1, ver = todas ? lista : lista.slice(0, MAX);
+    return `<div class="fg-gr"><h4>${titulo}</h4>${ver.map(i => linha(i)).join('')}${todas ? '' : `<button type="button" class="fg-mais" onclick="fgCtx.abertos['${k}']=1; folgaPrevia()">ver as outras ${lista.length - MAX}</button>`}${nota ? `<div class="fg-nota">${nota}</div>` : ''}</div>`;
+  };
+  const n = (q, um, varios) => `${q} ${q === 1 ? um : varios}`;
+  const seg = c.seguintes.length, sims = c.simulados;
+  const avisos = c.provas.map(p => `Você tem <b>${escH(p.nome)}</b> em ${escH(D(p.data))}. A data da prova não muda.`)
+    .concat(c.depoisDaProva.map(p => `${n(p.n, 'sessão vai', 'sessões vão')} parar depois de <b>${escH(p.nome)}</b> (${escH(D(p.data))}).`));
+  const nada = !c.sessoes.length && !c.revisoes.length && !sims.length && !c.tarefas.length;
+  box.innerHTML = `<div class="fg-ret">Retorno: <b>${escH(FOLGAS.diaLongo(c.retorno))}</b> · ${n(c.dias, 'dia', 'dias')} de descanso</div>`
+    + (avisos.length ? `<div class="fg-gr fg-aviso">${avisos.map(a => `<div>⚠ ${a}</div>`).join('')}</div>` : '')
+    + (c.ini === toISODate(nowCuiaba()) ? '<div class="fg-gr"><div class="fg-nota">Começa hoje: o que você já registrou fica, o que falta é adiado, e o site fecha assim que você marcar.</div></div>' : '')
+    + grupo('s', c.sessoes, `${n(c.sessoes.length, 'sessão de estudo muda', 'sessões de estudo mudam')} de dia`)
+    + grupo('r', c.revisoes, `${n(c.revisoes.length, 'revisão muda', 'revisões mudam')} de dia`, seg ? (seg === 1 ? 'A próxima revisão desse conteúdo anda junto, pra manter o intervalo.' : `As próximas ${seg} revisões desses conteúdos andam junto, pra manter o intervalo.`) : '')
+    + (sims.length ? `<div class="fg-gr"><h4>${n(sims.length, 'simulado ou prova agendada', 'simulados ou provas agendadas')}</h4>${sims.map(i => linha(i, `<input type="checkbox" id="fgs-${escH(i.id)}" data-sim="${escH(i.id)}" ${i.fica ? '' : 'checked'} onchange="folgaSim(this)" aria-label="Adiar ${escH(i.nome)}">`, i.fica)).join('')}<div class="fg-nota">Desmarque se a data for fixa e não puder mudar.</div></div>` : '')
+    + grupo('t', c.tarefas, `${n(c.tarefas.length, 'tarefa sua vai', 'tarefas suas vão')} pra depois da volta`)
+    + (nada ? '<div class="fg-gr"><div class="fg-nota">Não há nada planejado pra esses dias. É só descansar.</div></div>' : '');
+}
+// Simulado com data fixa: desmarcado, fica no dia dele.
+function folgaSim(el) {
+  const id = el.dataset.sim, m = new Set((fgCtx.res && fgCtx.res.manter) || []);
+  if (el.checked) m.delete(id); else m.add(id);
+  fgCtx.manter = [...m];
+  folgaPrevia();
+  const novo = document.getElementById('fgs-' + id);
+  if (novo) novo.focus();
+}
+function salvarFolga() {
+  if (!fgCtx) return;
+  const r = FOLGAS.salvar(folgaPedido());
+  if (!r.ok) { document.getElementById('fgPrev').innerHTML = `<div class="fg-ret erro">${escH(r.erro)}</div>`; return; }
+  const f = FOLGAS.lista().find(x => x.id === r.id);
+  fecharFolga();
+  anchorDate = fromISODate(f.ini);
+  render();
+  if (window.TrackerMedUI && TrackerMedUI.toast) TrackerMedUI.toast(`${FOLGAS.nome(f) === 'folga' ? 'Folga marcada' : 'Férias marcadas'}: ${FOLGAS.periodo(f)}. Retorno ${FOLGAS.diaCurto(FOLGAS.retornoDe(f))}.`);
+}
+function desmarcarFolga(id) {
+  const f = FOLGAS.lista().find(x => x.id === id);
+  if (!f) { render(); return; }
+  if (!confirm(`Desmarcar ${FOLGAS.nome(f) === 'folga' ? 'a folga' : 'as férias'} de ${FOLGAS.periodo(f)}? O que foi adiado volta pro lugar em que estava.`)) return;
+  const r = FOLGAS.cancelar(id);
+  if (!r.ok) { alert(r.erro); return; }
+  if (fgCtx) fecharFolga();
+  render();
+  if (window.TrackerMedUI && TrackerMedUI.toast) TrackerMedUI.toast('Desmarcado. Tudo voltou pro lugar.');
+}
+// Marcada, mudada ou desmarcada em outra aba, ou algo que caiu na folga e foi adiado.
+window.addEventListener('storage', e => { if (FOLGAS && e.key === FOLGAS.KEY && !fgCtx) render(); });
+window.addEventListener('tmfolgas', () => { if (!fgCtx && !dragState) render(); });
 
 function findPendentesTransfer() {
   const plan = loadPlan();
@@ -3004,13 +3225,14 @@ function render() {
     ? ` · ${revBlocos.length} revisão${revBlocos.length!==1?'ões':''} agendada${revBlocos.length!==1?'s':''}`
     : '';
   document.getElementById('statSessSub').textContent = `${nFeitas} feitas · ${fmtMinTransfer(feitoMin)} estudados${revInfo}`;
-  const metaMin = Math.round(calcTot * 60);
+  const metaSemana = calcTot * fatorFolga(wk, toISODate(wkEnd));   // semana com folga: meta proporcional
+  const metaMin = Math.round(metaSemana * 60);
   document.getElementById('statMeta').innerHTML = `${Math.floor(metaMin / 60)}<sup>h${String(metaMin % 60).padStart(2,'0')}m</sup>`;
   document.getElementById('statMetaSub').textContent = diasLivresCount === 0
     ? 'selecione dias livres'
     : (() => {
-      const falta = Math.max(0, Math.round(calcTot * 60) - estudoPlanMin);
-      return falta < 1 ? 'meta batida ✓' : `${fmtMinTransfer(falta)} faltando`;
+      const falta = Math.max(0, metaMin - estudoPlanMin);
+      return metaMin < 1 && calcTot > 0 ? 'semana de descanso' : falta < 1 ? 'meta batida ✓' : `${fmtMinTransfer(falta)} faltando`;
     })();
   let nProvas = 0, menorDias = null;
   discList.forEach(d => (d.provas||[]).forEach(p => {
@@ -3041,7 +3263,7 @@ function render() {
   const periodoTotal = periodoHorasTotal(periodo, dispAtual);
   const excl = loadExcl();
   const ativasParaPeriodo = planModoAtivas(discList, excl);
-  const totalMetasPeriodo = ativasParaPeriodo.reduce((s,d) => s + targetHoras(d, diasLivresCount), 0);
+  const totalMetasPeriodo = ativasParaPeriodo.reduce((s,d) => s + targetHoras(d, diasLivresCount), 0) * fatorFolga(periodo.ini, periodo.fim);
   const excedePeriodo = periodoTotal > 0 && totalMetasPeriodo > periodoTotal + 0.05;
 
   // Resolve o modo escolhido e mantém a matéria efetiva sincronizada no storage.
@@ -3117,7 +3339,7 @@ function render() {
         <button type="button" onclick="abrirTransferModal()">Revisar pendências</button>
        </div>`
     : '';
-  const sugHtml = pendBanner + `<div class="gerar-card">
+  const sugHtml = pendBanner + folgasHTML() + `<div class="gerar-card">
     <div class="g-info">
       ${modoSelHtml}
       <h3>${cardH3}</h3>
@@ -3127,6 +3349,7 @@ function render() {
     </div>
     <div class="g-acts">
       <button class="manual-btn" onclick="abrirManual()" title="Adicionar uma matéria ao planejamento: com horário (início e término) ou sem horário (só o dia)">+ Sessão manual</button>
+      ${FOLGAS ? '<button class="manual-btn" onclick="abrirFolga()" title="Marcar um dia de folga ou um período de férias: o que estava planejado é adiado e o site fica fechado nesses dias">☀️ Folga ou férias</button>' : ''}
       <button class="limpar-btn" onclick="limparSemana()" ${blocosParaLimpar===0?'disabled':''} title="${escH(limparTitle)}">${limparLbl}</button>
       <button class="gerar-btn" onclick="gerarAuto()" ${gerarDisabled?'disabled':''}>${metaBatida ? '↻ Regenerar' : '✦ Gerar sugestão'}</button>
     </div>
@@ -3293,7 +3516,8 @@ function semanaLabel(anchor) {
 }
 
 function calMarksHTML(marks, dateStr, cls) {
-  return marks.filter(m => m.date === dateStr).map(m =>
+  const fg = folgaEm(dateStr);
+  return (fg ? `<div class="cal-folga">${FOLGAS.icone(fg)} ${FOLGAS.nome(fg)}</div>` : '') + marks.filter(m => m.date === dateStr).map(m =>
     `<div class="${cls}" style="background:${m.cor}" title="${escH(m.nome)} · ${m.label}">${escH(m.nome)} · ${m.label}</div>`
   ).join('');
 }
@@ -3329,7 +3553,7 @@ function renderCalMonth(acts, marks, sims) {
       (daySims.length > 2 ? `<div class="cc-more">+${daySims.length - 2} ${daySims.length - 2 === 1 ? 'agendado' : 'agendados'}</div>` : '');
     // Parar o clique num dia com atividade: abre a semana daquele dia
     const onclick = dayActs.length || marksHTML || daySims.length ? ` onclick="calAbrirSemana('${ds}')" style="cursor:pointer"` : '';
-    cells += `<div class="cal-cell ${outra?'other':''} ${hoje?'hoje':''}"${onclick}>
+    cells += `<div class="cal-cell ${outra?'other':''} ${hoje?'hoje':''} ${folgaEm(ds)?'fg-dia':''}"${onclick}>
       <span class="cc-num">${d.getDate()}</span>
       ${marksHTML}${simsHTML}${chips}${mais}
     </div>`;
@@ -3368,7 +3592,7 @@ function renderCalWeek(acts, marks, sims) {
     ).join('');
     const simsHTML = (simsPor[ds] || []).map(s => simAgBotao(s, 'cw-sim')).join('');
     const inner = (marksHTML || chips || simsHTML) ? (marksHTML + simsHTML + chips) : `<div class="cw-empty">—</div>`;
-    cols += `<div class="cw-col ${hoje?'hoje':''}">
+    cols += `<div class="cw-col ${hoje?'hoje':''} ${folgaEm(ds)?'fg-dia':''}">
       <div class="cw-head"><div class="cw-dow">${DOW[i]}</div><div class="cw-num">${d.getDate()}</div></div>
       <div class="cw-acts">${inner}</div>
       ${totMin ? `<div class="cw-tot">${calHoras(totMin)}</div>` : ''}

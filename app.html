@@ -229,10 +229,11 @@
   .sheet.resto .op { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 8px; border-radius: 10px; background: rgba(250,240,238,0.08); border: 1px solid rgba(250,240,238,0.15); color: var(--paper); font: 600 13px 'Inter Tight', sans-serif; text-decoration: none; }
   .sheet.resto .op.go { background: var(--acid); border-color: var(--acid); color: var(--ink); font-weight: 700; }
 </style>
+<script src="folgas.js?v=1"></script>
 <script defer src="theme.js"></script>
 <script defer src="pwa.js"></script>
-<script defer src="copias.js?v=2"></script>
-<script defer src="sync.js?v=3"></script>
+<script defer src="copias.js?v=3"></script>
+<script defer src="sync.js?v=4"></script>
 </head>
 <body>
 <div class="shell">
@@ -382,13 +383,7 @@ function calcStreak() {
       dias.add(dateKey(addDays(inicio, (b.dia+6)%7)));
     });
   });
-  const hoje = nowCuiaba();
-  let streak = 0;
-  for (let i = 0; i < 365; i++) {
-    if (dias.has(dateKey(addDays(hoje, -i)))) streak++;
-    else if (i > 0) break;
-  }
-  return streak;
+  return TrackerMedFolgas.sequencia(k => dias.has(k));   // folga não soma nem quebra
 }
 function minutosPorDia() {
   const plan = loadJSON(PLAN_KEY, {});
@@ -544,7 +539,7 @@ function renderDash() {
     : discMeta.length === 0
     ? `<div class="empty">Todas as disciplinas deste plano estão concluídas. <a href="disciplinas.html">Ver disciplinas →</a></div>`
     : discMeta.map(d => {
-        const metaMin = (d.metaHorasSemana || 0) * 60;
+        const metaMin = (d.metaHorasSemana || 0) * 60 * TrackerMedFolgas.fator(wk);   // semana com folga: meta proporcional
         const feito = minsPorDisc[d.id] || 0;
         const pctReal = metaMin > 0 ? Math.round(feito/metaMin*100) : 0;
         const over = metaMin > 0 && feito > metaMin;

@@ -347,6 +347,53 @@ A contagem da Home e do menu (`TrackerMedUI.revisoesPorFazer()` em
 regra de "revisão a fazer" do `revisoes.js` (`ehItem`). Os afazeres seguem o
 plano em foco, como o resto da agenda automática.
 
+## Folga e férias — o site fecha e tudo é adiado (`folgas.js`)
+
+O aluno marca um dia de folga ou um período de férias no Planejamento
+("☀️ Folga ou férias"). Nesses dias o site não funciona, e o que estava
+planejado vai pra depois da volta.
+
+**A plaquinha.** Em todas as páginas e no app, "Fechado para descanso. /
+Retorno programado para o dia [data]." O botão "Quero estudar" nunca abre
+nada: vira a placa pra "Produtividade ou crueldade mental? / (Ainda não
+sabemos.)". Abrir o site de novo no mesmo dia já mostra o verso. "Mudar a data
+de retorno" é a única saída: voltar hoje, antes ou depois reorganiza o que foi
+adiado. Se a folga começa com a página aberta, um cronômetro rodando ou uma
+janela aberta seguram a plaquinha até terminar. O bloqueio é só da tela:
+sincronização, cópias e dados seguem funcionando.
+
+**O que é adiado** (a janela mostra tudo antes de confirmar, sem gravar nada):
+
+| O quê | Pra onde vai |
+|---|---|
+| Sessões de estudo | 1º horário livre depois da volta, sem passar das horas de cada dia (`planejamento.disponibilidade`) nem cair em aula ou rotina. Todos os planos em andamento, não só o em foco. |
+| Revisões | mesma ordem, até 3 adiadas por dia; as seguintes do mesmo conteúdo andam junto, pra manter o intervalo. As que já estavam atrasadas continuam atrasadas. |
+| Simulados agendados | 1º dia livre; dá pra desmarcar o que tem data fixa. Do tipo "prova" já vem desmarcado. |
+| Tarefas anotadas à mão | dia da volta. |
+| Provas | nunca mudam; o site avisa se alguma cai no descanso ou se algo vai parar depois dela. |
+
+Pode começar hoje: o que já foi registrado fica e só o que falta é adiado. Dia
+passado não pode ser marcado.
+
+**Mudar e desmarcar** devolvem primeiro tudo ao lugar de antes e, se for o
+caso, adiam de novo com as datas novas: o resultado é o mesmo de ter marcado
+assim desde o início. O que o aluno mexeu ou estudou depois não é tocado. Antes
+de adiar, uma cópia de segurança (`antes-folga`).
+
+**Nas contas.** Folga não soma nem quebra a sequência, não gera atraso, não
+conta na regularidade dos Gráficos nem nas janelas de ritmo do Dashboard, e a
+meta da semana encolhe com as horas que sobram (`TrackerMedFolgas.fator`).
+"Gerar sugestão" pula esses dias, revisões novas caem depois deles, e sessão
+manual, arrastar, reagendar e etapa nova são recusados neles.
+
+**Dados.** `trackermed.folgas.v1` (sincroniza por registro, como as outras
+listas): `[{ id, ini, fim, tipo: 'folga'|'ferias', criadoEm, manter, movidos }]`.
+`manter` são os simulados que ficam no lugar; `movidos` guarda de onde saiu cada
+registro (é o que permite desfazer) e some quando a folga termina. O registro
+adiado ganha `adiadoDe` (a data original), que a grade mostra como "era 31/12".
+`varrer()` roda pouco depois de abrir o site e recolhe o que cair numa folga por
+outro caminho (um aparelho com a versão antiga, por exemplo).
+
 ## Simulados, provas e simulado diagnóstico
 
 Tudo o que é "treino por questões" mora num lugar só — a chave

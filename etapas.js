@@ -202,6 +202,8 @@
     (ocupados || []).forEach(o => { if (o.data === d) ocupa.push([min(o.ini), min(o.fim)]); });
     ocupa.sort((a, b) => a[0] - b[0]).forEach(([a, z]) => { if (ini < z && ini + dur > a) ini = z; });
     if (ini + dur > 23 * 60 + 59) { d = maisDias(d, 1); ini = min(s.ini); if (isNaN(ini) || ini + dur > 23 * 60 + 59) ini = Math.max(0, Math.min(19 * 60, 23 * 60 + 59 - dur)); }
+    const F = window.TrackerMedFolgas;
+    if (F) d = F.diaAberto(d);   // folga: o resto fica pra depois da volta
     return { data: d, ini: hhmm(ini), fim: hhmm(ini + dur) };
   }
   function dataDe(wk, b) { return b.data || maisDias(wk, b.dia === 0 ? 6 : b.dia - 1); }
@@ -413,6 +415,8 @@ ${l.movida ? '' : '<button type="button" class="te-ic" data-te="editar" title="C
       if (isNaN(min(x.ini)) || isNaN(min(x.fim))) return `Informe o início e o término da etapa ${x.n}.`;
       if (min(x.fim) <= min(x.ini)) return `Na etapa ${x.n}, o término precisa ser depois do início.`;
       if (x.feita && (x.data > hojeK || (x.data === hojeK && min(x.ini) >= agora))) return `A etapa ${x.n} ainda não aconteceu: marque "vou fazer".`;
+      const fg = !x.feita && window.TrackerMedFolgas && TrackerMedFolgas.em(x.data);
+      if (fg && fg.fim >= hojeK) return `A etapa ${x.n} cai num dia de ${TrackerMedFolgas.nome(fg)}. Escolha a partir de ${TrackerMedFolgas.diaCurto(TrackerMedFolgas.retornoDe(fg))}.`;
       const c = x.chips.ler();
       if (c.mods.includes('outro') && !c.outra) return `Diga qual foi a outra atividade da etapa ${x.n}.`;
       if (x.campo) {

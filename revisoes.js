@@ -715,13 +715,21 @@
     return out;
   }
   // Datas que cada intervalo daria a partir da data de conclusão (pra prévia).
+  // Revisão que cairia numa folga vai pra depois da volta, e as seguintes andam
+  // junto (folgas.js; `folga` = o dia em que ela cairia).
   function previsao(offsets, baseIso) {
     const base = parseISO(baseIso);
     if (!base) return [];
-    const hj = hoje();
+    const hj = hoje(), F = window.TrackerMedFolgas;
+    let andou = 0;
     return limparOffsets(offsets).map(d => {
-      const iso = keyOf(addDays(base, d));
-      return { off: d, rotulo: rotuloOffset(d), data: iso, passou: iso < hj, hoje: iso === hj };
+      const cairia = keyOf(addDays(base, d));
+      let iso = cairia;
+      if (F && F.diaAberto && cairia >= hj) {
+        iso = F.diaAberto(keyOf(addDays(base, d + andou)));
+        andou = Math.max(andou, Math.round((parseISO(iso) - parseISO(cairia)) / 864e5));
+      }
+      return { off: d, rotulo: rotuloOffset(d), data: iso, passou: iso < hj, hoje: iso === hj, folga: iso !== cairia ? cairia : '' };
     });
   }
 
@@ -843,6 +851,11 @@
     p.data = isoToBR(baseIso);
 
     if (!saveHist(novoHist) || !salvarStores(stores)) return { ok: false, erro: 'Não deu pra salvar — o armazenamento do navegador está cheio ou bloqueado.' };
+    // Revisão nova que caiu num dia de folga marcada vai pra depois da volta.
+    const F = window.TrackerMedFolgas;
+    if (F && F.varrer && F.varrer() > 0) {
+      proxima = filhasDe(parentId).filter(x => !x.concluido).map(dataPrevista).filter(k => k >= hj).sort()[0] || '';
+    }
     emitir();
     return { ok: true, total, novas: novas.length, mantidas: mantidas.length, atrasadas, proxima };
   }

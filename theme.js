@@ -2143,14 +2143,20 @@
         if (it.tipo === 'revisao' && !it.feito && !it.livre && it.estado !== 'transferido') out.push(it);
       });
     });
-    for (var i = AG_PEND_DIAS; i >= 1; i--) {
-      var dk = agMaisDias(D, -i);
+    // 7 dias de estudo: folga e férias não gastam a janela (nem somem com o de antes delas).
+    var F = window.TrackerMedFolgas, dias = [];
+    for (var i = 1, n = 0; n < AG_PEND_DIAS && i < 400; i++) {
+      var d = agMaisDias(D, -i);
+      dias.unshift(d);
+      if (!(F && F.em(d))) n++;
+    }
+    dias.forEach(function (dk) {
       agDoDia(dk, ctx).forEach(function (it) {
         if (it.feito || it.estado === 'transferido' || it.livre) return;
         if (it.tipo === 'estudo' && !it.blocos.some(function (bi) { return bi.aberto && !ctx.pendDisp[bi.id] && (bi.faltaMin > 0 || bi.semMeta); })) return;
         out.push(it);
       });
-    }
+    });
     return out;
   }
   function agItemPorId(id) {

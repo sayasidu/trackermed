@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="pt-BR"><head><link rel="icon" type="image/png" href="favicon.png"><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TrackerMed"><meta name="theme-color" content="#2B0F26"><script defer src="pwa.js"></script><script defer src="copias.js?v=2"></script><script defer src="sync.js?v=3"></script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TrackerMed"><meta name="theme-color" content="#2B0F26"><script defer src="pwa.js"></script><script defer src="copias.js?v=3"></script><script defer src="sync.js?v=4"></script>
 <title>Gráficos e Estatísticas · TrackerMed</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=13">
-<script src="theme.js?v=21"></script>
+<script src="theme.js?v=22"></script>
+<script src="folgas.js?v=1"></script>
 <style>
 /* ---- Period switch --------------------------------------------------- */
 .period-switch { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 999px; margin-top: 28px; }
@@ -1162,7 +1163,9 @@ function compute(period) {
   const diasEstudados = daySet.size;
   const elapsedEnd = range.end.getTime() < today.getTime() ? range.end : today;
   const elapsedDays = Math.max(1, Math.round((dOnly(elapsedEnd).getTime()-range.start.getTime())/86400000)+1);
-  const regularidade = pct(diasEstudados, elapsedDays);
+  // Dia de folga sem estudo não conta contra a regularidade.
+  const diasUteis = Math.max(1, elapsedDays - TrackerMedFolgas.diasDeFolga(isoOf(range.start), isoOf(elapsedEnd), k => daySet.has(k)));
+  const regularidade = pct(diasEstudados, diasUteis);
 
   // tendência vs período anterior — comparando a MESMA janela decorrida (pró-rata),
   // pra não penalizar um período atual ainda em andamento contra um período cheio.
@@ -1179,10 +1182,9 @@ function compute(period) {
   }
   if (period !== 'dia' && prevStudied > 0) trendPct = Math.round((studiedTotal-prevStudied)/prevStudied*100);
 
-  // streak (global, com carência pra hoje)
+  // streak (global, com carência pra hoje; folga não soma nem quebra)
   const allDays = new Set(ev.filter(e => e.studied > 0).map(e => e.iso));
-  let streak = 0;
-  for (let i = 0; i < 400; i++) { const key = isoOf(addDays(today,-i)); if (allDays.has(key)) streak++; else if (i > 0) break; }
+  const streak = TrackerMedFolgas.sequencia(k => allDays.has(k), isoOf(today));
 
   // conteúdos concluídos
   const concluidos = concludedContents();
@@ -1197,7 +1199,8 @@ function compute(period) {
   // abaixo da meta (só faz sentido semanal)
   let abaixoMeta = [];
   if (period === 'semana') {
-    abaixoMeta = ativas.map(d => ({ nome: d.nome, studied: byDisc[d.id] ? byDisc[d.id].studied : 0, meta: (d.metaHorasSemana||0)*60 }))
+    const fatorFolga = TrackerMedFolgas.fator(isoOf(range.start));
+    abaixoMeta = ativas.map(d => ({ nome: d.nome, studied: byDisc[d.id] ? byDisc[d.id].studied : 0, meta: Math.round((d.metaHorasSemana||0)*60*fatorFolga) }))
       .filter(d => d.meta > 0 && d.studied < d.meta && d.studied > 0)
       .sort((a,b) => (a.studied/a.meta) - (b.studied/b.meta));
   }
@@ -1219,7 +1222,7 @@ function compute(period) {
   lateList.sort((a,b) => b.dias - a.dias);
 
   return { ev, evP, discById, range, studiedTotal, plannedTotal, trendPct, prevStudied,
-    diasEstudados, elapsedDays, regularidade, streak, concluidosP,
+    diasEstudados, elapsedDays: diasUteis, regularidade, streak, concluidosP,
     semAtencao, abaixoMeta,
     reviews: { total: ok+pend+late, ok, pend, late, lateList }, okPeriodo };
 }
