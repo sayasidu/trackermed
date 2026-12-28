@@ -322,10 +322,16 @@ ${l.movida ? '' : '<button type="button" class="te-ic" data-te="editar" title="C
   function abrirCampo(l) {
     const S = window.TrackerMedSimulados;
     if (!S || !S.campoQuestoes || l.campo) return;
-    l.campo = S.campoQuestoes(l.el.querySelector('.te-q'), { multiplo: true, tipoPadrao: 'simulado', agendados: () => S.agendados(), aoMudar: () => { if (l.chips) l.chips.pintar(); pintar(); } });
+    // Cada simulado conta para o assunto da sessão (matéria › conteúdo › tópico)
+    // ou é detalhado no próprio campo.
+    // Etapa nova ainda não tem bloco: vale o da sessão.
+    const sb = () => l.b || (st && st.s && st.s.b) || {};
+    const base = () => { const b = sb(); return { discId: b.discId || null, materia: materia(b), conteudoId: b.conteudoId || null, conteudoNome: b.conteudo || '', topicoId: b.topicoId || null }; };
+    l.campo = S.campoQuestoes(l.el.querySelector('.te-q'), { multiplo: true, tipoPadrao: 'simulado', agendados: () => S.agendados(), aoMudar: () => { if (l.chips) l.chips.pintar(); pintar(); }, detalhar: true, base });
     // Sessão parada no meio que já tinha questões lançadas: elas vêm preenchidas.
     const S0 = l.id ? S.daSessao(l.id) : [];
-    if (S0.length) l.campo.definir(S0.map(x => ({ id: x.id, tipo: S.tipoDe(x), questoes: x.questoes, acertos: x.acertos, tempo: x.tempo, nome: S.norm(x.materia) === S.norm(materia(l.b)) ? '' : (x.materia || '') })));
+    const semNome = x => S.norm(x.materia) === S.norm(materia(sb())) || (x.detalhe && S.autoNome && S.norm(x.materia) === S.norm(S.autoNome(x.detalhe, !(x.detalhe.materias || []).length)));
+    if (S0.length) l.campo.definir(S0.map(x => ({ id: x.id, tipo: S.tipoDe(x), questoes: x.questoes, acertos: x.acertos, tempo: x.tempo, nome: semNome(x) ? '' : (x.materia || ''), finalidade: x.finalidade || null, detalhe: x.detalhe || null })));
     l.chips.usarCampo(l.campo);
   }
   function fecharCampo(l) {
@@ -476,7 +482,7 @@ ${l.movida ? '' : '<button type="button" class="te-ic" data-te="editar" title="C
       localStorage.setItem(HIST_KEY, JSON.stringify(h));
     }
     const q = l.campo ? l.campo.ler() : null;
-    if (q && S && S.gravarDaSessao && (q.itens.length || nSims(b.id))) S.gravarDaSessao(b.id, q.itens, { data: b.data, materia: nome, conteudoId: b.conteudoId || null, conteudoNome: b.conteudo || '' });
+    if (q && S && S.gravarDaSessao && (q.itens.length || nSims(b.id))) S.gravarDaSessao(b.id, q.itens, { data: b.data, materia: nome, discId: b.discId || null, conteudoId: b.conteudoId || null, conteudoNome: b.conteudo || '', topicoId: b.topicoId || null });
   }
 
   window.TrackerMedEtapas = { abrir, chips, apagarEtapa, apagarSessao, encerrar, reabrir, sugerir, estilo, dia };

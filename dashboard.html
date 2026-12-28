@@ -6,6 +6,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css?v=12">
 <script src="theme.js?v=17"></script>
+<script src="simulados.js?v=5"></script>
 <style>
 .greet-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; margin-bottom: 36px; align-items: start; }
 .greet .kicker-sm { font-size: 11px; letter-spacing: 0.2em; color: var(--muted); font-weight: 700; text-transform: uppercase; }
@@ -122,6 +123,10 @@
 .reforco-item .rk-nome { font-family: 'Fraunces', serif; font-size: 15px; font-weight: 500; margin-top: 2px; }
 .reforco-item .rk-sub { font-size: 11px; color: var(--ink2); margin-top: 3px; }
 .reforco-item .rk-pct { font-family: 'Fraunces', serif; font-size: 26px; color: var(--rose); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.reforco-item.peq { border-left-color: var(--line); }
+.reforco-item.peq .rk-pct { color: var(--muted); }
+.box .sub a { color: var(--cobalt); font-weight: 600; text-decoration: none; white-space: nowrap; }
+[data-theme="dark"] .box .sub a { color: var(--acid); }
 [data-theme="dark"] .reforco-item { background: var(--surface-soft); }
 
 .quick-links { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 20px; }
@@ -336,12 +341,12 @@
 <div class="col2">
   <div class="box">
     <h2>Simulados por <i>plano e conteúdo</i></h2>
-    <div class="sub">Aproveitamento dos seus simulados separado por plano de estudos e, dentro de cada um, por conteúdo.</div>
+    <div class="sub">Aproveitamento dos seus simulados separado por plano de estudos e, dentro de cada um, por conteúdo — contando o que caiu em cada simulado (um simulado de vários conteúdos entra em cada um com as questões dele).</div>
     <div id="simPlanoList"></div>
   </div>
   <div class="box">
-    <h2>Conteúdos a <i>reforçar</i></h2>
-    <div class="sub">Os 3 conteúdos com os piores resultados em simulados — só entram os com aproveitamento abaixo de 70%.</div>
+    <h2>Assuntos a <i>reforçar</i></h2>
+    <div class="sub">Os 3 pontos mais fracos nos simulados e questões, até o subtema — só entram os abaixo de 70%. <a href="simulados.html#assunto">ver tudo por assunto ›</a></div>
     <div id="reforcoList"></div>
   </div>
 </div>
@@ -1323,33 +1328,12 @@ function renderRitmoResumo() {
   document.getElementById('ritmoResumoMats').innerHTML = linhas.join('<br>');
 }
 
-// ==== Simulados por plano e por conteúdo + conteúdos a reforçar ============
-// Cada simulado pode carregar planoId/conteudoId (vinculados em simulados.html).
-// Os resultados são agrupados por plano e, dentro de cada plano, por conteúdo;
-// os conteúdos com aproveitamento agregado abaixo de REFORCO_LIMIAR entram na
-// lista de reforço — os 3 piores.
+// ==== Simulados por plano e por conteúdo + assuntos a reforçar ==============
+// Cada simulado diz o plano e o que caiu (matéria › conteúdo › subtema, ver
+// simulados.js). Os resultados são agrupados por plano e, dentro de cada plano,
+// por conteúdo; os pontos mais fracos (até o subtema) abaixo de REFORCO_LIMIAR
+// entram na lista de reforço — os 3 piores.
 const REFORCO_LIMIAR = 70;
-// "Todos os conteúdos" (simulado/prova/diagnóstico que cobre várias disciplinas,
-// ver simulados.js): aparece na lista do plano, mas não é um conteúdo específico
-// — por isso fica fora de "conteúdos a reforçar".
-const SIM_TODOS = '__todos__';
-
-// Nome atual dos conteúdos de um plano: disciplinas das chaves vivas se ele
-// está em foco, senão do snapshot arquivado — mesmo esquema do Histórico.
-function conteudoNomesDoPlano(planoId) {
-  const ctx = window.TrackerMedContext;
-  let disc = [];
-  try {
-    if (ctx && planoId === ctx.focusId()) disc = loadJSON(DISC_KEY, []);
-    else {
-      const snap = (ctx && ctx.snapshotOf(planoId)) || {};
-      disc = JSON.parse(snap.disciplinas || '[]');
-    }
-  } catch {}
-  const map = {};
-  disc.forEach(d => (d.conteudos || []).forEach(c => { if (c && c.id) map[c.id] = c.nome; }));
-  return map;
-}
 
 function renderSimuladosPorPlano() {
   const listaEl = document.getElementById('simPlanoList');
@@ -1358,10 +1342,12 @@ function renderSimuladosPorPlano() {
   const planos = window.TrackerMedContext ? window.TrackerMedContext.planos() : loadJSON('trackermed.planos.v1', []);
   const planosById = {};
   planos.forEach(p => { planosById[p.id] = p; });
-  const contNomes = {};
+  const S = window.TrackerMedSimulados;
 
+  // Os registros de cada plano; o total do plano soma o total de cada registro
+  // (como sempre). Os conteúdos vêm do que caiu em cada um (simulados.js →
+  // porAssunto): cada nível somado à parte, sem contar nada em dobro.
   const grupos = new Map();
-  let temVinculo = false;
   sims.forEach(s => {
     const q = Number(s.questoes) || 0;
     if (!q) return;
@@ -1372,23 +1358,12 @@ function renderSimuladosPorPlano() {
       grupos.set(pKey, {
         nome: p ? p.nome : (pKey ? (s.planoNome || 'Plano removido') : 'Sem plano'),
         tipo: p ? p.tipo : null,
-        q: 0, a: 0, n: 0, conts: new Map()
+        q: 0, a: 0, n: 0, lista: []
       });
     }
     const g = grupos.get(pKey);
     g.q += q; g.a += a; g.n++;
-    const cKey = s.conteudoId || '';
-    if (cKey && cKey !== SIM_TODOS) temVinculo = true;
-    if (!g.conts.has(cKey)) {
-      let nome = 'Sem conteúdo específico';
-      if (cKey) {
-        if (!(pKey in contNomes)) contNomes[pKey] = conteudoNomesDoPlano(pKey);
-        nome = contNomes[pKey][cKey] || s.conteudoNome || (cKey.startsWith('mat:') ? cKey.slice(4) : cKey);
-      }
-      g.conts.set(cKey, { nome, q: 0, a: 0, n: 0 });
-    }
-    const c = g.conts.get(cKey);
-    c.q += q; c.a += a; c.n++;
+    g.lista.push(s);
   });
 
   if (!grupos.size) {
@@ -1406,23 +1381,50 @@ function renderSimuladosPorPlano() {
     return (ix === -1 ? ordemPlanos.length : ix) - (iy === -1 ? ordemPlanos.length : iy);
   });
 
+  let temVinculo = false;
+  const fracos = [];
+  const regs = n => `${n} ${plu(n, 'simulado', 'simulados')}`;
   listaEl.innerHTML = chaves.map(pKey => {
     const g = grupos.get(pKey);
     const pct = Math.round(g.a / g.q * 100);
     const cor = pKey ? (PLANO_COR[g.tipo] || '#7C5CFC') : '#7E6577';
     const icon = pKey ? (PLANO_ICON[g.tipo] || '📘') : '🗂️';
-    // Conteúdos reais primeiro (do pior pro melhor); "sem conteúdo" por último.
-    const conts = [...g.conts.entries()]
-      .sort((x, y) => (x[0] ? 0 : 1) - (y[0] ? 0 : 1) || (x[1].a / x[1].q) - (y[1].a / y[1].q));
-    const rows = conts.map(([cKey, c]) => {
+    const r = S ? S.porAssunto(g.lista) : { materias: [], piores: [], pequenos: [] };
+    // Linhas: os conteúdos com números (do pior pro melhor); o que foi contado
+    // só na matéria vira "matéria · sem conteúdo definido"; o resto do plano
+    // (simulado geral, diagnóstico, registro sem matéria), "sem conteúdo
+    // específico".
+    const linhas = [];
+    let coberto = 0;
+    r.materias.forEach(m => {
+      if (!(m.q > 0)) return;
+      temVinculo = true;
+      coberto += m.q;
+      let cq = 0, ca = 0;
+      (m.kids || []).forEach(c => {
+        if (!(c.q > 0)) return;
+        cq += c.q; ca += c.a;
+        linhas.push({ nome: c.nome, onde: m.nome, q: c.q, a: c.a, n: c.n, real: true });
+      });
+      if (m.q - cq > 0) linhas.push({ nome: m.nome, onde: 'sem conteúdo definido', q: m.q - cq, a: Math.max(0, m.a - ca), n: null, real: true });
+    });
+    const multiMat = r.materias.filter(m => m.q > 0).length > 1;
+    linhas.sort((x, y) => (x.a / x.q) - (y.a / y.q));
+    const restoQ = g.q - coberto, restoA = g.a - r.materias.reduce((t, m) => t + (m.q > 0 ? m.a : 0), 0);
+    if (restoQ > 0) linhas.push({ nome: '', q: restoQ, a: Math.max(0, Math.min(restoQ, restoA)), n: null, real: false });
+    const rows = linhas.map(c => {
       const cp = Math.round(c.a / c.q * 100);
-      const low = cKey && cKey !== SIM_TODOS && cp < REFORCO_LIMIAR;
+      const low = c.real && cp < REFORCO_LIMIAR;
+      const qtd = c.n == null ? `${c.q} ${plu(c.q, 'questão', 'questões')}` : regs(c.n);
+      const sub = c.real ? [(multiMat || c.n == null) ? c.onde : '', qtd].filter(Boolean).join(' · ') : qtd;
       return `<div class="simcont-row">
-        <div class="nm">${cKey ? esc(c.nome) : '<span>sem conteúdo específico</span>'} <span>· ${c.n} ${plu(c.n,'simulado','simulados')}</span></div>
+        <div class="nm">${c.real ? esc(c.nome) : '<span>sem conteúdo específico</span>'} <span>· ${esc(sub)}</span></div>
         <div class="bar-wrap"><div class="${low ? 'low' : ''}" style="width:${Math.min(100, cp)}%"></div></div>
         <div class="pct ${low ? 'low' : ''}">${cp}%</div>
       </div>`;
     }).join('');
+    r.piores.forEach(p => fracos.push({ plano: g.nome, p, peq: false }));
+    r.pequenos.forEach(p => fracos.push({ plano: g.nome, p, peq: true }));
     return `<div class="simplano" style="border-left-color:${cor}">
       <div class="simplano-head">
         <div class="simplano-nome">${icon} ${esc(g.nome)}</div>
@@ -1432,28 +1434,27 @@ function renderSimuladosPorPlano() {
     </div>`;
   }).join('');
 
-  // Os 3 piores conteúdos com aproveitamento abaixo do limiar.
-  const ruins = [];
-  grupos.forEach(g => g.conts.forEach((c, cKey) => {
-    if (!cKey || cKey === SIM_TODOS || !c.q) return;
-    const pct = Math.round(c.a / c.q * 100);
-    if (pct < REFORCO_LIMIAR) ruins.push({ plano: g.nome, nome: c.nome, pct, q: c.q, a: c.a, n: c.n });
-  }));
-  ruins.sort((x, y) => x.pct - y.pct);
-  const piores = ruins.slice(0, 3);
+  // Os 3 pontos mais fracos (subtema ou, sem ele, o conteúdo/matéria) abaixo do
+  // limiar: primeiro os com 10+ questões; os com poucas questões, depois.
+  fracos.sort((x, y) => (x.peq - y.peq) || (x.p.a / x.p.q) - (y.p.a / y.p.q) || y.p.e - x.p.e);
+  const piores = fracos.slice(0, 3);
   if (!temVinculo) {
-    refEl.innerHTML = `<div class="empty-inline">Vincule seus simulados a um plano e conteúdo em <a href="simulados.html">Simulados</a> pra identificar o que precisa de reforço.</div>`;
+    refEl.innerHTML = `<div class="empty-inline">Diga o que caiu nos seus simulados (matéria, conteúdo e subtema) em <a href="simulados.html">Simulados</a> pra identificar o que precisa de reforço.</div>`;
   } else if (!piores.length) {
-    refEl.innerHTML = `<div class="empty-inline">Nenhum conteúdo abaixo de ${REFORCO_LIMIAR}% — nada a reforçar por enquanto 🎯</div>`;
+    refEl.innerHTML = `<div class="empty-inline">Nenhum assunto abaixo de ${REFORCO_LIMIAR}% — nada a reforçar por enquanto 🎯</div>`;
   } else {
-    refEl.innerHTML = piores.map(r => `<div class="reforco-item">
+    refEl.innerHTML = piores.map(({ plano, p, peq }) => {
+      const onde = p.caminho.slice(0, -1).join(' › ');
+      const tipos = S.rotuloTipos(p.tipos) || regs(p.n);
+      return `<div class="reforco-item${peq ? ' peq' : ''}">
       <div>
-        <div class="rk-plano">${esc(r.plano)}</div>
-        <div class="rk-nome">${esc(r.nome)}</div>
-        <div class="rk-sub">${r.a}/${r.q} acertos em ${r.n} ${plu(r.n,'simulado','simulados')} — abaixo da meta de ${REFORCO_LIMIAR}%</div>
+        <div class="rk-plano">${esc(plano)}</div>
+        <div class="rk-nome">${esc(p.nome)}</div>
+        <div class="rk-sub">${onde ? esc(onde) + ' · ' : ''}${p.a}/${p.q} acertos em ${esc(tipos)}${peq ? ` — poucas questões ainda (menos de ${S.AMOSTRA_MIN})` : ` — abaixo da meta de ${REFORCO_LIMIAR}%`}</div>
       </div>
-      <div class="rk-pct">${r.pct}%</div>
-    </div>`).join('');
+      <div class="rk-pct">${p.pct}%</div>
+    </div>`;
+    }).join('');
   }
 }
 
